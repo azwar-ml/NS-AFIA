@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Next 16 otherwise writes its own AGENTS.md here; this project maintains its own instructions.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   ...(process.env.NEXT_DIST_DIR && { distDir: process.env.NEXT_DIST_DIR }),
   images: {
     remotePatterns: [

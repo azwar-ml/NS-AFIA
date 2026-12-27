@@ -1,0 +1,28 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const port = Number(process.env.E2E_PORT ?? 3210);
+
+// The API is deliberately unreachable: public pages must work without it, and no test can reach a real database.
+// Set E2E_BASE_URL to test a server that is already running instead of building one.
+export default defineConfig({
+  testDir: './tests/e2e',
+  outputDir: './build/e2e-results',
+  snapshotPathTemplate: '{testDir}/screenshots/{arg}-{platform}{ext}',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  workers: 4,
+  reporter: 'list',
+  use: {
+    ...devices['Desktop Chrome'],
+    viewport: { width: 1440, height: 900 },
+    baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${port}`,
+    trace: 'retain-on-failure',
+  },
+  expect: { toHaveScreenshot: { animations: 'disabled' } },
+  webServer: process.env.E2E_BASE_URL ? undefined : {
+    command: `npm run build && npm run start -- --hostname 127.0.0.1 --port ${port}`,
+    url: `http://127.0.0.1:${port}`,
+    env: { NEXT_PUBLIC_API_URL: 'http://localhost:1', NEXT_TELEMETRY_DISABLED: '1' },
+    timeout: 180_000,
+  },
+});

@@ -23,7 +23,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "incremental": true,
     "plugins": [
       {
@@ -48,14 +48,16 @@
       ]
     },
     "allowJs": true,
-    "moduleResolution": "node"
+    "moduleResolution": "bundler"
   },
   "include": [
     "next-env.d.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
     ".next/types/**/*.ts",
-    "build/local-dev/types/**/*.ts"
+    "build/local-dev/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "build/local-dev/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
