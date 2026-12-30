@@ -9,8 +9,6 @@ import { StatusLabel } from './status-label';
 const billingPeriods = ['Monthly', 'Annual'] as const;
 type BillingPeriod = (typeof billingPeriods)[number];
 
-const featureStatus = new Map(planFeatures.map(({ name, status }) => [name, status]));
-
 function shownPrice(plan: Plan, billing: BillingPeriod) {
   if (plan.price === null) return formatPrice(null);
   // There is no annual discount: a year is twelve proposed months.
@@ -78,17 +76,14 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
               <div className="plan-features">
                 {previousPlan && <p className="plan-features-lead">Everything in {previousPlan.name}, plus:</p>}
                 <ul>
-                  {plan.features.map((feature) => {
-                    const status = featureStatus.get(feature);
-                    return (
-                      <li key={feature}>
-                        <Check size={16} aria-hidden="true" />
-                        <span>
-                          {feature} {status && <StatusLabel status={status} />}
-                        </span>
-                      </li>
-                    );
-                  })}
+                  {plan.features.map((feature) => (
+                    <li key={feature.name}>
+                      <Check size={16} aria-hidden="true" />
+                      <span>
+                        {feature.name} <StatusLabel status={feature.status} />
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <Link
@@ -128,16 +123,18 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
                         {feature.name} <StatusLabel status={feature.status} />
                       </span>
                     </th>
-                    {plans.map((plan) => {
-                      const included = feature.plans.includes(plan.name);
+                    {plans.map((plan, index) => {
+                      const cell = feature.cells[index];
+                      // A limit is shown as words. A plain yes or no is an icon with the words for screen readers.
+                      if (cell !== 'Included' && cell !== 'Not included') return <td key={plan.name}><span className="pricing-limit">{cell}</span></td>;
                       return (
                         <td key={plan.name}>
-                          {included ? (
+                          {cell === 'Included' ? (
                             <Check className="pricing-yes" size={18} aria-hidden="true" />
                           ) : (
                             <Minus className="pricing-no" size={18} aria-hidden="true" />
                           )}
-                          <span className="sr-only">{included ? 'Included' : 'Not included'}</span>
+                          <span className="sr-only">{cell}</span>
                         </td>
                       );
                     })}

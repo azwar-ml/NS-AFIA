@@ -214,3 +214,6 @@
   .pricing-table :is(th, td) { padding-inline: var(--space-3); }
   .pricing-table :is(th, td):first-child { inline-size: 156px; min-inline-size: 156px; padding-inline-start: var(--space-4); }
 }
+
+/* A limit in words, for example "5 companies". */
+.pricing-limit { display: inline-block; color: var(--site-ink); font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; }

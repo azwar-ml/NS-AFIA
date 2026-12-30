@@ -19,7 +19,7 @@ const preparedAnswers = [
   {
     question: 'Where do the prices come from?',
     answer:
-      'Prices in NS-AFIA today are sample data, so do not rely on them. Once daily updates start, each price will carry its source and date.',
+      'Prices in the homepage table come from the Pakistan Stock Exchange (PSX) website. They are read once every trading day and checked before they are shown. The table gives the date and time of the reading and links to PSX.',
   },
   {
     question: 'Will NS-AFIA tell me what to buy?',

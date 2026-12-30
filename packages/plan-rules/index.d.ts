@@ -29,8 +29,10 @@ export interface Feature {
   key: FeatureKey;
   name: string;
   status: FeatureStatus;
-  /** What a numeric limit counts, for example "companies". Null when the feature has no limit. */
+  /** What a numeric limit counts, for example "companies". Null when the number needs no unit or the feature has no limit. */
   unit: string | null;
+  /** The unit for a limit of exactly one, when it differs, for example "portfolio". */
+  unitOne?: string;
   /** true: included. false: not included. number: included up to that many. */
   plans: Record<PlanId, boolean | number>;
 }
@@ -51,5 +53,7 @@ export function effectivePlan(planId: unknown, endDate?: Date | string | null, n
 export function planName(planId: PlanId): string;
 export function feature(key: FeatureKey): Feature;
 export function access(planId: PlanId, key: FeatureKey): FeatureAccess;
+/** "Included", "Not included" or the limit in words, for example "5 companies". */
+export function limitLabel(planId: PlanId, key: FeatureKey): string;
 export function entitlements(planId: PlanId): Record<FeatureKey, FeatureAccess>;
 export function firstPlanWith(key: FeatureKey): PlanId | null;

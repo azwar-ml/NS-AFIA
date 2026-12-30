@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ENTERPRISE, FEATURES, PLANS, limitLabel } from '@ns-afia/plan-rules';
 import { questions } from '../../src/components/public-site/content';
 
 const problems = new WeakMap<Page, string[]>();
@@ -32,7 +33,7 @@ test('homepage sections come in the agreed order', async ({ page }) => {
   await openHydrated(page, '/');
   const order = await page.locator('main > *').evaluateAll(sections => sections.map(section => section.id || section.className.split(' ')[0]));
   // The walkthrough sits between the stock table and "what works today" once its address is set.
-  expect(order).toEqual(['site-hero', 'top-stocks', 'today', 'pricing', 'questions', 'assistant']);
+  expect(order).toEqual(['site-hero', 'top-stocks', 'latest-research', 'today', 'pricing', 'questions', 'assistant']);
   await expect(page.getByRole('contentinfo')).toBeVisible();
 });
 
@@ -100,43 +101,40 @@ test.describe('header is dark in both themes', () => {
 });
 
 test.describe('top 15 stocks', () => {
-  test('desktop: a labelled sample table with the PSX source link', async ({ page }) => {
+  test('desktop: a table of PSX figures with the source link', async ({ page }) => {
     await openHydrated(page, '/');
     const section = page.locator('#top-stocks');
     await expect(section.getByRole('heading', { level: 2 })).toHaveText('Top 15 stocks');
-    await expect(section.getByText('Sample data', { exact: true }).first()).toBeVisible();
+    await expect(section).not.toContainText(/sample/i);
     const table = section.getByRole('table');
     await expect(table).toBeVisible();
     await expect(table.locator('tbody tr')).toHaveCount(15);
-    await expect(table.locator('tbody tr').first()).toContainText('Fauji Fertilizer Company Limited');
-    await expect(section).toContainText('The 15 largest KSE-100 companies. Prices and charts are samples until daily updates start.');
+    await expect(section).toContainText('The 15 largest KSE-100 companies by index weight.');
     await expect(section).not.toContainText('KMI-30');
-    for (const heading of ['Symbol', 'Company', 'Price', 'Change', 'Index weight']) await expect(table.getByRole('columnheader', { name: new RegExp(heading) })).toBeVisible();
-    await expect(table.locator('tbody tr svg').first()).toBeVisible();
-    const source = section.getByRole('link', { name: /Pakistan Stock Exchange/ });
+    for (const heading of ['Symbol', 'Company', 'Price', 'Change', 'Change %', 'Index weight', 'Volume']) await expect(table.getByRole('columnheader', { name: new RegExp(`^${heading}`) }).first()).toBeVisible();
+    await expect(table.locator('tbody tr a[href^="https://dps.psx.com.pk/company/"]')).toHaveCount(15);
+    const source = section.locator('.top-stocks-source').getByRole('link', { name: /PSX/ });
     await expect(source).toHaveAttribute('href', 'https://dps.psx.com.pk/indices/KSE100');
     await expect(source).toHaveAttribute('target', '_blank');
     await expect(source).toHaveAttribute('rel', /noopener/);
-    await expect(section.locator('.top-stocks-source')).toContainText('Source: Pakistan Stock Exchange');
+    await expect(section.locator('.top-stocks-source')).toContainText(/Source: PSX.*Read on .+ PKT\. Updated once every trading day\./);
     await expect(section.locator('img')).toHaveCount(0);
   });
 
-  test('a stock opens a larger line chart with a link to PSX', async ({ page }) => {
+  test('a stock opens its facts with a link to the chart on PSX', async ({ page }) => {
     await openHydrated(page, '/');
-    const scripts: string[] = [];
-    page.on('request', request => { if (request.resourceType() === 'script') scripts.push(request.url()); });
-    const open = page.locator('#top-stocks table').getByRole('button', { name: /LUCK/ });
+    const open = page.locator('#top-stocks table tbody').getByRole('button').first();
+    const symbol = (await open.innerText()).trim();
     await open.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading')).toContainText('LUCK');
-    await expect(dialog).toContainText('Lucky Cement Limited');
-    await expect(dialog.getByText('Sample data', { exact: true }).first()).toBeVisible();
-    await expect(dialog.locator('canvas').first()).toBeVisible();
-    // The chart library is fetched only now.
-    expect(scripts.length).toBeGreaterThan(0);
-    const link = dialog.getByRole('link', { name: /View on PSX/ });
-    await expect(link).toHaveAttribute('href', 'https://dps.psx.com.pk/company/LUCK');
+    await expect(dialog.getByRole('heading')).toContainText(symbol);
+    for (const fact of ['Previous close (PKR)', 'Price (PKR)', 'Change (PKR)', 'Change %', 'Index weight', 'Volume (shares)', 'Market value (PKR million)']) await expect(dialog.getByText(fact, { exact: true })).toBeVisible();
+    await expect(dialog).not.toContainText(/sample/i);
+    // The chart is on PSX: nothing is drawn here.
+    await expect(dialog.locator('canvas')).toHaveCount(0);
+    const link = dialog.getByRole('link', { name: /See the chart on PSX/ });
+    await expect(link).toHaveAttribute('href', `https://dps.psx.com.pk/company/${symbol}`);
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', /noopener/);
     await page.keyboard.press('Escape');
@@ -144,20 +142,21 @@ test.describe('top 15 stocks', () => {
     await expect(open).toBeFocused();
   });
 
-  test('phone: cards scroll sideways inside the section, the page does not', async ({ page }) => {
+  test('phone: a compact list, and the page does not scroll sideways', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openHydrated(page, '/');
     const section = page.locator('#top-stocks');
     await expect(section.getByRole('table')).toBeHidden();
     const cards = section.getByRole('listitem');
     await expect(cards).toHaveCount(15);
-    const strip = section.getByRole('list');
-    expect(await strip.evaluate(element => element.scrollWidth > element.clientWidth + 200)).toBe(true);
+    const list = section.getByRole('list');
+    expect(await list.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    const symbol = (await cards.nth(2).locator('.top-stocks-item-symbol').innerText()).trim();
     await cards.nth(2).getByRole('button').click();
-    await expect(page.getByRole('dialog')).toContainText('United Bank Limited');
-    await expect(page.getByRole('dialog').getByRole('link', { name: /View on PSX/ })).toHaveAttribute('href', 'https://dps.psx.com.pk/company/UBL');
-    await page.getByRole('button', { name: 'Close chart' }).click();
+    await expect(page.getByRole('dialog').getByRole('heading')).toContainText(symbol);
+    await expect(page.getByRole('dialog').getByRole('link', { name: /See the chart on PSX/ })).toHaveAttribute('href', `https://dps.psx.com.pk/company/${symbol}`);
+    await page.getByRole('button', { name: 'Close details' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
   });
 });
@@ -198,7 +197,13 @@ test.describe('pricing', () => {
   test('the comparison names every feature and marks each plan', async ({ page }) => {
     await openHydrated(page, '/pricing');
     const table = page.getByRole('table');
-    await expect(table.locator('tbody tr')).toHaveCount(12);
+    // The rows come from the shared plan rules, which the API also reads. A feature or limit that differs fails here.
+    await expect(table.locator('tbody tr')).toHaveCount(FEATURES.length + ENTERPRISE.extras.length);
+    for (const feature of FEATURES) {
+      const cells = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: new RegExp(`^${feature.name} ${feature.status}$`) }) }).getByRole('cell');
+      await expect(cells).toHaveCount(PLANS.length + 1);
+      for (const [index, plan] of PLANS.entries()) await expect(cells.nth(index)).toHaveText(limitLabel(plan.id, feature.key));
+    }
     await expect(page.locator('main')).not.toContainText('Capability');
     for (const plan of ['Free', 'Investor', 'Professional', 'Enterprise']) await expect(table.getByRole('columnheader', { name: plan })).toBeVisible();
     const row = table.getByRole('row', { name: /Backtesting/ });
@@ -293,7 +298,7 @@ test.describe('motion', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openHydrated(page, '/');
     await expect(page.locator('[data-reveal=wait]')).toHaveCount(0);
-    expect(await page.locator('[data-reveal]').evaluateAll(sections => sections.map(section => getComputedStyle(section).opacity))).toEqual(['1', '1', '1', '1', '1']);
+    expect(await page.locator('[data-reveal]').evaluateAll(sections => sections.map(section => getComputedStyle(section).opacity))).toEqual(['1', '1', '1', '1', '1', '1']);
   });
 });
 

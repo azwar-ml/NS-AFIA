@@ -23,13 +23,13 @@ const promises = [
 ];
 
 const points = [
-  ['One place to study PSX companies', 'Browse PSX companies and look at stored price history. Prices are sample data until a market data licence is signed.'],
+  ['One place to study PSX companies', 'See the largest KSE-100 companies with prices read from PSX once every trading day, and read research on the economy, sectors and companies.'],
   ['Rules you can read', 'Shariah screening uses six tests with fixed limits. The same figures always give the same result, and no AI model decides it.'],
   ['Plain about what is missing', 'Every feature is marked Available, Preview or Planned, so you know what you would be signing up for.'],
 ];
 
 const steps: { title: string; text: string; status: Status }[] = [
-  { title: '1. Evidence', text: 'Collect company figures and prices, with their source, date and units. Today this holds sample prices only.', status: 'Preview' },
+  { title: '1. Evidence', text: 'Collect company figures and prices, with their source, date and units. Today this holds the daily KSE-100 table from PSX. Company accounts are not loaded yet.', status: 'Preview' },
   { title: '2. Rules', text: 'Fixed formulas in code check the evidence. The Shariah screening rules run today, and a company with a missing figure cannot pass.', status: 'Available' },
   { title: '3. Explanation', text: 'AI will put the result into plain language and link each statement to its evidence. It will not calculate the numbers.', status: 'Planned' },
 ];

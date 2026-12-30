@@ -12,22 +12,22 @@ const panels: Panel[] = [
   {
     label: 'Markets', title: 'Company list', icon: Activity, status: 'Preview',
     rows: [
-      { name: 'Example company A', detail: 'Cement', state: 'Sample prices' },
-      { name: 'Example company B', detail: 'Energy', state: 'Sample prices' },
-      { name: 'Example company C', detail: 'Textiles', state: 'Sample prices' },
-      { name: 'Example company D', detail: 'Pharmaceuticals', state: 'No price history' },
+      { name: 'Example company A', detail: 'Cement', state: 'Daily price' },
+      { name: 'Example company B', detail: 'Energy', state: 'Daily price' },
+      { name: 'Example company C', detail: 'Textiles', state: 'Daily price' },
+      { name: 'Example company D', detail: 'Pharmaceuticals', state: 'Not covered yet' },
     ],
-    check: 'Which companies have a price history, and how far back it goes.',
-    limits: 'Prices in the workspace are sample data. There is no live feed.',
+    check: 'Which companies are in the daily table, and when their prices were read.',
+    limits: 'Prices are read from PSX once every trading day. Only the largest KSE-100 companies are covered so far.',
   },
   {
-    label: 'Company research', title: 'Company page', icon: BarChart3, status: 'Preview', chart: true,
+    label: 'Company research', title: 'Company page', icon: BarChart3, status: 'Planned', chart: true,
     rows: [
-      { name: 'Price history', detail: 'Stored daily observations', state: 'Sample data' },
+      { name: 'Price history', detail: 'Daily readings saved over time', state: 'Not collected yet' },
       { name: 'Financial statements', detail: 'Needed for ratios and screening', state: 'Not loaded' },
     ],
     check: 'What evidence exists for the company before you read anything into a chart.',
-    limits: 'Company accounts are not loaded yet, so ratios cannot be calculated.',
+    limits: 'Not built yet. Company accounts are not loaded, so ratios cannot be calculated.',
   },
   {
     label: 'Portfolio', title: 'Portfolio view', icon: Layers3, status: 'Planned',
