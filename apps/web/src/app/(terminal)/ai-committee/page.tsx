@@ -24,7 +24,7 @@ export default function AICommitteePage() {
         >
           <div className="p-6 border-b border-white/5 sticky top-0 bg-gradient-bloomberg">
             <h2 className="text-xl font-bold text-slate-100">AI Committee</h2>
-            <p className="text-xs text-slate-400 mt-1">12-section institutional memos</p>
+            <p className="text-xs text-slate-400 mt-1">AI-written research memos, without buy or sell signals</p>
           </div>
 
           {isLoading ? (
@@ -89,7 +89,7 @@ export default function AICommitteePage() {
                 <span className="text-5xl">🤖</span>
                 <h2 className="text-2xl font-bold text-slate-200">AI Committee</h2>
                 <p className="text-slate-400 text-center">
-                  Select a stock to view its Gemini-powered intelligence memo.
+                  Select a stock to read its memo. If there is not enough evidence for one, this page says so.
                 </p>
               </motion.div>
             )}

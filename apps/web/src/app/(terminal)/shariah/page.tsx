@@ -7,7 +7,7 @@ import { AlertTriangle } from 'lucide-react';
 
 /**
  * Shariah Compliance Scanner
- * 2026 SECP hard gates audit dashboard
+ * Results of the six PSX KMI-30 screening tests (September 2026 brochure)
  */
 export default function ShariaPage() {
   const { data: summary, isLoading: summaryLoading } = useShariaStatus();
@@ -21,7 +21,7 @@ export default function ShariaPage() {
         transition={{ duration: 0.5 }}
       >
         <h1 className="text-4xl font-bold text-slate-100">Shariah Compliance</h1>
-        <p className="text-slate-400 mt-2">2026 SECP hard gates audit for KMI-30</p>
+        <p className="text-slate-400 mt-2">Six tests from the PSX KMI-30 brochure of September 2026. All six must pass.</p>
       </motion.div>
 
       {/* Summary Stats */}

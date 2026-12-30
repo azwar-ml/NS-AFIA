@@ -22,10 +22,11 @@ Improve layout, spacing, type, copy, states and motion within that identity. New
 
 ## Signed-in app
 
+- The browser calls `/api` on the site's own address and `next.config.js` forwards it to `API_ORIGIN`. Keep it that way: the sign-in cookie depends on it.
 - Requests go `lib/api.ts` → `hooks/useApi.ts` → page, with types in `types/api.ts`. No database access here.
 - `middleware.ts` only checks that a cookie exists. The API makes the real decision.
 - It still carries the old "KMI-30 Alpha" brand and look. That changes in its own step, not as a side effect.
-- Mocked today: the 7.2 score, DCF cash flow, macro risk matrix. `components/ui/faq-accordion.tsx` contains false claims.
+- Mocked today: DCF cash flow, macro risk matrix. `components/ui/faq-accordion.tsx` still claims live prices every 60 seconds, which is false.
 
 ## Quality bar for any page
 

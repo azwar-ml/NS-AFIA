@@ -18,13 +18,13 @@ const promises = [
 
 const points = [
   ['One place to study PSX companies', 'Browse companies, see which are in the KMI-30 group and look at stored price history. Prices are sample data until a market data licence is signed.'],
-  ['Rules you can read', 'Shariah screening uses three tests with fixed limits. The same figures always give the same result, and no AI model decides it.'],
+  ['Rules you can read', 'Shariah screening uses six tests with fixed limits. The same figures always give the same result, and no AI model decides it.'],
   ['Plain about what is missing', 'Every feature on this page is marked Available, Preview or Planned, so you know what you would be signing up for.'],
 ];
 
 const capabilities: { icon: LucideIcon; title: string; text: string; status: Status }[] = [
   { icon: Building2, title: 'Company explorer', text: 'Browse PSX companies and the KMI-30 group, with stored sample prices.', status: 'Preview' },
-  { icon: ScanLine, title: 'Shariah screening', text: 'Three financial tests with fixed limits. The rules work; company accounts are not loaded yet.', status: 'Preview' },
+  { icon: ScanLine, title: 'Shariah screening', text: 'Six tests with fixed limits. The rules work; company accounts are not loaded yet.', status: 'Preview' },
   { icon: BarChart3, title: 'Valuation tool', text: 'Change growth and discount rates and watch the result move. It uses an example cash flow, not company accounts.', status: 'Preview' },
   { icon: BookOpen, title: 'AI research memos', text: 'Written explanations where each statement points to a filing or a calculation.', status: 'Planned' },
   { icon: Layers3, title: 'Portfolio and alerts', text: 'Track holdings, concentration and changes in the evidence behind them.', status: 'Planned' },
@@ -80,8 +80,8 @@ export default function Homepage() {
 
   <div className="home-band"><section className="site-width home-section split">
     <div className="split-copy"><h2>Shariah screening that shows its working</h2>
-      <p>A company meets the screen only when all three figures are present and within their limits. If one is missing, the result is “insufficient evidence”.</p>
-      <p>This is NS-AFIA’s own financial screen. It is not a religious ruling or an official PSX or KMI-30 status, and it does not yet check what business a company is in.</p>
+      <p>A company meets the screen only when all six tests have the evidence they need and pass. If anything is missing, the result is “insufficient evidence”.</p>
+      <p>The tests follow the PSX KMI-30 brochure of September 2026. The result is NS-AFIA’s own calculation, not a religious ruling or an official PSX or KMI-30 status. A person must review what business a company is in; no such review is recorded yet.</p>
       <p>Company accounts are not loaded yet, so companies in the workspace show insufficient evidence today.</p>
     </div>
     <ScreeningExample/>

@@ -1,7 +1,16 @@
-import { Controller, Get, Post, Param, UseGuards, Body, Logger, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Post, Param, UseGuards, Body, Logger, Query } from '@nestjs/common';
 import { StocksService } from './stocks.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard, Roles } from '../auth/roles.guard';
+
+const MAX_PAGE_SIZE = 50;
+
+/** Whole number from a query string. Anything else, including NaN and repeated values, is a 400. */
+function wholeNumber(value: unknown, fallback: number, name: string): number {
+  if (value === undefined || value === '') return fallback;
+  if (typeof value !== 'string' || !/^\d{1,9}$/.test(value)) throw new BadRequestException(`${name} must be a whole number`);
+  return Number(value);
+}
 
 @Controller('stocks')
 export class StocksController {
@@ -26,9 +35,14 @@ export class StocksController {
     @Query('take') take?: string,
     @Query('search') search?: string,
   ) {
+    if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
+      throw new BadRequestException('search must be text of up to 100 characters');
+    }
+    const pageSize = wholeNumber(take, 20, 'take');
+    if (pageSize < 1) throw new BadRequestException('take must be at least 1');
     return this.stocksService.getAllCompaniesWithPagination(
-      parseInt(skip || '0'),
-      parseInt(take || '20'),
+      wholeNumber(skip, 0, 'skip'),
+      Math.min(pageSize, MAX_PAGE_SIZE),
       search || '',
     );
   }

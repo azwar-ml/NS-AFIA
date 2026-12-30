@@ -1,11 +1,16 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { trustedProxyHops } from './config/trusted-proxies';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { abortOnError: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { abortOnError: false });
   const logger = new Logger('Bootstrap');
+
+  // Decides which address in X-Forwarded-For is the visitor, and so whom the rate limits count.
+  app.set('trust proxy', trustedProxyHops());
 
   // Security middleware
   app.use(helmet());

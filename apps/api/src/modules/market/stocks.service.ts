@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { DataEngineService } from './data-engine.service';
 import { IntelligenceService } from './intelligence.service';
 import { ShariaService, screeningOutcome } from './shariah.service';
@@ -127,7 +127,7 @@ export class StocksService {
       });
 
       if (!company) {
-        throw new Error(`Company not found: ${symbol}`);
+        throw new NotFoundException('Unknown symbol');
       }
 
       return {
@@ -143,6 +143,8 @@ export class StocksService {
           debtRatio: company.shariah?.debtAssetsRatio,
           halalIncome: company.shariah?.nonHalalIncomeRatio,
           status: screeningOutcome(company.shariah),
+          methodologyVersion: company.shariah?.methodologyVersion ?? null,
+          screenedAt: company.shariah?.lastAuditedAt ?? null,
         },
         priceHistory: company.prices.map(price => ({
           ...price,
@@ -150,6 +152,7 @@ export class StocksService {
         })),
       };
     } catch (error) {
+      if (error instanceof NotFoundException) throw error;
       this.logger.error(`Failed to get stock details for ${symbol}`, error);
       throw error;
     }
@@ -158,13 +161,8 @@ export class StocksService {
   /**
    * Get AI memo for stock
    */
-  async getMemoForStock(symbol: string): Promise<any> {
-    try {
-      return this.intelligence.getMemoOrGenerate(symbol);
-    } catch (error) {
-      this.logger.error(`Failed to get memo for ${symbol}`, error);
-      throw error;
-    }
+  async getMemoForStock(symbol: string) {
+    return this.intelligence.getMemoOrGenerate(symbol);
   }
 
   /**

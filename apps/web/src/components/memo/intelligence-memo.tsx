@@ -3,17 +3,24 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useStockMemo } from '@/hooks/useApi';
-import { formatTime, formatCurrency, getValueColor } from '@/lib/utils';
-import { TrendingUp, TrendingDown, AlertCircle } from 'lucide-react';
-import type { Recommendation } from '@/types/api';
+import { formatTime } from '@/lib/utils';
+import { AlertCircle, FileQuestion } from 'lucide-react';
+import type { MemoUnavailable } from '@/types/api';
 
 interface IntelligenceMemoProps {
   symbol: string;
 }
 
+const UNAVAILABLE: Record<MemoUnavailable['reason'], string> = {
+  INSUFFICIENT_EVIDENCE: 'There are no company accounts with a recorded source and date yet, so there is nothing to write a memo from.',
+  NOT_CONFIGURED: 'The AI service is not set up on this server.',
+  PROVIDER_FAILED: 'The AI service did not answer in time. Try again in a few minutes.',
+  OUTPUT_REJECTED: 'The AI answer did not pass our checks, so it is not shown. It may have used a figure we could not trace, or read like a trading signal.',
+};
+
 /**
- * 12-Section Intelligence Memo with Framer Motion reading mode
- * Sections fade in on scroll with sticky header for key signals
+ * AI-written research memo. It explains stored evidence and carries no signal, price target or score.
+ * Sections fade in on scroll below a sticky header.
  */
 export function IntelligenceMemo({ symbol }: IntelligenceMemoProps) {
   const { data: memo, isLoading, error } = useStockMemo(symbol);
@@ -22,73 +29,53 @@ export function IntelligenceMemo({ symbol }: IntelligenceMemoProps) {
   if (isLoading) {
     return (
       <div className="glass-card p-8 flex items-center justify-center h-96">
-        <p className="text-slate-400">Loading intelligence memo...</p>
+        <p className="text-slate-400">Loading research memo...</p>
       </div>
     );
   }
 
   if (error || !memo) {
     return (
-      <div className="glass-card p-8 flex flex-col items-center justify-center h-96 gap-4">
+      <div role="alert" className="glass-card p-8 flex flex-col items-center justify-center h-96 gap-4">
         <AlertCircle size={24} className="text-bear" />
         <p className="text-slate-400">Failed to load memo</p>
       </div>
     );
   }
 
-  const isDemo = memo.generatedBy.startsWith('Mock Generator');
+  if (memo.status === 'UNAVAILABLE') {
+    return (
+      <div role="status" className="glass-card p-8 flex flex-col items-center justify-center h-96 gap-4 text-center">
+        <FileQuestion size={24} className="text-caution" aria-hidden="true" />
+        <h2 className="text-lg font-semibold text-slate-100">Memo unavailable for {symbol}</h2>
+        <p className="text-sm text-slate-400 max-w-md">{UNAVAILABLE[memo.reason]}</p>
+      </div>
+    );
+  }
+
   const sections = [
-    { id: 1, title: 'Executive Summary', content: memo.executiveSummary },
-    { id: 2, title: 'Recommendation', content: isDemo ? 'Demonstration memo. No provider-backed recommendation.' : getMemoRecommendation(memo.recommendation) },
-    { id: 3, title: 'Scorecard', content: memo.scorecard },
-    { id: 4, title: 'DCF Analysis', content: memo.dcfAnalysis },
-    { id: 5, title: 'Business Moat', content: memo.businessMoat },
-    { id: 6, title: 'Risk Factors', content: memo.riskFactors },
-    { id: 7, title: 'Macro Context', content: memo.macroContext },
-    { id: 8, title: 'Technical View', content: memo.technicalView },
-    { id: 9, title: 'Sector Comparison', content: memo.sectorComparison },
-    { id: 10, title: 'Valuation Summary', content: memo.valuationSummary },
-    { id: 11, title: 'Disclaimer', content: memo.disclaimer },
-    { id: 12, title: 'Generated', content: `By: ${memo.generatedBy}\nAt: ${formatTime(memo.generatedAt, 'datetime')}` },
+    { id: 1, title: 'Summary', content: memo.executiveSummary },
+    { id: 2, title: 'What supports the case', content: memo.supportingEvidence },
+    { id: 3, title: 'What weakens it', content: memo.weakeningEvidence },
+    { id: 4, title: 'What to check next', content: memo.nextChecks },
+    { id: 5, title: 'Risk Factors', content: memo.riskFactors },
+    { id: 6, title: 'Valuation Figures', content: memo.valuationSummary },
+    { id: 7, title: 'Generated', content: `By: ${memo.generatedBy}\nAt: ${formatTime(memo.generatedAt, 'datetime')}` },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Sticky Header with Key Signals */}
+      {/* Sticky Header */}
       <motion.div
         className="glass-card p-6 border-b border-white/5 sticky top-0 z-20"
       >
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-100">{symbol}</h2>
-            <p className="text-sm text-slate-400 mt-1">
-              Intelligence Memo • Last updated {formatTime(memo.generatedAt, 'time')}
-            </p>
-          </div>
-
-          {/* Signal Badge */}
-          {!isDemo && memo.recommendation && (
-            <motion.div
-              initial={{ scale: 0.8 }}
-              animate={{ scale: 1 }}
-              className={`
-                px-4 py-2 rounded-lg font-semibold text-center
-                ${
-                  memo.recommendation.signal === 'BUY'
-                    ? 'bg-bull/20 text-bull'
-                    : memo.recommendation.signal === 'SELL'
-                    ? 'bg-bear/20 text-bear'
-                    : 'bg-caution/20 text-caution'
-                }
-              `}
-            >
-              {memo.recommendation.signal}
-            </motion.div>
-          )}
-        </div>
+        <h2 className="text-2xl font-bold text-slate-100">{symbol}</h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Research memo, written by AI • Last updated {formatTime(memo.generatedAt, 'time')}
+        </p>
       </motion.div>
 
-      {/* 12 Sections with Fade-in on Scroll */}
+      {/* Sections with Fade-in on Scroll */}
       <div className="space-y-4">
         {sections.map((section, idx) => (
           <MemoSection
@@ -106,26 +93,26 @@ export function IntelligenceMemo({ symbol }: IntelligenceMemoProps) {
       {/* Footer */}
       <div className="glass-card p-4 text-xs text-slate-400 border-t border-white/5">
         <p>
-          ⓘ This memo is generated by Gemini AI. Please perform your own due diligence before
-          investing.
+          ⓘ An AI model wrote this text from the company accounts stored here, and it can be wrong. It is not
+          investment advice and contains no buy, sell or hold signal. Check the source accounts yourself.
         </p>
       </div>
     </div>
   );
 }
 
-interface MemeSectionProps {
+interface MemoSectionProps {
   section: {
     id: number;
     title: string;
-    content?: string;
+    content: string;
   };
   index: number;
   isVisible: boolean;
   onVisible: () => void;
 }
 
-function MemoSection({ section, index, isVisible, onVisible }: MemeSectionProps) {
+function MemoSection({ section, index, isVisible, onVisible }: MemoSectionProps) {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -158,26 +145,8 @@ function MemoSection({ section, index, isVisible, onVisible }: MemeSectionProps)
 
       {/* Section Content */}
       <div className="text-sm text-slate-300 whitespace-pre-wrap leading-relaxed">
-        {section.content || 'No data available'}
+        {section.content}
       </div>
     </motion.div>
   );
-}
-
-function getMemoRecommendation(recommendation: Recommendation | undefined): string {
-  if (!recommendation) return 'No recommendation available';
-
-  let content = `Signal: ${recommendation.signal}\nConfidence: ${(recommendation.confidence * 100).toFixed(0)}%\n\n`;
-
-  if (recommendation.entryZone) {
-    content += `Entry Zone: ${recommendation.entryZone}\n`;
-  }
-  if (recommendation.fairValue) {
-    content += `Fair Value: ${formatCurrency(recommendation.fairValue)}\n`;
-  }
-  if (recommendation.stopLoss) {
-    content += `Stop Loss: ${formatCurrency(recommendation.stopLoss)}`;
-  }
-
-  return content;
 }

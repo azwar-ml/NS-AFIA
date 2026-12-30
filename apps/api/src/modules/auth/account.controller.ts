@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsInt, Min, Max, IsString, Length, Matches, MaxLength } from 'class-validator';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { PrismaService } from '../../integrations/prisma/prisma.service';
 import { AccountFlows, requireAccountFlows, accountFlowsEnabled, type Purpose } from './account-flows.service';
@@ -56,13 +56,11 @@ export class AccountController {
 
  @Post('auth/challenge/request')
  @HttpCode(202)
- @UseGuards(ThrottlerGuard)
  @Throttle({default:{limit:6,ttl:60_000}})
  request(@Body() body:ChallengeBody) { return this.accounts.request(body.email,body.purpose); }
 
  @Post('auth/challenge/verify')
  @HttpCode(200)
- @UseGuards(ThrottlerGuard)
  @Throttle({default:{limit:12,ttl:60_000}})
  async verify(@Body() body:ConsumeBody,@Res({passthrough:true}) response:Response) {
   const user=await this.accounts.consume(body.email,body.purpose,body.code,body.password);
@@ -132,7 +130,6 @@ export class AccountController {
  }
 
  @Post('public/inquiries')
- @UseGuards(ThrottlerGuard)
  @Throttle({default:{limit:4,ttl:60_000}})
  async inquire(@Body() body:InquiryBody) {
   if (!accountFlowsEnabled()) throw new BadRequestException('Inquiry storage is not configured');

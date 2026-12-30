@@ -103,10 +103,10 @@ test('header offers the workspace after signing in on this browser', async ({ pa
 test('a missing figure is never shown as a pass', async ({ page }) => {
   await openHydrated(page, '/');
   const example = page.locator('.screen-panel');
-  await expect(example).toContainText('Meets all three tests');
+  await expect(example).toContainText('Meets all six tests');
   await example.getByRole('button', { name: 'Missing one figure' }).click();
   await expect(example).toContainText('Insufficient evidence');
-  await expect(example).not.toContainText('Meets all three tests');
+  await expect(example).not.toContainText('Meets all six tests');
 });
 
 test('home can be used by keyboard', async ({ page }) => {

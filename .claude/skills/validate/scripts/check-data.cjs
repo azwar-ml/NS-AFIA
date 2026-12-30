@@ -28,10 +28,14 @@ const threshold = name => {
 const debt = threshold('DEBT_ASSETS');
 const income = threshold('NON_HALAL_INCOME');
 const illiquid = threshold('ILLIQUID_ASSETS');
+const investments = threshold('INVESTMENTS');
+const method = service.match(/version: '([^']+)'/)?.[1];
+if (!method) stop('SHARIAH_METHODOLOGY version not found in shariah.service.ts');
 
 const from = (table, where) => `FROM "${table}" t JOIN "Company" c ON c.id = t."companyId" WHERE ${where}`;
 const ratio = (a, b) => `CASE WHEN f."${a}" >= 0 AND f."${b}" > 0 THEN f."${a}" / f."${b}" END`;
 const differs = (stored, a, b) => `(t."${stored}" IS NULL) <> ((${ratio(a, b)}) IS NULL) OR abs(t."${stored}" - (${ratio(a, b)})) > 0.0001`;
+const current = `(t."methodologyVersion" IS NOT DISTINCT FROM '${method}')`;
 const bad = column => `t."${column}" IN ('NaN', 'Infinity', '-Infinity')`;
 
 // [level, description, SQL tail]; each tail selects offending rows with the company as c.
@@ -48,13 +52,14 @@ const checks = [
   ['WARN', 'Company: latest price missing', `FROM "Company" c WHERE c."latestPrice" IS NULL`],
   ['ERROR', 'KMI-30: weight outside 0-100', from('KMI30Index', `t.weight <= 0 OR t.weight > 100 OR ${bad('weight')}`)],
   ['WARN', 'KMI-30: member has no price history', from('KMI30Index', 'NOT EXISTS (SELECT 1 FROM "Price" p WHERE p."companyId" = c.id)')],
-  ['ERROR', 'Fundamentals: negative assets, debt, revenue, market cap or non-halal income', from('CompanyFundamental', ['totalAssets', 'totalDebt', 'revenue', 'marketCap', 'nonHalalIncome', 'illiquidAssets'].map(k => `t."${k}" < 0`).join(' OR '))],
-  ['WARN', 'Fundamentals: Shariah screening inputs missing', from('CompanyFundamental', ['totalAssets', 'totalDebt', 'revenue', 'nonHalalIncome', 'illiquidAssets'].map(k => `t."${k}" IS NULL`).join(' OR '))],
+  ['ERROR', 'Fundamentals: negative assets, debt, investments, revenue, market cap, income, liabilities or shares', from('CompanyFundamental', ['totalAssets', 'totalDebt', 'interestBearingDebt', 'nonCompliantInvestments', 'revenue', 'marketCap', 'nonHalalIncome', 'illiquidAssets', 'longTermLiabilities', 'currentLiabilities', 'sharesOutstanding'].map(k => `t."${k}" < 0`).join(' OR '))],
+  ['WARN', 'Fundamentals: Shariah screening inputs missing', from('CompanyFundamental', ['businessPermitted', 'totalAssets', 'interestBearingDebt', 'nonCompliantInvestments', 'revenue', 'nonHalalIncome', 'illiquidAssets', 'longTermLiabilities', 'currentLiabilities', 'sharesOutstanding'].map(k => `t."${k}" IS NULL`).join(' OR '))],
   ['WARN', 'Fundamentals: no source or no date', from('CompanyFundamental', `coalesce(trim(t."dataSource"), '') = '' OR t."lastUpdated" IS NULL`)],
   ['WARN', 'Fundamentals: labelled as mock, fixture, synthetic or demo', from('CompanyFundamental', `t."dataSource" ~* 'mock|fixture|synthetic|demo'`)],
-  ['ERROR', 'Shariah: marked compliant without evidence or outside the limits', from('ShariaCompliance', `t."isCompliant" AND (t."debtAssetsRatio" IS NULL OR t."nonHalalIncomeRatio" IS NULL OR t."illiquidAssetsRatio" IS NULL OR t."debtAssetsRatio" NOT BETWEEN 0 AND ${debt} OR t."nonHalalIncomeRatio" NOT BETWEEN 0 AND ${income} OR t."illiquidAssetsRatio" < ${illiquid} OR cardinality(t."failingCriteria") > 0)`)],
-  ['ERROR', 'Shariah: rating outside 0-5', from('ShariaCompliance', 't."complianceRating" NOT BETWEEN 0 AND 5')],
-  ['ERROR', 'Shariah: stored ratios differ from the fundamentals', `FROM "ShariaCompliance" t JOIN "Company" c ON c.id = t."companyId" LEFT JOIN "CompanyFundamental" f ON f."companyId" = c.id WHERE ${differs('debtAssetsRatio', 'totalDebt', 'totalAssets')} OR ${differs('nonHalalIncomeRatio', 'nonHalalIncome', 'revenue')} OR ${differs('illiquidAssetsRatio', 'illiquidAssets', 'totalAssets')}`],
+  ['ERROR', 'Shariah: marked compliant without evidence or outside the limits', from('ShariaCompliance', `${current} AND t."isCompliant" AND NOT coalesce(t."businessPermitted" AND t."debtAssetsRatio" >= 0 AND t."debtAssetsRatio" < ${debt} AND t."nonCompliantInvestmentRatio" >= 0 AND t."nonCompliantInvestmentRatio" < ${investments} AND t."nonHalalIncomeRatio" >= 0 AND t."nonHalalIncomeRatio" < ${income} AND t."illiquidAssetsRatio" >= ${illiquid} AND t."marketPrice" >= t."netLiquidAssetsPerShare" AND cardinality(t."failingCriteria") = 0, false)`)],
+  ['WARN', 'Shariah: result from an older method (shown as insufficient evidence)', from('ShariaCompliance', `NOT ${current}`)],
+  ['ERROR', 'Shariah: rating outside 0-5', from('ShariaCompliance', `${current} AND t."complianceRating" NOT BETWEEN 0 AND 5`)],
+  ['ERROR', 'Shariah: stored ratios differ from the fundamentals', `FROM "ShariaCompliance" t JOIN "Company" c ON c.id = t."companyId" LEFT JOIN "CompanyFundamental" f ON f."companyId" = c.id WHERE ${current} AND (${differs('debtAssetsRatio', 'interestBearingDebt', 'totalAssets')} OR ${differs('nonCompliantInvestmentRatio', 'nonCompliantInvestments', 'totalAssets')} OR ${differs('nonHalalIncomeRatio', 'nonHalalIncome', 'revenue')} OR ${differs('illiquidAssetsRatio', 'illiquidAssets', 'totalAssets')})`],
 ];
 
 (async () => {
@@ -66,6 +71,8 @@ const checks = [
       await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
       await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = '20s'`);
       console.log(`Database: ${target.pathname.slice(1)} (local, read-only)\n`);
+      const [{ ready }] = await tx.$queryRawUnsafe(`SELECT count(*)::int AS ready FROM information_schema.columns WHERE table_name = 'ShariaCompliance' AND column_name = 'methodologyVersion'`);
+      if (!ready) { console.log('NOT CHECKED  this database still needs the six-test screening migration (20261230000000)'); process.exitCode = 2; return; }
       for (const table of ['Company', 'KMI30Index', 'Price', 'CompanyFundamental', 'ShariaCompliance']) {
         const [{ n }] = await tx.$queryRawUnsafe(`SELECT count(*)::int AS n FROM "${table}"`);
         console.log(`${n ? 'ROWS ' : 'EMPTY'}  ${table}: ${n}`);
@@ -90,6 +97,7 @@ const checks = [
   } finally {
     await db.$disconnect();
   }
+  if (process.exitCode === 2) return;
   console.log(`\n${errors} failed data check(s). Consistency only: this does not prove prices match the real market.`);
   process.exitCode = errors ? 1 : 0;
 })();

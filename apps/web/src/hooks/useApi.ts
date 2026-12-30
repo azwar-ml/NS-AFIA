@@ -1,11 +1,12 @@
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { stocksAPI, adminAPI, healthAPI } from '@/lib/api';
 import type {
   KMI30Company,
   StockDetails,
-  AIMemo,
+  MemoResult,
+  CompanyPage,
   ShariaComplianceSummary,
   ShariaCompliance,
   SystemHealth,
@@ -48,20 +49,24 @@ export const useStockMemo = (symbol: string | null | undefined) => {
     queryFn: async () => {
       if (!symbol) throw new Error('Symbol is required');
       const { data } = await stocksAPI.getMemo(symbol);
-      return data as AIMemo;
+      return data as MemoResult;
     },
     enabled: !!symbol,
     staleTime: 60000, // 1 minute - AI memos update less frequently
   });
 };
 
-export const useAllCompanies = (skip: number = 0, take: number = 20, search: string = '') => {
-  return useQuery({
-    queryKey: ['stocks', 'all', skip, take, search],
-    queryFn: async () => {
-      const { data } = await stocksAPI.getAllCompanies(skip, take, search);
-      return data;
+/** Loads page by page, because the API returns at most 50 companies per request. */
+export const useAllCompanies = (search: string = '', pageSize: number = 20) => {
+  return useInfiniteQuery({
+    queryKey: ['stocks', 'all', pageSize, search],
+    queryFn: async ({ pageParam }) => {
+      const { data } = await stocksAPI.getAllCompanies(pageParam, pageSize, search);
+      return data as CompanyPage;
     },
+    initialPageParam: 0,
+    getNextPageParam: (last) => (last.hasMore ? last.skip + last.take : undefined),
+    placeholderData: keepPreviousData,
     staleTime: 10000,
   });
 };

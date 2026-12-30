@@ -24,10 +24,15 @@ interface IMFIndicator {
   trend: 'up' | 'down' | 'stable';
 }
 
+const NEWS_CACHE_MS = 15 * 60 * 1000;
+const NEWS_RETRY_MS = 60 * 1000;
+
 @Injectable()
 export class DataSourcesService {
   private logger = new Logger('DataSourcesService');
   private newsApiKey: string;
+  // One shared copy, so visitors do not each spend a NewsAPI call. Simultaneous requests share one call too.
+  private news: { until: number; articles: Promise<NewsArticle[]> } | null = null;
 
   constructor(
     private configService: ConfigService,
@@ -45,6 +50,16 @@ export class DataSourcesService {
       throw new ServiceUnavailableException('External providers are disabled in this session');
     }
     if (!this.newsApiKey) throw new ServiceUnavailableException('News provider is not configured');
+    if (!this.news || Date.now() >= this.news.until) {
+      const entry = { until: Date.now() + NEWS_CACHE_MS, articles: this.requestNews() };
+      // Keep a failure only briefly, so an outage neither lasts 15 minutes here nor costs a call per visitor.
+      entry.articles.catch(() => { entry.until = Date.now() + NEWS_RETRY_MS; });
+      this.news = entry;
+    }
+    return this.news.articles;
+  }
+
+  private async requestNews(): Promise<NewsArticle[]> {
     try {
       this.logger.log('📰 Fetching PSX market news from NewsAPI...');
 

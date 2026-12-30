@@ -1,102 +1,44 @@
-// prisma/seed.ts
-// Seed script to initialize KMI-30 with sample data
+// Seeds the KMI-30 member list: company names, symbols and sectors only. No prices, ratios or results.
 
 import { PrismaClient } from '../../apps/api/src/integrations/prisma/prisma-client';
+import { KMI30_AS_OF, KMI30_COMPANIES, KMI30_SOURCE, PLACEHOLDER_WEIGHT } from './kmi30';
 
 const prisma = new PrismaClient();
 
-const KMI30_COMPANIES = [
-  {
-    symbol: 'PSEL',
-    name: 'Pakistan Stock Exchange Limited',
-    sector: 'Financial Services',
-  },
-  {
-    symbol: 'UNITY',
-    name: 'Unilever Pakistan Limited',
-    sector: 'Consumer Goods',
-  },
-  {
-    symbol: 'HBL',
-    name: 'HBL - The Hongkong and Shanghai Banking Corporation Limited',
-    sector: 'Banking',
-  },
-  {
-    symbol: 'SBL',
-    name: 'Soneri Bank Limited',
-    sector: 'Banking',
-  },
-  {
-    symbol: 'TRG',
-    name: 'Tariq Glass Limited',
-    sector: 'Manufacturing',
-  },
-  {
-    symbol: 'LUCK',
-    name: 'Lucky Cement Limited',
-    sector: 'Cement',
-  },
-  {
-    symbol: 'PPL',
-    name: 'Pakistan Petroleum Limited',
-    sector: 'Oil & Gas',
-  },
-  {
-    symbol: 'OGDC',
-    name: 'Oil and Gas Development Company Limited',
-    sector: 'Oil & Gas',
-  },
-  {
-    symbol: 'MCB',
-    name: 'MCB Bank Limited',
-    sector: 'Banking',
-  },
-  {
-    symbol: 'SNGPL',
-    name: 'Sui Northern Gas Pipelines Limited',
-    sector: 'Energy',
-  },
-];
+// Companies earlier versions of this seed stored under the wrong name. They are not KMI-30 members.
+const CORRECTED_NAMES: Record<string, string> = {
+  UNITY: 'Unity Foods Limited',
+  TRG: 'TRG Pakistan Limited',
+  HBL: 'Habib Bank Limited',
+};
+// Symbols earlier versions made up or attached to the wrong company.
+const WRONG_SYMBOLS = ['PSEL', 'SBL', 'SNGPL'];
 
 async function main() {
-  console.log('🌱 Seeding KMI-30 companies...');
-
-  for (const company of KMI30_COMPANIES) {
-    const created = await prisma.company.upsert({
-      where: { symbol: company.symbol },
-      update: {},
-      create: {
-        symbol: company.symbol,
-        name: company.name,
-        sector: company.sector,
-        shortName: company.symbol,
-      },
-    });
-
-    console.log(`✓ Created ${created.symbol}`);
-  }
-
-  // Add some to KMI-30 index
-  console.log('\n📈 Adding to KMI-30 index...');
-  for (let i = 0; i < Math.min(10, KMI30_COMPANIES.length); i++) {
-    const company = await prisma.company.findUnique({
-      where: { symbol: KMI30_COMPANIES[i].symbol },
-    });
-
-    if (company) {
-      await prisma.kMI30Index.upsert({
-        where: { companyId: company.id },
-        update: {},
-        create: {
-          companyId: company.id,
-          ranking: i + 1,
-          weight: 100 / 30,
-        },
+  const symbols = KMI30_COMPANIES.map(({ symbol }) => symbol);
+  await prisma.$transaction(async tx => {
+    // Membership is replaced as a whole: a ranking may only be used once, and former members must leave.
+    await tx.kMI30Index.deleteMany();
+    for (const [index, { symbol, name, sector }] of KMI30_COMPANIES.entries()) {
+      const company = await tx.company.upsert({
+        where: { symbol },
+        update: { name, sector },
+        create: { symbol, name, sector, shortName: symbol },
       });
-      console.log(`✓ Added ${company.symbol} to KMI-30 (rank ${i + 1})`);
+      // The order is alphabetical, not by size.
+      await tx.kMI30Index.create({ data: { companyId: company.id, ranking: index + 1, weight: PLACEHOLDER_WEIGHT } });
     }
-  }
+    for (const [symbol, name] of Object.entries(CORRECTED_NAMES)) {
+      await tx.company.updateMany({ where: { symbol }, data: { name } });
+    }
+  }, { timeout: 30_000 });
+  console.log(`Seeded ${symbols.length} KMI-30 members as of ${KMI30_AS_OF} (${KMI30_SOURCE}).`);
 
+  const wrong = await prisma.company.findMany({ where: { symbol: { in: WRONG_SYMBOLS } }, select: { symbol: true, name: true } });
+  if (wrong.length) {
+    // Deleting a company also deletes its prices and results, so that is left to a person.
+    console.warn(`Still stored under a wrong symbol, remove after review: ${wrong.map(({ symbol, name }) => `${symbol} (${name})`).join(', ')}`);
+  }
   console.log('Reference seed complete. Administrator accounts use scripts/dev-admin.ps1.');
 }
 

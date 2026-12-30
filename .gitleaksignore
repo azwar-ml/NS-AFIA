@@ -1,0 +1,5 @@
+# Findings in old commits, reviewed on 2026-12-30. Add a line only after checking the finding.
+a51531c43eb9c3cb0594b6aba6c7175bbe716387:.env.example:gcp-api-key:25
+a51531c43eb9c3cb0594b6aba6c7175bbe716387:API_REFERENCE.md:generic-api-key:475
+a51531c43eb9c3cb0594b6aba6c7175bbe716387:QUICK_STATUS.md:curl-auth-header:65
+a51531c43eb9c3cb0594b6aba6c7175bbe716387:QUICK_STATUS.md:curl-auth-header:81

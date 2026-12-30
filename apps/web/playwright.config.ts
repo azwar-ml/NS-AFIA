@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL ? undefined : {
     command: `npm run build && npm run start -- --hostname 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}`,
-    env: { NEXT_PUBLIC_API_URL: 'http://localhost:1', NEXT_TELEMETRY_DISABLED: '1' },
+    env: { NEXT_PUBLIC_API_URL: '/api', API_ORIGIN: 'http://localhost:1', NEXT_TELEMETRY_DISABLED: '1' },
     timeout: 180_000,
   },
 });

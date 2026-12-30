@@ -6,7 +6,6 @@ import { Search, ChevronDown, Loader2 } from 'lucide-react';
 import { useAllCompanies } from '@/hooks/useApi';
 import { formatCurrency, formatPercentChange } from '@/lib/utils';
 import { TrendingUp, TrendingDown } from 'lucide-react';
-import type { KMI30Company } from '@/types/api';
 
 /**
  * Markets page - Expanded view with all PSX companies
@@ -16,14 +15,10 @@ import type { KMI30Company } from '@/types/api';
  */
 export default function MarketsPage() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [displayCount, setDisplayCount] = useState(20);
-  const PAGE_SIZE = 20;
+  const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useAllCompanies(useDeferredValue(searchTerm));
 
-  const { data: allData, isLoading, error } = useAllCompanies(0, displayCount, useDeferredValue(searchTerm));
-
-  const companies = allData?.data || [];
-  const total = allData?.total || 0;
-  const hasMore = allData?.hasMore !== false;
+  const companies = data?.pages.flatMap((page) => page.data) ?? [];
+  const total = data?.pages[0]?.total ?? 0;
 
   return (
     <div className="p-8 bg-gradient-bloomberg min-h-screen">
@@ -113,7 +108,7 @@ export default function MarketsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {companies.map((company: any, idx: number) => {
+                    {companies.map((company, idx) => {
                       const isPositive = company.change >= 0;
                       const changeColor = isPositive ? 'text-bull' : 'text-bear';
                       const rowBg = isPositive ? 'hover:bg-bull/5' : 'hover:bg-bear/5';
@@ -174,16 +169,16 @@ export default function MarketsPage() {
               </div>
 
               {/* Load More Button */}
-              {hasMore && (
+              {hasNextPage && (
                 <div className="px-6 py-6 border-t border-white/5 flex justify-center">
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => setDisplayCount(displayCount + PAGE_SIZE)}
-                    disabled={isLoading}
+                    onClick={() => fetchNextPage()}
+                    disabled={isFetchingNextPage}
                     className="px-8 py-3 rounded-lg glass-sm border border-white/10 text-slate-200 hover:text-slate-100 transition-all flex items-center gap-2 hover:border-white/20"
                   >
-                    {isLoading ? (
+                    {isFetchingNextPage ? (
                       <>
                         <Loader2 size={16} className="animate-spin" />
                         Loading...
@@ -199,7 +194,7 @@ export default function MarketsPage() {
               )}
 
               {/* Footer Info */}
-              {!hasMore && companies.length > 0 && (
+              {!hasNextPage && companies.length > 0 && (
                 <div className="px-6 py-4 border-t border-white/5 text-center text-slate-400 text-sm">
                   Showing all {companies.length} stocks
                 </div>

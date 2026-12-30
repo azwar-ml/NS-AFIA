@@ -6,14 +6,13 @@ import { StockDataTable } from '@/components/market/stock-data-table';
 import { IntelligenceMemo } from '@/components/memo/intelligence-memo';
 import { DCFSliderLab } from '@/components/analysis/dcf-slider-lab';
 import { MacroRiskMatrix } from '@/components/analysis/macro-risk-matrix';
-import { NeomorphicScorecard } from '@/components/ui/neomorphic-scorecard';
 import { ShariaHardGateBadge } from '@/components/ui/shariah-badge';
 import { useStockDetails } from '@/hooks/useApi';
 
 /**
  * 3-Column Command Center Dashboard
  * - Column 1 (20%): Market Feed (Stock Data Table)
- * - Column 2 (45%): Main Viewport (12-Section Intelligence Memo)
+ * - Column 2 (45%): Main Viewport (Research memo)
  * - Column 3 (20%): Analysis Lab (DCF Slider + Macro Risk Matrix)
  */
 export default function DashboardPage() {
@@ -81,14 +80,6 @@ export default function DashboardPage() {
         >
           {selectedSymbol && stockDetails ? (
             <>
-              {/* Scorecard */}
-              <NeomorphicScorecard
-                label="Illustrative Score"
-                value={7.2}
-                description="Demonstration value, not calculated for this company"
-                symbol={selectedSymbol}
-              />
-
               {/* Shariah Compliance */}
               <ShariaHardGateBadge
                 debtRatio={stockDetails.shariah.debtRatio ?? undefined}

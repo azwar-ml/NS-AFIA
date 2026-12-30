@@ -50,6 +50,14 @@ export interface StockDetails {
   priceHistory: Price[];
 }
 
+export interface CompanyPage {
+  data: KMI30Company[];
+  total: number;
+  skip: number;
+  take: number;
+  hasMore: boolean;
+}
+
 // ============================================================================
 // Financial Data
 // ============================================================================
@@ -94,34 +102,29 @@ export interface DCFAnalysis {
 // AI Memo
 // ============================================================================
 
-export interface Recommendation {
-  id: string;
-  signal: 'BUY' | 'HOLD' | 'SELL';
-  confidence: number;
-  entryZone?: string;
-  fairValue?: number;
-  stopLoss?: number;
-}
-
 export interface AIMemo {
+  status: 'AVAILABLE';
   id: string;
+  symbol: string;
   companyId: string;
-  headerBar?: string;
-  executiveSummary?: string;
-  scorecard?: string;
-  recommendation?: Recommendation;
-  dcfAnalysis?: string;
-  businessMoat?: string;
-  riskFactors?: string;
-  macroContext?: string;
-  technicalView?: string;
-  sectorComparison?: string;
-  valuationSummary?: string;
-  disclaimer?: string;
+  executiveSummary: string;
+  supportingEvidence: string;
+  weakeningEvidence: string;
+  nextChecks: string;
+  riskFactors: string;
+  valuationSummary: string;
   generatedBy: string;
   generatedAt: string;
   expiresAt?: string;
 }
+
+export interface MemoUnavailable {
+  status: 'UNAVAILABLE';
+  symbol: string;
+  reason: 'INSUFFICIENT_EVIDENCE' | 'NOT_CONFIGURED' | 'PROVIDER_FAILED' | 'OUTPUT_REJECTED';
+}
+
+export type MemoResult = AIMemo | MemoUnavailable;
 
 // ============================================================================
 // Shariah Compliance
@@ -135,15 +138,24 @@ export interface ShariaComplianceStatus {
   debtRatio?: number;
   halalIncome?: number;
   status: ScreeningOutcome;
+  methodologyVersion?: string | null;
+  screenedAt?: string | null;
 }
 
 export interface ShariaCompliance {
   id: string;
   companyId: string;
   outcome?: 'NON_COMPLIANT' | 'INSUFFICIENT_EVIDENCE';
+  businessPermitted?: boolean | null;
   debtAssetsRatio?: number | null;
-  nonHalalIncomeRatio?: number;
-  illiquidAssetsRatio?: number;
+  nonCompliantInvestmentRatio?: number | null;
+  nonHalalIncomeRatio?: number | null;
+  illiquidAssetsRatio?: number | null;
+  netLiquidAssetsPerShare?: number | null;
+  marketPrice?: number | null;
+  marketPriceDate?: string | null;
+  methodologyVersion?: string | null;
+  methodologyDate?: string | null;
   isCompliant: boolean;
   complianceRating: number;
   marginOfSafety?: number;

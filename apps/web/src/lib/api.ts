@@ -1,6 +1,7 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
-export const BASE_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// Same address as the site: next.config.js forwards /api to API_ORIGIN, so the sign-in cookie always applies.
+export const BASE_API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 /**
  * Create Axios instance with JWT interceptor

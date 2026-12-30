@@ -31,6 +31,8 @@ services:
       PSXDATA_API_URL: ${PSXDATA_API_URL:-}
       ENABLE_VERIFIED_HISTORICAL_INGESTION: ${ENABLE_VERIFIED_HISTORICAL_INGESTION:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      TRUST_PROXY_HOPS: "1"
       NEWS_API_KEY: ${NEWS_API_KEY:-}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       REDIS_URL: ${COMPOSE_REDIS_URL:-}
@@ -48,7 +50,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/web.Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:${API_PORT:-8000}}
+        NEXT_PUBLIC_API_URL: /api
+        API_ORIGIN: http://backend:8000
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:

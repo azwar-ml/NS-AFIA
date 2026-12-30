@@ -1,6 +1,6 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Res, UseGuards } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Res } from '@nestjs/common';
 import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { AccountFlows } from './account-flows.service';
@@ -13,7 +13,6 @@ class LoginBody {
 }
 
 @Controller('auth')
-@UseGuards(ThrottlerGuard)
 export class AuthController {
  constructor(private readonly authService: AuthService, private readonly accounts: AccountFlows) {}
 

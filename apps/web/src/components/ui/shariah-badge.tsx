@@ -12,7 +12,7 @@ interface ShariaHardGateBadgeProps {
 
 /**
  * Shariah Hard-Gate Badge
- * Displays 5-star rating with 🔴 alert if Debt/Assets > 33%
+ * Shows the screening outcome, its 5-star rating and the debt test (interest-bearing debt / assets, under 33%)
  * Triggers red border glow on page if non-compliant
  */
 export function ShariaHardGateBadge({
@@ -98,9 +98,9 @@ export function ShariaHardGateBadge({
           </div>
           <div className="flex justify-between">
             <span>Threshold:</span>
-            <span className="font-mono text-bull">≤33%</span>
+            <span className="font-mono text-bull">under 33%</span>
           </div>
-          {!insufficient && debtRatio > 0.33 && (
+          {!insufficient && debtRatio >= 0.33 && (
             <motion.div
               animate={{ x: [0, 2, 0] }}
               transition={{ duration: 0.8, repeat: Infinity }}

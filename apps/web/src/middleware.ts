@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  const apiHost = new URL(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000').hostname;
-  if (apiHost === request.nextUrl.hostname && !request.cookies.has('nsafia_session')) {
+  if (!request.cookies.has('nsafia_session')) {
     const login = new URL('/login', request.url);
     login.searchParams.set('next', request.nextUrl.pathname);
     return NextResponse.redirect(login);

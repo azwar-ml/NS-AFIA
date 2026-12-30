@@ -38,7 +38,9 @@ $settings = @{
     PORT = "$WebPort"
     WEB_URL = $webUrl
     API_URL = $apiUrl
-    NEXT_PUBLIC_API_URL = $apiUrl
+    NEXT_PUBLIC_API_URL = '/api'
+    API_ORIGIN = $apiUrl
+    TRUST_PROXY_HOPS = '1'
     NEXT_DIST_DIR = $(if ($env:NEXT_DIST_DIR) { $env:NEXT_DIST_DIR } else { 'build/local-dev' })
 }
 $previous = @{}

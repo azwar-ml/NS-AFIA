@@ -2,6 +2,16 @@
 
 See the [Phase 01B endpoint matrix](../development/PHASE_01B_STABILIZATION.md#api-verification) for verified routes and role boundaries, and the [current stocks controller](../../apps/api/src/modules/market/stocks.controller.ts) for source. Shariah summary requires JWT. Live sync returns 503. Historical ingestion is opt-in and verified macro values currently return 503. Gemini health reports configuration without contacting Gemini.
 
+Since 2026-12-30:
+
+- The website calls every route under `/api` on its own address.
+- Every route is limited per visitor (100 a minute by default, less on sign-in routes) and answers 429 above that.
+- `GET /stocks/all/paginated` returns at most 50 rows. A `take` or `skip` that is not a whole number is a 400.
+- An unknown symbol is a 404.
+- `GET /stocks/:symbol/memo` returns `status: "AVAILABLE"` with the sections `executiveSummary`, `supportingEvidence`, `weakeningEvidence`, `nextChecks`, `riskFactors` and `valuationSummary`, or `status: "UNAVAILABLE"` with a `reason`: `INSUFFICIENT_EVIDENCE`, `NOT_CONFIGURED`, `PROVIDER_FAILED` or `OUTPUT_REJECTED`. It carries no signal, price target or score.
+- Shariah results carry `methodologyVersion` and `methodologyDate`. Results from an older method count as `INSUFFICIENT_EVIDENCE`.
+- `GET /stocks/market/news` is refreshed at most every 15 minutes.
+
 ---
 
 Historical reference below describes the earlier repository and may contain stale commands or contracts.

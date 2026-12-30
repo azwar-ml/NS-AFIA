@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './integrations/prisma/prisma.module';
@@ -22,7 +23,7 @@ import { CacheModule } from './integrations/cache/cache.module';
     // Redis cache (global)
     CacheModule,
 
-    // Rate limiting
+    // Rate limiting: per visitor, per route. Stricter routes set their own with @Throttle.
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
@@ -40,6 +41,6 @@ import { CacheModule } from './integrations/cache/cache.module';
     HealthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

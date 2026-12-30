@@ -13,6 +13,10 @@ const nextConfig = {
       },
     ],
   },
+  // Site and API share one address, so the SameSite=Lax sign-in cookie works. `next build` fixes this value.
+  rewrites: async () => process.env.API_ORIGIN
+    ? [{ source: '/api/:path*', destination: `${process.env.API_ORIGIN}/:path*` }]
+    : [],
   headers: async () => [
     {
       source: '/:path*',

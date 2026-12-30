@@ -127,10 +127,10 @@ const DEFAULT_FAQ_ITEMS: FAQItem[] = [
     id: 'shariah-compliance',
     question: '✓ What does Shariah compliance mean?',
     answer:
-      'Shariah compliance ensures that investments adhere to Islamic financial principles. This includes avoiding companies in prohibited sectors (alcohol, gambling, conventional banking), maintaining healthy financial ratios, and ensuring profit comes from halal business activities. Our system uses multiple screening criteria to verify compliance.',
+      'Shariah compliance ensures that investments adhere to Islamic financial principles. This includes avoiding companies in prohibited sectors (alcohol, gambling, conventional banking), maintaining healthy financial ratios, and ensuring profit comes from halal business activities. NS-AFIA applies the six tests in the PSX KMI-30 brochure of September 2026. A company with a missing figure is reported as insufficient evidence, never as a pass.',
     reference: {
-      label: 'Shariah Screening Criteria (AAOIFI Standards)',
-      url: 'https://aaoifi.com/',
+      label: 'PSX KMI-30 brochure, September 2026',
+      url: 'https://www.psx.com.pk/psx/themes/psx/uploads/brochure-kmi-30-index-September-2026.pdf',
     },
   },
   {
@@ -145,13 +145,9 @@ const DEFAULT_FAQ_ITEMS: FAQItem[] = [
   },
   {
     id: 'ai-memo',
-    question: '🤖 How are AI Committee Recommendations generated?',
+    question: '🤖 How are AI research memos written?',
     answer:
-      'Our AI Committee uses machine learning models trained on historical PSX data, Shariah compliance metrics, fundamental analysis, and macroeconomic indicators to generate investment recommendations. Each recommendation includes a confidence score and supporting rationale based on multiple data sources.',
-    reference: {
-      label: 'Understand AI in Finance',
-      url: 'https://www.mckinsey.com/industries/financial-services/our-insights/ai-in-finance',
-    },
+      'A Google Gemini model describes the company accounts stored here: what supports the case, what weakens it and what to check next. It gives no buy, sell or hold signals and no price targets. If the accounts are missing or have no source, the memo is shown as unavailable.',
   },
   {
     id: 'price-change',
@@ -187,10 +183,10 @@ const DEFAULT_FAQ_ITEMS: FAQItem[] = [
     id: 'ratings-explained',
     question: '⭐ What do the Shariah Compliance ratings mean?',
     answer:
-      'Ratings range from 1-100 and indicate the degree of Shariah compliance. A score above 80 indicates strong compliance with Islamic finance principles. Our rating system considers debt ratios, non-halal income percentages, asset composition, and other AAOIFI-aligned criteria.',
+      'The rating runs from 0 to 5. Five means all six screening tests are met, each failed test lowers it, and 0 means a figure is missing. It is NS-AFIA’s own summary, not a religious ruling or a PSX rating.',
     reference: {
-      label: 'AAOIFI Shariah Standards',
-      url: 'https://aaoifi.com/standards/',
+      label: 'PSX KMI-30 brochure, September 2026',
+      url: 'https://www.psx.com.pk/psx/themes/psx/uploads/brochure-kmi-30-index-September-2026.pdf',
     },
   },
 ];

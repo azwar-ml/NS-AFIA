@@ -1,4 +1,3 @@
-import { ThrottlerModule } from '@nestjs/throttler';
 import { AccountFlows } from './account-flows.service';
 import { AccountController } from './account.controller';
 import { MailService } from './mail.service';
@@ -16,7 +15,6 @@ import { PrismaModule } from '../../integrations/prisma/prisma.module';
 @Module({
   imports: [
     PrismaModule,
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 25 }]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       inject: [ConfigService],

@@ -20,6 +20,19 @@ The single build order. It replaces the different phase, stage and track numbers
 | 10 | Portfolio, alerts, payments | Not started | Legal entity, payment provider |
 | 11 | Agents and expansion | Not started | Step 9 results |
 
+**Update phases.** On 2026-12-30 the owner set eight update phases, 0 to 7. Where they differ from the steps above, the phases win.
+
+| Phase | Work | Status |
+| --- | --- | --- |
+| 0 | Safe to deploy: dependencies, one address for site and API, correct KMI-30 list, honest memos, six Shariah tests, API limits | **Built on `update/phase-0`.** Waiting for the owner: run the migration, approve the Shariah text (D4) |
+| 1 | Homepage and hero video | Not started |
+| 2 | Sign-in | Not started |
+| 3 | Test deployment | Not started |
+| 4 | Top 15 stocks | Not started |
+| 5 | Research assistant | Not started |
+| 6 | Dashboards | Not started |
+| 7 | Walkthrough video | Not started |
+
 Start now, because waiting time is outside our control: ask PSX and vendors for licence quotes, and find a Pakistani securities lawyer.
 
 ## Website steps

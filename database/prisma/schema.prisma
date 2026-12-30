@@ -150,7 +150,7 @@ model CompanyFundamental {
   totalAssets         Float?
   totalDebt           Float?
   equity              Float?
-  debtToAssets        Float? // Shariah check: must be < 33%
+  debtToAssets        Float?
   
   // Income Statement
   revenue             Float?
@@ -162,9 +162,16 @@ model CompanyFundamental {
   peRatio             Float?
   pbRatio             Float?
   
-  // Shariah Compliance Specific
-  nonHalalIncome      Float? // Must be < 5% of revenue
-  illiquidAssets      Float? // Must be > 25% for compliance buffer
+  // Shariah screening inputs. All money in PKR, same currency unit and period as totalAssets.
+  // A null input means the screen reports INSUFFICIENT_EVIDENCE; never fill one with an estimate.
+  businessPermitted       Boolean? // Reviewed by a person: is the core business permissible?
+  interestBearingDebt     Float?   // Excludes Islamic financing, so it is not the same as totalDebt
+  nonCompliantInvestments Float?
+  nonHalalIncome          Float?
+  illiquidAssets          Float?
+  longTermLiabilities     Float?
+  currentLiabilities      Float?
+  sharesOutstanding       Float?
   
   // Business Quality
   roe                 Float?
@@ -235,17 +242,25 @@ model DCFSensitivity {
 }
 
 // ============================================================================
-// Shariah Compliance (2026 SECP Criteria)
+// Shariah screening (PSX KMI-30 brochure, September 2026: all six tests must pass)
 // ============================================================================
 
 model ShariaCompliance {
   id        String   @id @default(cuid())
   companyId String   @unique
   
-  // 2026 SECP Criteria
-  debtAssetsRatio         Float?  // < 33% (PASS)
-  nonHalalIncomeRatio     Float?  // < 5% (PASS)
-  illiquidAssetsRatio     Float?  // > 25% (PASS)
+  businessPermitted           Boolean? // must be true
+  debtAssetsRatio             Float?   // interest-bearing debt / total assets, under 0.33
+  nonCompliantInvestmentRatio Float?   // non-compliant investments / total assets, under 0.33
+  nonHalalIncomeRatio         Float?   // non-compliant income / total revenue, under 0.05
+  illiquidAssetsRatio         Float?   // illiquid assets / total assets, at least 0.25
+  netLiquidAssetsPerShare     Float?   // PKR, must not exceed marketPrice
+  marketPrice                 Float?   // PKR close used for the last test
+  marketPriceDate             DateTime?
+
+  // Null on results from before the six-test method; those are never shown as a pass.
+  methodologyVersion      String?
+  methodologyDate         String?  // Publication month of the method, YYYY-MM
   
   isCompliant             Boolean @default(false)
   complianceRating        Int     @default(0) // 0-5 stars
@@ -272,12 +287,15 @@ model AIMemo {
   id        String   @id @default(cuid())
   companyId String
   
-  // 12-Section Structure
   headerBar              String?  // Symbol, Price, Change%
   executiveSummary       String?  // 2-3 sentences
   
   scorecard              String?  // Key metrics snapshot
-  recommendation         Recommendation?
+  recommendation         Recommendation? // Old memos only. New memos carry no signal.
+
+  supportingEvidence     String?  // What supports the case
+  weakeningEvidence      String?  // What weakens it
+  nextChecks             String?  // What to check next
   
   dcfAnalysis            String?  // 2-Stage DCF explanation
   businessMoat           String?  // Competitive advantages
@@ -290,7 +308,8 @@ model AIMemo {
   disclaimer             String?  // Legal boilerplate
   
   // Generation metadata
-  generatedBy            String   @default("Gemini-1.5-Flash")
+  generatedBy            String   // Model ID that wrote the text
+  promptVersion          String?  // Null on memos from before signals were removed; those are never served
   generatedAt            DateTime @default(now())
   promptTokens           Int?
   completionTokens       Int?
