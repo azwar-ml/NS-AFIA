@@ -37,6 +37,7 @@
     "@nestjs/platform-express": "^10.3.0",
     "@nestjs/schedule": "^4.1.0",
     "@nestjs/throttler": "^5.1.0",
+    "@ns-afia/plan-rules": "workspace:*",
     "@prisma/client": "^5.22.0",
     "@types/bcrypt": "^6.0.0",
     "axios": "^1.22.0",

@@ -68,3 +68,6 @@ logs/*
 
 # Update pack: source material only, never committed
 /update/
+
+# TypeScript build caches
+*.tsbuildinfo
