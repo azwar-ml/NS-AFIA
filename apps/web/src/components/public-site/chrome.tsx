@@ -8,11 +8,12 @@ import { Brand } from './brand';
 import { applySavedTheme, setSiteTheme, useSignedInHint, useSiteTheme } from '@/lib/site-preferences';
 
 type LinkItem = [label: string, href: string];
-const navigation: LinkItem[] = [['Product','/product'], ['Solutions','/solutions'], ['Markets','/markets'], ['Technology','/technology'], ['Pricing','/pricing'], ['Resources','/resources'], ['Demo','/demo']];
+// Demo is in the footer: with Research added, the header had no room for it at 1024px.
+const navigation: LinkItem[] = [['Product','/product'], ['Research','/research'], ['Solutions','/solutions'], ['Markets','/markets'], ['Technology','/technology'], ['Pricing','/pricing'], ['Resources','/resources']];
 const groups: [title: string, links: LinkItem[]][] = [
   ['Platform', [['Product','/product'], ['Features','/features'], ['Technology','/technology'], ['Pricing','/pricing'], ['Demo','/demo']]],
   ['Solutions', [['Investors','/solutions/investors'], ['Analysts','/solutions/analysts'], ['Institutions','/solutions/institutions'], ['Researchers','/solutions/researchers']]],
-  ['Company', [['About','/about'], ['Resources','/resources'], ['FAQ','/faq'], ['Contact','/contact']]],
+  ['Company', [['About','/about'], ['Research','/research'], ['Methodology','/research/methodology'], ['Resources','/resources'], ['FAQ','/faq'], ['Contact','/contact']]],
   ['Legal', [['Privacy','/privacy'], ['Terms','/terms'], ['Risk disclosure','/risk-disclosure']]],
 ];
 

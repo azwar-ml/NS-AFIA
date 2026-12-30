@@ -1,0 +1,8 @@
+[
+  {"slug":"macro-policy","label":"Macro & Policy","description":"How rates, liquidity, the rupee, policy and events reach PSX sectors and listed companies."},
+  {"slug":"market-structure","label":"Market Structure","description":"Index moves, breadth, volume, liquidity and who took part in the market."},
+  {"slug":"sector-deep-dives","label":"Sector Deep-Dives","description":"Demand, costs, policy, margins and risk, one sector at a time."},
+  {"slug":"institutional-flows","label":"Institutional Flows","description":"What foreign and local institutions bought and sold, with block-trade checks first."},
+  {"slug":"company-analysis","label":"Company Analysis","description":"Business model, cash, balance sheet, filings, risks and what to watch."},
+  {"slug":"educational","label":"Learn","description":"Plain explanations of PSX concepts, filings, flows and valuation."}
+]
