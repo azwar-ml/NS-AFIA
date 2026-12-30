@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import '@/styles/globals.css';
-import { QueryProvider } from '@/lib/query-provider';
-import { AuthProvider } from '@/context/AuthContext';
 
 export const metadata: Metadata = {
   title: {default:'NS-AFIA | Pakistan Equity Research',template:'%s | NS-AFIA'},
@@ -24,11 +22,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-gradient-bloomberg text-slate-100">
-        <QueryProvider>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
-        </QueryProvider>
+        {children}
       </body>
     </html>
   );

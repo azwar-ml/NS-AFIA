@@ -51,14 +51,75 @@ test.describe('public pages', () => {
 
   test('contact keeps the inquiry type from the link', async ({ page }) => {
     await page.goto('/contact?type=Enterprise');
-    await expect(page.locator('select').filter({ hasText: 'Enterprise' })).toHaveValue('Enterprise');
+    await expect(page.getByLabel('Inquiry type')).toHaveValue('Enterprise');
+    await openHydrated(page, '/pricing');
+    await page.getByRole('article').filter({ hasText: 'Investor' }).getByRole('link').click();
+    await expect(page.getByLabel('Inquiry type')).toHaveValue('Investor');
   });
 });
 
 test('unknown address shows the 404 page', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);
-  await expect(page.getByText('This page could not be found.')).toBeVisible();
+  expect(await response?.text()).toContain('We can’t find that page.</h1>');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We can’t find that page.');
+  await expect(page).toHaveTitle('Page not found | NS-AFIA');
+  await expect(page.getByRole('contentinfo')).toBeVisible();
+  await page.getByRole('link', { name: 'Go to the homepage' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+// Breaks something each page needs, to reach its error screen.
+for (const [path, breakage] of [
+  ['/pricing', () => { Object.defineProperty(Intl, 'NumberFormat', { value: () => { throw new Error('Broken on purpose'); }, configurable: true }); }],
+  ['/forgot-password', () => { Storage.prototype.getItem = () => { throw new Error('Broken on purpose'); }; }],
+] as [string, () => void][]) {
+  test(`a crash on ${path} shows the public error page`, async ({ page }) => {
+    await page.addInitScript(breakage);
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page did not load.');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(page.getByText('Terminal Connection Lost')).toBeHidden();
+    problems.set(page, []);
+  });
+}
+
+test('public pages never call the API to load', async ({ page }) => {
+  const calls: string[] = [];
+  page.on('request', request => { if (['xhr', 'fetch'].includes(request.resourceType()) && !request.url().includes('_rsc=')) calls.push(request.url()); });
+  for (const path of ['/', '/pricing', '/contact', '/no-such-page']) await openHydrated(page, path);
+  expect(calls).toEqual([]);
+});
+
+test('header offers the workspace after signing in on this browser', async ({ page }) => {
+  await openHydrated(page, '/');
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Get started' })).toHaveAttribute('href', '/register');
+  await page.evaluate(() => localStorage.setItem('nsafia-signed-in', '1'));
+  await page.reload();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Workspace' })).toHaveAttribute('href', '/dashboard');
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Sign in' })).toHaveCount(0);
+});
+
+test('a missing figure is never shown as a pass', async ({ page }) => {
+  await openHydrated(page, '/');
+  const example = page.locator('.screen-panel');
+  await expect(example).toContainText('Meets all three tests');
+  await example.getByRole('button', { name: 'Missing one figure' }).click();
+  await expect(example).toContainText('Insufficient evidence');
+  await expect(example).not.toContainText('Meets all three tests');
+});
+
+test('home can be used by keyboard', async ({ page }) => {
+  await openHydrated(page, '/');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main-content$/);
+  const planned = page.locator('.preview-tabs').getByRole('button', { name: 'Portfolio' });
+  await planned.focus();
+  await page.keyboard.press('Enter');
+  await expect(planned).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.preview-frame')).toContainText('Planned');
 });
 
 test('theme switch changes the page and is remembered', async ({ page }) => {
@@ -82,6 +143,7 @@ test('mobile menu opens, closes with Escape and navigates', async ({ page }) => 
   await expect(menu).toBeHidden();
   await page.getByRole('button', { name: 'Open menu' }).click();
   await expect(menu).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Product' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused();
@@ -112,5 +174,33 @@ for (const path of ['/dashboard', '/admin/inquiries']) {
     await expect(page).toHaveURL(new URL(`/login?next=${encodeURIComponent(path)}`, baseURL).href);
     await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
     await page.waitForLoadState('networkidle');
+  });
+}
+
+// Before React takes over, or if it never does, the browser submits the form itself. That must not leak what was typed.
+for (const scripts of ['turned off', 'blocked']) {
+  test.describe(`forms with scripts ${scripts}`, () => {
+    test.use({ javaScriptEnabled: scripts !== 'turned off' });
+    for (const path of ['login', 'register', 'reset-password', 'contact']) {
+      test(`/${path} keeps typed values out of the address`, async ({ page }) => {
+        if (scripts === 'blocked') await page.route(/\.js(\?|$)/, route => route.abort());
+        const secret = 'Typed-Secret-4821';
+        const addresses: string[] = [];
+        page.on('request', request => addresses.push(request.url()));
+        await page.goto(`/${path}`);
+        const form = page.locator('main form');
+        const typed = form.locator(path === 'contact' ? 'textarea' : 'input[type=password]');
+        for (const field of await typed.all()) await field.fill(secret);
+        for (const field of await form.locator('input[required]:not([type=password]):not([type=checkbox])').all()) {
+          await field.fill(await field.getAttribute('type') === 'email' ? 'reader@example.com' : 'Reader');
+        }
+        for (const box of await form.locator('input[type=checkbox]').all()) await box.check();
+        await form.locator('input[type=email]').press('Enter');
+        // Submits even where the button is disabled: the worst case.
+        await Promise.all([page.waitForEvent('load'), form.evaluate((element: HTMLFormElement) => element.submit())]);
+        expect(addresses.concat(page.url()).filter(address => /Typed-Secret|reader(@|%40)/.test(address))).toEqual([]);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      });
+    }
   });
 }

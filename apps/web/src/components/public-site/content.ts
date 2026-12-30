@@ -19,15 +19,15 @@ export const publicContent: Record<string, {title:string; intro:string; cards?: 
  'risk-disclosure':{title:'Risk disclosure.',intro:'Draft for professional review. Market information can be stale or incomplete. Model outputs and illustrative analysis may contain errors. Verify data independently before relying on it. Investments can lose value.'},
 };
 export const questions:[string,string][]=[
- ['What is NS-AFIA?','A PSX financial research and decision-support platform.'],
+ ['What is NS-AFIA?','A research platform for the Pakistan Stock Exchange. It is being built so that every number has a source, every conclusion can be checked, and missing evidence is stated.'],
  ['Who is it for?','Independent investors, analysts, institutions and researchers.'],
  ['Does it support Pakistan equities?','The terminal supports PSX company research and KMI-30 exploration. Live feed is unavailable.'],
- ['Does it execute trades?','No. NS-AFIA is a research tool.'],
+ ['Does it execute trades?','No. NS-AFIA is for research. It places no orders and does not connect to a broker.'],
  ['What is neuro-symbolic AI?','Using learned patterns alongside structured evidence and explicit rules. The integrated engine is planned.'],
- ['How is data verified?','The platform identifies incomplete evidence. Older price rows do not have authoritative per-row provenance.'],
- ['Is it free, and how do plans work?','Free research access is available with an eligible account. Paid prices and entitlements are provisional.'],
+ ['How is data verified?','Stored prices are sample data without a recorded source, so do not rely on them. Shariah screening checks that each figure it needs is present and reports insufficient evidence when one is missing.'],
+ ['Is it free, and how do plans work?','The Free plan costs nothing. Paid plans are proposals: their prices and features may change, and nothing can be bought yet.'],
  ['How are accounts secured?','The backend hashes passwords and enforces authenticated role permissions.'],
  ['Can I manage portfolios?','Interactive concept previews are available. Actual portfolio accounting is planned.'],
- ['What works today?','Company exploration, stored historical observations, Shariah screening and research memo views.'],
+ ['What works today?','You can browse companies with sample prices, run the Shariah screening rules and try an illustrative valuation tool. Company accounts are not loaded yet, so screening reports insufficient evidence. AI research memos and portfolios are planned.'],
  ['How can institutions request a demo?','Use the contact form and choose Enterprise.'],
 ];

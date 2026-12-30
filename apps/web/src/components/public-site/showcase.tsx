@@ -1,48 +1,80 @@
 'use client';
 
-import { useId, useState } from 'react';
-import Link from 'next/link';
-import { Activity, BarChart3, Cpu, Layers3 } from 'lucide-react';
+import { useId, useState, type CSSProperties } from 'react';
+import { Activity, BarChart3, Cpu, Layers3, type LucideIcon } from 'lucide-react';
+import { StatusLabel, type Status } from './status-label';
 
-const panels = [
-  { label: 'Markets', title: 'Market overview', icon: Activity, points: 'M0 171 L25 161 L46 166 L69 145 L91 152 L113 130 L134 139 L154 111 L175 117 L196 94 L216 101 L236 79 L259 86 L280 66 L301 75 L323 49 L343 55 L365 35 L388 42 L414 19 L440 27', metric: 'Trading sessions', note: 'Explore company listings and stored historical observations where available.' },
-  { label: 'Company research', title: 'Company research', icon: BarChart3, points: 'M0 161 L30 155 L65 157 L105 133 L140 140 L175 108 L212 113 L251 91 L285 95 L321 62 L360 63 L395 42 L440 33', metric: 'Illustrative reporting periods', note: 'Compare financial evidence and understand where it is incomplete before drawing conclusions.' },
-  { label: 'Portfolio', title: 'Portfolio concept', icon: Layers3, points: 'M0 169 L32 153 L65 147 L104 152 L138 123 L174 130 L209 105 L243 113 L280 83 L316 82 L350 62 L392 71 L440 40', metric: 'Illustrative time series', note: 'Planned portfolio allocation, benchmark comparison and risk review. Accounting is not connected.' },
-  { label: 'AI research', title: 'Research memo preview', icon: Cpu, points: 'M0 175 L40 167 L80 140 L120 151 L160 125 L200 110 L240 90 L280 107 L320 73 L360 50 L400 55 L440 25', metric: 'Illustrative evidence coverage', note: 'The terminal can display research memos. Integrated neural and symbolic reasoning is planned.' },
-];
+type Row = { name: string; detail: string; state: string; share?: string };
+type Panel = { label: string; title: string; icon: LucideIcon; status: Status; chart?: boolean; rows: Row[]; check: string; limits: string };
 
-const evidence = [
-  ['Research scope', 'Historical coverage depends on the security and the available trading sessions.', 'Verify the observation date and source before comparing securities.'],
-  ['Financial evidence', 'Compare filings for the same reporting period and check the currency and units.', 'A missing filing leaves the comparison incomplete.'],
-  ['Benchmark methodology', 'Compare portfolio and benchmark returns over matching periods.', 'This preview excludes cash flows, fees and actual holdings.'],
-  ['Memo review', 'Check which statements can be traced to a filing or another source.', 'Treat unsupported claims as open questions for further research.'],
+// Drawn examples, not app data: no real company, price or result may appear here.
+const panels: Panel[] = [
+  {
+    label: 'Markets', title: 'Company list', icon: Activity, status: 'Preview',
+    rows: [
+      { name: 'Example company A', detail: 'Cement · in the KMI-30 group', state: 'Sample prices' },
+      { name: 'Example company B', detail: 'Energy · in the KMI-30 group', state: 'Sample prices' },
+      { name: 'Example company C', detail: 'Textiles', state: 'Sample prices' },
+      { name: 'Example company D', detail: 'Pharmaceuticals', state: 'No price history' },
+    ],
+    check: 'Which companies have a price history, and how far back it goes.',
+    limits: 'Prices in the workspace are sample data. There is no live feed.',
+  },
+  {
+    label: 'Company research', title: 'Company page', icon: BarChart3, status: 'Preview', chart: true,
+    rows: [
+      { name: 'Price history', detail: 'Stored daily observations', state: 'Sample data' },
+      { name: 'Financial statements', detail: 'Needed for ratios and screening', state: 'Not loaded' },
+    ],
+    check: 'What evidence exists for the company before you read anything into a chart.',
+    limits: 'Company accounts are not loaded yet, so ratios cannot be calculated.',
+  },
+  {
+    label: 'Portfolio', title: 'Portfolio view', icon: Layers3, status: 'Planned',
+    rows: [
+      { name: 'Example holding A', detail: 'Cement', state: 'Largest share', share: '62%' },
+      { name: 'Example holding B', detail: 'Energy', state: 'Middle share', share: '38%' },
+      { name: 'Example holding C', detail: 'Textiles', state: 'Smallest share', share: '18%' },
+    ],
+    check: 'How concentrated a portfolio is, by company and by sector.',
+    limits: 'Not built yet. NS-AFIA does not hold or connect to any real portfolio.',
+  },
+  {
+    label: 'AI research', title: 'Research memo', icon: Cpu, status: 'Planned',
+    rows: [
+      { name: 'Statement with a filing behind it', detail: 'Links to the page it came from', state: 'Shown' },
+      { name: 'Statement with a calculated figure', detail: 'Links to the formula and inputs', state: 'Shown' },
+      { name: 'Statement with no evidence', detail: 'Nothing to point to', state: 'Held back' },
+    ],
+    check: 'Whether each statement leads back to a filing or a calculation.',
+    limits: 'Not working yet. The design is for AI to explain results, not to produce numbers.',
+  },
 ];
 
 export function Showcase() {
   const [active, setActive] = useState(0);
-  const [selected, setSelected] = useState(0);
-  const gradient = useId();
+  const frame = useId();
   const panel = panels[active];
-  const details = ['Overview', 'What to check', 'Limitations'];
   return <div className="showcase">
-    <div className="preview-tabs" aria-label="Choose a product preview">{panels.map(({label,icon:Icon}, index) =>
-      <button type="button" aria-pressed={index === active} onClick={() => { setActive(index); setSelected(0); }} key={label}><Icon size={17}/>{label}</button>
+    <div className="preview-tabs" role="group" aria-label="Choose a product preview">{panels.map(({ label, icon: Icon }, index) =>
+      <button type="button" aria-pressed={index === active} aria-controls={frame} onClick={() => setActive(index)} key={label}><Icon size={17} aria-hidden="true"/>{label}</button>
     )}</div>
-    <div className="preview-frame">
-      <div className="preview-header"><div><span className="section-label">PRODUCT PREVIEW</span><h3>{panel.title}</h3></div><span className="preview-tag">Illustrative data</span></div>
-      <div className="preview-chart"><span>{panel.metric}</span><svg viewBox="0 0 440 185" preserveAspectRatio="none" role="img" aria-label={panel.metric + ', an illustration and not live market data'}>
-        <defs><linearGradient id={gradient} x2="0" y2="1"><stop stopColor="#52efac" stopOpacity=".28"/><stop offset="1" stopColor="#52efac" stopOpacity="0"/></linearGradient></defs>
-        {[30,70,110,150,184].map(y=><path key={y} d={'M0 '+y+'H440'} stroke="#334843" strokeWidth=".6" strokeDasharray="4 4"/>)}
-        <path d={panel.points + ' L440 185 L0 185 Z'} fill={`url(#${gradient})`}/><path d={panel.points} fill="none" stroke="#55eeb1" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
-      </svg></div>
-      <div className="preview-observations" role="group" aria-label="Research details">
-        {details.map((detail, index) => <button key={detail} type="button" aria-pressed={index === selected} onClick={() => setSelected(index)}>{detail}</button>)}
+    <div className="preview-frame" id={frame} aria-live="polite">
+      <div className="preview-header"><h3>{panel.title}</h3><span><span className="preview-tag">Illustration, not real data</span><StatusLabel status={panel.status}/></span></div>
+      <div className="preview-stage">
+        {panel.chart && <figure className="preview-chart">
+          <svg viewBox="0 0 440 120" preserveAspectRatio="none" aria-hidden="true">
+            {[20, 60, 100].map(y => <path key={y} d={`M0 ${y}H440`} stroke="var(--site-border)" vectorEffect="non-scaling-stroke"/>)}
+            <path d="M0 98 30 92 65 95 105 74 140 80 175 55 212 60 251 41 285 46 321 28 360 34 395 18 440 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+          </svg>
+          <figcaption>Shape for illustration only. It is not any company’s price.</figcaption>
+        </figure>}
+        <ul className="preview-rows">{panel.rows.map(row => <li key={row.name}>
+          <span><strong>{row.name}</strong><small>{row.detail}</small></span><span className="row-state">{row.state}</span>
+          {row.share && <span className="row-bar" style={{ '--share': row.share } as CSSProperties} aria-hidden="true"/>}
+        </li>)}</ul>
       </div>
-      <div className="preview-evidence" aria-live="polite">
-        <strong>{selected === 0 ? evidence[active][0] : details[selected]}</strong>
-        <p>{selected === 0 ? panel.note : evidence[active][selected]}</p>
-      </div>
-      {panel.label === 'Portfolio' && <Link className="site-button secondary mt-4" href="/portfolio">Open your workspace</Link>}
+      <dl className="preview-notes"><div><dt>What to check</dt><dd>{panel.check}</dd></div><div><dt>Limits today</dt><dd>{panel.limits}</dd></div></dl>
     </div>
   </div>;
 }

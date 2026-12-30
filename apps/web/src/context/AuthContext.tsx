@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import api, { SESSION_EXPIRED_EVENT } from '@/lib/api';
+import { setSignedInHint } from '@/lib/site-preferences';
 
 export type UserRole = 'USER'|'ADMIN'|'SUPERADMIN';
 export interface User {
@@ -30,9 +31,9 @@ export function authDestination(next:string|null|undefined,user:User) {
 export function AuthProvider({children}:{children:React.ReactNode}) {
  const [user,setUser]=useState<User|null>(null),[profile,setProfile]=useState<AccountProfile|null>(null),[isLoading,setLoading]=useState(true);
  const router=useRouter(),queries=useQueryClient();
- const clear=useCallback(()=>{queries.clear();setUser(null);setProfile(null);},[queries]);
+ const clear=useCallback(()=>{queries.clear();setUser(null);setProfile(null);setSignedInHint(false);},[queries]);
  const refreshSession=useCallback(async()=>{
-  try {const {data}=await api.get<Session>('/auth/session');setUser(data.user);setProfile(data.profile??null);}
+  try {const {data}=await api.get<Session>('/auth/session');setUser(data.user);setProfile(data.profile??null);setSignedInHint(true);}
   catch {clear();}
  },[clear]);
  useEffect(()=>{
@@ -44,7 +45,7 @@ export function AuthProvider({children}:{children:React.ReactNode}) {
   window.addEventListener(SESSION_EXPIRED_EVENT,expired);
   return()=>window.removeEventListener(SESSION_EXPIRED_EVENT,expired);
  },[clear,router]);
- const acceptSession=(next:User)=>{queries.clear();setUser(next);setProfile(null);};
+ const acceptSession=(next:User)=>{queries.clear();setUser(next);setProfile(null);setSignedInHint(true);};
  const login=async(email:string,password:string)=>{
   const {data}=await api.post<Session>('/auth/login',{email,password});
   acceptSession(data.user);

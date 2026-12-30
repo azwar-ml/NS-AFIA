@@ -6,6 +6,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { isAxiosError } from 'axios';
 import api,{BASE_API_URL} from '@/lib/api';
 import { authDestination,useAuth,type User } from '@/context/AuthContext';
+import { useHydrated } from '@/hooks/useHydrated';
 
 type Mode='login'|'register'|'verify-email'|'forgot-password'|'reset-password'|'passwordless';
 const titles:Record<Mode,[string,string]>={
@@ -44,7 +45,7 @@ function Otp({value,onChange}:{value:string;onChange:(value:string)=>void}) {
 }
 
 export function AuthForm({mode}:{mode:Mode}) {
- const {login,register,acceptSession}=useAuth(),router=useRouter();
+ const {login,register,acceptSession}=useAuth(),router=useRouter(),ready=useHydrated();
  const [email,setEmail]=useState(''),[code,setCode]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false);
  const [sent,setSent]=useState(mode==='verify-email'||mode==='reset-password'),[terms,setTerms]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [cooldown,setCooldown]=useState(0),[google,setGoogle]=useState(false);
@@ -90,7 +91,9 @@ export function AuthForm({mode}:{mode:Mode}) {
  return <>
   <h1>{titles[mode][0]}</h1><p className="account-lead">{titles[mode][1]}</p>
   {google&&mode==='login'&&<a className="site-button secondary oauth-button" href={BASE_API_URL+'/auth/google/start'}>Continue with Google</a>}
-  <form className="public-form" onSubmit={submit}>
+  {/* Without scripts the browser submits this itself. POST keeps the password out of the address, history and logs. */}
+  <form className="public-form" method="post" onSubmit={submit}>
+   <noscript><p>This form needs JavaScript. Turn it on in your browser, then reload the page.</p></noscript>
    {mode==='register'&&<label>Full name<input name="name" minLength={2} maxLength={100} required autoComplete="name"/></label>}
    <label>Email address<input name="email" type="email" value={email} onChange={e=>{setEmail(e.target.value);setCode('');}} maxLength={254} required autoComplete="email"/></label>
    {hasOtp&&<><Otp value={code} onChange={setCode}/><button className="auth-inline" type="button" onClick={sendCode} disabled={busy||cooldown>0}>{cooldown?'Resend in '+cooldown+'s':'Send another code'}</button></>}
@@ -98,7 +101,7 @@ export function AuthForm({mode}:{mode:Mode}) {
    {isNew&&<><p aria-live="polite">{password.length>=10&&/[a-z]/i.test(password)&&/\d/.test(password)?'Password meets the length and character requirements.':'Use at least 10 characters with letters and numbers.'}</p><PasswordField name="confirmation" label="Confirm password" newPassword/></>}
    {mode==='register'&&<label className="inline-field"><input name="terms" type="checkbox" checked={terms} onChange={event=>setTerms(event.target.checked)} required/><span>I accept the <Link href="/terms">terms</Link> and acknowledge the <Link href="/privacy">privacy notice</Link>.</span></label>}
    {error&&<p className="form-error" role="alert">{error}</p>}{message&&<p className="form-status" role="status">{message}</p>}
-   <button className="site-button" disabled={busy} type="submit">{busy?'Please wait…':mode==='login'?'Sign in':mode==='register'?'Create account':mode==='forgot-password'||!sent?'Send code':mode==='reset-password'?'Update password':'Verify code'}</button>
+   <button className="site-button" disabled={busy||!ready} type="submit">{busy?'Please wait…':mode==='login'?'Sign in':mode==='register'?'Create account':mode==='forgot-password'||!sent?'Send code':mode==='reset-password'?'Update password':'Verify code'}</button>
   </form>
   <div className="auth-links">
    {mode==='login'&&<><Link href="/forgot-password">Forgot password?</Link><Link href="/passwordless">Sign in with a code</Link><Link href="/register">Create an account</Link></>}

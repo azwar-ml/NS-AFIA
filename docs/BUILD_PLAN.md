@@ -9,7 +9,7 @@ The single build order. It replaces the different phase, stage and track numbers
 | Step | Work | Status | Needs from the owner |
 | --- | --- | --- | --- |
 | 1 | Next.js 16 upgrade and browser tests | **Done** | — |
-| 2 | Site frame and homepage | Not started | — |
+| 2 | Site frame and homepage | **Built, awaiting approval** | Approve the homepage, including its Shariah text (D4) |
 | 3 | Inner pages and pricing | Not started | Plan contents confirmed |
 | 4 | Videos | Not started | Footage choice, script approval |
 | 5 | Public chatbot | Not started | AI account, content reviewer, migration approval |
@@ -90,3 +90,4 @@ At the end of a step, update the table and add one line below: date, step, what 
 
 - 2026-12-27: plan created. No step started.
 - 2026-12-27: **Step 1 done** on branch `chore/next-16-upgrade`. Next 16.5.3, React 19.3.1, installed with pnpm. Works: 44 browser tests on 14 and 16 (`npm --prefix apps/web run test:e2e`), 47 API tests, type checks, lint, both builds. Sign-in, reload and sign-out work on both versions against the real API code with an in-memory user. Only visual change: `lucide-react` redrew two small homepage icons, so the four homepage baselines are from 16; the other eight are from 14. Not verified: a successful sign-in with a real account, signed-in pages compared visually, Docker images, hosted CI. Left for later: `middleware.ts` is deprecated in favour of `proxy.ts`; 5 lint warnings from a new React rule; CI does not run the browser tests, and the baselines are Windows only. Correction to Architecture section 19: version 16 does not change the host on the signed-out redirect.
+- 2026-12-27: **Step 2 built, awaiting the owner's approval**, on branch `feat/public-website-redesign`, not committed. Header, footer, homepage, Inter, type and spacing tokens, status labels, 404 and public error page. Fixed first: the sign-in, sign-up, reset and contact forms put what was typed, including passwords, into the address if scripts had not loaded. Public pages are now all static and never call the API; the session check moved to the sign-in and signed-in layouts. The preview stays a labelled illustration because every app screen shows sample prices or invented scores. Works: 68 browser tests, the 7 code checks, sign-in journey against the real API code with an in-memory user. Not verified: a real account, real phones, a screen reader, Safari and Firefox. For step 3: pricing table headings are almost invisible in light theme; `/features` still says "Available" where the homepage says "Preview"; sign-up and contact lead to forms the API has switched off; form errors are too pale in light theme.

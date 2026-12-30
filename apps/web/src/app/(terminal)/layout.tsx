@@ -1,3 +1,4 @@
+import { AppProviders } from '@/components/app-providers';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { Sidebar } from '@/components/layout/sidebar';
 import { TopTicker } from '@/components/market/top-ticker';
@@ -14,7 +15,7 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ProtectedRoute>
+    <AppProviders><ProtectedRoute>
       <div className="flex h-screen overflow-hidden">
         {/* Left Sidebar - Navigation */}
         <Sidebar />
@@ -32,6 +33,6 @@ export default function ProtectedLayout({
           </main>
         </div>
       </div>
-    </ProtectedRoute>
+    </ProtectedRoute></AppProviders>
   );
 }

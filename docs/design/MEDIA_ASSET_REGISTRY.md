@@ -5,7 +5,8 @@
 | apps/web/public/images/psx-research.webp | Original image generated for this repository with the built-in imagegen tool, converted to WebP | Homepage poster, auth backdrop and optional social preview. Decorative. |
 | apps/web/public/videos/psx-research-motion.mp4 | Repository-created six-second programmatic motion loop derived from the same artwork | Optional muted autoplay on larger screens. No footage license or provider relationship is implied. |
 | apps/web/src/app/icon.svg | Original authored SVG | Favicon and brand symbol. |
-| Product preview chart | Original SVG paths and data fixtures in showcase.tsx | Interactive illustrative markets, company research, portfolio concept and memo views. |
+| Product preview | Original drawing in showcase.tsx, with made-up company names and no figures | Labelled illustration of the company list, company page, portfolio and memo views. |
+| apps/web/src/styles/fonts/inter-latin.woff2 | Inter by The Inter Project Authors, SIL Open Font License 1.1 (licence file beside it) | Text on public and sign-in pages. |
 
 The homepage renders the still across the full hero behind the headline and calls to action. Visitors can start or pause motion, and the still remains visible when playback fails. Both assets are served from the app’s public folder.
 

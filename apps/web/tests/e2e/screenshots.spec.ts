@@ -12,7 +12,7 @@ for (const [name, path] of [['home', '/'], ['pricing', '/pricing'], ['login', '/
         await page.goto(name === 'login' ? '/pricing' : path);
         await page.waitForLoadState('networkidle');
         if (name === 'login') {
-          if (width < 880) await page.getByRole('button', { name: 'Open menu' }).click();
+          if (width < 960) await page.getByRole('button', { name: 'Open menu' }).click();
           await page.getByRole('link', { name: 'Sign in' }).filter({ visible: true }).click();
           await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
           await page.waitForLoadState('networkidle');

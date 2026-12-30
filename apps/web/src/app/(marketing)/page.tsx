@@ -1,18 +1,43 @@
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, BookOpen, BarChart3, CirclePlay, Fingerprint, Layers3, Network, ScanLine } from 'lucide-react';
-import { VideoBackground } from '@/components/public-site/video-background';
+import { ArrowRight, ArrowUpRight, BarChart3, BookOpen, Building2, CirclePlay, Layers3, Network, ScanLine, type LucideIcon } from 'lucide-react';
+import { questions } from '@/components/public-site/content';
+import { FaqList } from '@/components/public-site/faq-list';
+import { formatPrice, plans } from '@/components/public-site/plans';
+import { ScreeningExample } from '@/components/public-site/screening-example';
 import { Showcase } from '@/components/public-site/showcase';
+import { StatusLabel, type Status } from '@/components/public-site/status-label';
+import { VideoBackground } from '@/components/public-site/video-background';
 
 export const metadata={alternates:{canonical:'/'}};
 
-const capabilities = [
-  { icon: BarChart3, title: 'Market research', text: 'Explore PSX company listings, KMI-30 coverage and stored historical observations.', status: 'Available in the terminal' },
-  { icon: ScanLine, title: 'Shariah screening', text: 'Understand the published criteria, the assessment result and the evidence still missing.', status: 'Available in the terminal' },
-  { icon: BookOpen, title: 'Fundamentals & valuation', text: 'Explore how business performance and valuation assumptions can shape a research view.', status: 'Illustrative tools available' },
-  { icon: Network, title: 'Neuro-symbolic intelligence', text: 'A research direction combining learned patterns, structured financial evidence and explicit rules.', status: 'Planned' },
-  { icon: Layers3, title: 'Portfolio context', text: 'A preview of how holdings, benchmarks and risk could inform company-level research.', status: 'Planned' },
-  { icon: Fingerprint, title: 'Evidence & provenance', text: 'Separate source-backed observations, stored records and clearly labeled demonstration data.', status: 'Product principle' },
+const promises = [
+  ['Research, not trading', 'NS-AFIA places no orders and connects to no broker.'],
+  ['Sources shown', 'News names its publisher today. Market figures will carry a source and date once the data is licensed.'],
+  ['Missing evidence is never a pass', 'If a screening figure is missing, the result says so.'],
 ];
+
+const points = [
+  ['One place to study PSX companies', 'Browse companies, see which are in the KMI-30 group and look at stored price history. Prices are sample data until a market data licence is signed.'],
+  ['Rules you can read', 'Shariah screening uses three tests with fixed limits. The same figures always give the same result, and no AI model decides it.'],
+  ['Plain about what is missing', 'Every feature on this page is marked Available, Preview or Planned, so you know what you would be signing up for.'],
+];
+
+const capabilities: { icon: LucideIcon; title: string; text: string; status: Status }[] = [
+  { icon: Building2, title: 'Company explorer', text: 'Browse PSX companies and the KMI-30 group, with stored sample prices.', status: 'Preview' },
+  { icon: ScanLine, title: 'Shariah screening', text: 'Three financial tests with fixed limits. The rules work; company accounts are not loaded yet.', status: 'Preview' },
+  { icon: BarChart3, title: 'Valuation tool', text: 'Change growth and discount rates and watch the result move. It uses an example cash flow, not company accounts.', status: 'Preview' },
+  { icon: BookOpen, title: 'AI research memos', text: 'Written explanations where each statement points to a filing or a calculation.', status: 'Planned' },
+  { icon: Layers3, title: 'Portfolio and alerts', text: 'Track holdings, concentration and changes in the evidence behind them.', status: 'Planned' },
+  { icon: Network, title: 'Neuro-symbolic research', text: 'Machine-learned patterns, checked against financial evidence and explicit rules.', status: 'Planned' },
+];
+
+const steps: { title: string; text: string; status: Status }[] = [
+  { title: '1. Evidence', text: 'Collect company figures and prices, with their source, date and units. Today this holds sample prices only.', status: 'Preview' },
+  { title: '2. Rules', text: 'Fixed formulas in code check the evidence. The Shariah screening rules run today, and a company with a missing figure cannot pass.', status: 'Available' },
+  { title: '3. Explanation', text: 'AI will put the result into plain language and link each statement to its evidence. It will not calculate the numbers.', status: 'Planned' },
+];
+
+const homeQuestions = ['What is NS-AFIA?', 'What works today?', 'Does it execute trades?', 'How is data verified?', 'Is it free, and how do plans work?'];
 
 export default function Homepage() {
  return <>
@@ -21,22 +46,59 @@ export default function Homepage() {
     <div className="site-width hero-content"><div className="hero-copy">
       <div className="hero-kicker"><span/>PAKISTAN EQUITY RESEARCH</div>
       <h1>Research Pakistan’s <em>equity markets.</em></h1>
-      <p>Start with PSX company data, investigate Shariah screening results, and follow the evidence behind the numbers.</p>
+      <p>Study PSX companies, see exactly how a Shariah screen is worked out, and know what evidence is missing before you draw a conclusion.</p>
       <div className="hero-actions">
-        <Link className="site-button" href="/register">Get started <ArrowUpRight size={19}/></Link>
-        <a className="site-button secondary" href="#platform"><CirclePlay size={19}/> Try the preview</a>
+        <Link className="site-button" href="/register">Get started <ArrowUpRight size={19} aria-hidden="true"/></Link>
+        <a className="site-button secondary" href="#platform"><CirclePlay size={19} aria-hidden="true"/> See the preview</a>
       </div>
     </div></div>
   </section>
-  <div className="market-strip"><div className="site-width strip-row"><div className="strip-lead"><span/> MARKET COVERAGE</div>{['KSE-100','KMI-30','KSE-30','USD / PKR'].map(name => <div className="strip-item" key={name}><strong>{name}</strong><span>No verified live feed</span></div>)}</div></div>
+
+  <section className="trust-strip" aria-label="Our principles"><ul className="site-width">{promises.map(([title, text]) => <li key={title}><strong>{title}</strong><span>{text}</span></li>)}</ul></section>
+
+  <section className="site-width home-section split">
+    <div className="split-copy"><h2>What NS-AFIA is</h2><p>A research platform for the Pakistan Stock Exchange, built so that you can check every result yourself.</p><Link className="text-link" href="/product">Product overview</Link></div>
+    <ul className="point-list">{points.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ul>
+  </section>
+
   <section className="site-width home-section" id="platform">
-    <header className="section-intro"><span className="section-label">THE PLATFORM</span><h2>Clarity at every step<br className="desktop-break"/> of your research.</h2><p>Start with the market, examine the underlying evidence, and understand the assumptions behind a financial view.</p></header>
+    <header className="section-intro"><h2>See how it is laid out</h2><p>These are drawings of the main screens, using made-up company names and no real figures.</p></header>
     <Showcase/>
   </section>
-  <section className="site-width home-section feature-section">
-    <header className="section-intro"><span className="section-label">FINANCIAL INTELLIGENCE</span><h2>Built for deeper research.</h2></header>
-    <div className="feature-grid">{capabilities.map(({icon:Icon,title,text,status}) => <article className="feature-card" key={title}><span className="feature-icon"><Icon size={22}/></span><h3>{title}</h3><p>{text}</p><span className="card-status">{status}</span></article>)}</div>
+
+  <section className="site-width home-section">
+    <header className="section-intro"><h2>What you can use, and what is coming</h2>
+      <ul className="status-key"><li><StatusLabel status="Available"/> Works today</li><li><StatusLabel status="Preview"/> Works, with sample or incomplete data</li><li><StatusLabel status="Planned"/> Not built yet</li></ul>
+    </header>
+    <div className="feature-grid">{capabilities.map(({icon:Icon,title,text,status}) => <article className="feature-card" key={title}><div className="feature-top"><Icon size={24} aria-hidden="true"/><StatusLabel status={status}/></div><h3>{title}</h3><p>{text}</p></article>)}</div>
   </section>
-  <section className="site-width home-section"><div className="site-callout"><div><span className="section-label">RESEARCH WITH CONTEXT</span><h2>See what’s available today.</h2><p>Try an illustrative walkthrough or create an account to explore the research terminal.</p></div><Link className="site-button" href="/product">Explore the platform <ArrowRight size={18}/></Link></div></section>
+
+  <section className="site-width home-section">
+    <header className="section-intro"><h2>From evidence to explanation</h2><p>Calculations come from fixed rules. AI is planned for the last step only, where it explains a result that already exists.</p></header>
+    <ol className="step-list">{steps.map(({title,text,status}) => <li key={title} data-status={status}><div className="step-head"><h3>{title}</h3><StatusLabel status={status}/></div><p>{text}</p></li>)}</ol>
+  </section>
+
+  <div className="home-band"><section className="site-width home-section split">
+    <div className="split-copy"><h2>Shariah screening that shows its working</h2>
+      <p>A company meets the screen only when all three figures are present and within their limits. If one is missing, the result is “insufficient evidence”.</p>
+      <p>This is NS-AFIA’s own financial screen. It is not a religious ruling or an official PSX or KMI-30 status, and it does not yet check what business a company is in.</p>
+      <p>Company accounts are not loaded yet, so companies in the workspace show insufficient evidence today.</p>
+    </div>
+    <ScreeningExample/>
+  </section></div>
+
+  <section className="site-width home-section">
+    <header className="section-intro"><h2>Free to start. Paid plans come later.</h2></header>
+    <ul className="plan-row">{plans.map(({name,price}) => <li key={name}><span>{name}</span><strong>{formatPrice(price)}</strong><span>{price === 0 ? 'No payment needed' : price === null ? 'Planned' : 'per month, proposed'}</span></li>)}</ul>
+    <p className="plan-note">Paid plans are in early access and cannot be bought yet. Prices may change. <Link className="text-link" href="/pricing">Compare plans</Link></p>
+  </section>
+
+  <section className="site-width home-section split">
+    <div className="split-copy"><h2>Common questions</h2><Link className="text-link" href="/faq">All questions</Link></div>
+    <FaqList items={homeQuestions.flatMap(wanted => questions.filter(([question]) => question === wanted))}/>
+  </section>
+
+  <section className="site-width home-section"><div className="site-callout"><div><h2>Look around before you sign up</h2><p>Walk through the preview, or tell us what you research and ask for early access.</p></div>
+    <div className="callout-actions"><Link className="site-button" href="/demo">Open the demo <ArrowRight size={18} aria-hidden="true"/></Link><Link className="site-button secondary" href="/contact?type=Investor">Get early access</Link></div></div></section>
  </>;
 }

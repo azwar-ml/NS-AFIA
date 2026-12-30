@@ -1,0 +1,30 @@
+/* Hero video + one dark header in both themes. Import after public-site.css. */
+.hero-media-visual :is(img, video) { object-position: 70% 55%; }
+.hero-media-visual::after {
+  background: linear-gradient(90deg, #071410f2 0%, #071410d6 36%, #07141066 52%, #07141000 74%),
+              linear-gradient(0deg, #071410d9, transparent 27%);
+}
+@media (max-width: 800px) {
+  .hero-media-visual :is(img, video) { object-position: 94% 55%; }
+  .hero-media-visual::after { background: linear-gradient(180deg, #071410e0, #071410a8 46%, #07141020 72%, #071410da); }
+}
+.hero-media button { justify-content: center; width: 38px; height: 38px; border: 1px solid #ffffff2e; border-radius: 50%; background: #07141066; }
+.hero-media button:hover { background: #071410b8; }
+
+.site-header,
+[data-site-theme=light] .site-header { background: #081412; border-color: #1c3029; color: #f3f7ec; }
+.site-header.is-scrolled,
+[data-site-theme=light] .site-header.is-scrolled { background: #081412e6; backdrop-filter: blur(14px); }
+[data-site-theme=light] .site-header .nav-links { color: #b8c9bd; }
+[data-site-theme=light] .site-header .icon-action { color: #a9c2b2; }
+[data-site-theme=light] .site-header .nav-links a:hover,
+[data-site-theme=light] .site-header .nav-links a[aria-current=page] { color: #9ef4b7; }
+@media (max-width: 880px) { [data-site-theme=light] .site-header .nav-links { background: #0b1d17; border-color: #2d4538; } }
+
+/* On the homepage the header sits on top of the video until you scroll. */
+.public-site:has(.site-hero) .site-header { position: fixed; inset-inline: 0; top: 0; }
+.public-site:has(.site-hero) .site-header:not(.is-scrolled) { background: linear-gradient(#071410c7, #07141000); border-color: #ffffff1a; }
+.hero-content { min-height: clamp(640px, 92svh, 940px); padding-top: 140px; }
+
+/* Pricing table headings were unreadable in light mode. */
+.public-site .price-table th { color: var(--site-muted); }

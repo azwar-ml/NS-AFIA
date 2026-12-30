@@ -12,6 +12,41 @@ NS-AFIA combines a diagonal market-line symbol and a compact wordmark. The origi
 | #19754b | Accent on light backgrounds |
 | #ffaaa4 | Critical or invalid state on dark forms |
 
-The interface uses a sans-serif system stack and monospace labels. Shared spacing, restrained border treatments and 7–15 px corner radii carry across controls, cards, navigation and media frames. The protected terminal retains its earlier palette. Responsive site widths, clear focus indicators, a skip link, field labels, status roles, accessible comparison table and reduced-motion media decisions support keyboard and small-screen use. Financial direction and status require labels. No paid plan, portfolio balance or market number is presented as live verified data.
+## Type, spacing and shape
 
-Reusable components include brand, header/mobile menu, footer, media background, preview, pricing, contact, password input, OTP cell group, account view and wizard. Theme selection persists locally. No generic component library was added.
+Tokens live at the top of `apps/web/src/styles/public-site.css`. Use them instead of raw values.
+
+| Token | Use |
+| --- | --- |
+| `--type-display`, `--type-h1`, `--type-h2`, `--type-h3` | Homepage headline, page title, section title, card title |
+| `--type-lead`, `--type-body`, `--type-small`, `--type-label` | Introductions, body, supporting text, labels (12px, the minimum) |
+| `--track-display`, `--track-heading`, `--track-label` | Letter spacing. Headlines never go tighter than -0.035em |
+| `--space-1` to `--space-8`, `--space-section` | Spacing on a 4px grid, and the gap between page sections |
+| `--radius-control`, `--radius-panel`, `--shadow-panel` | Buttons and fields, cards and panels, the product preview |
+
+Inter is stored in `styles/fonts` and loaded by `components/public-site/font.ts` for public and sign-in pages only. It covers Latin text; Urdu will need its own font.
+
+## Status labels
+
+`status-label.tsx` is the only way to mark a feature. **Available**: works today. **Preview**: works, with sample or incomplete data. **Planned**: not built yet.
+
+## Styles and components
+
+| File | Holds |
+| --- | --- |
+| `public-site.css` | Tokens, buttons, labels, forms, inner pages, pricing, 404 and error |
+| `site-chrome.css` | Header and footer |
+| `home.css` | Homepage sections and the product preview |
+| `account.css` | Sign-in pages |
+
+Components include brand, header and footer, hero media, preview, screening example, status label, question list, pricing, contact, password field, code field, account view and wizard. Plan names and prices come from `plans.ts`.
+
+Unknown addresses use `app/not-found.tsx`. A crash on a public or sign-in page shows `page-problem.tsx`; the signed-in app keeps its own screen and its earlier palette.
+
+## Rules
+
+- The hero stays dark in both themes, to match its graded image.
+- Status and results always have words, never colour alone.
+- Previews say "Illustration, not real data" and use names such as "Example company A".
+- The menu button replaces the navigation below 960px. Theme choice is remembered in the browser and applied before the page appears.
+- No paid plan, portfolio balance or market number is presented as live or verified.
