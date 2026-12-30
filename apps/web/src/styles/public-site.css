@@ -1,5 +1,5 @@
 /* Public site: tokens, base, buttons, forms and inner pages.
-   Header and footer: site-chrome.css. Homepage and product sections: home.css. Sign-in pages: account.css.
+   Header and footer: site-chrome.css. Homepage and product sections: home.css. Sign-in pages: components/auth/auth.css. Onboarding: account.css.
    One file each for top-stocks, walkthrough, pricing, faq and assistant. */
 
 .public-site {
