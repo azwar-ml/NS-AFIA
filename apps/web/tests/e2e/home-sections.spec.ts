@@ -108,10 +108,13 @@ test.describe('top 15 stocks', () => {
     const table = section.getByRole('table');
     await expect(table).toBeVisible();
     await expect(table.locator('tbody tr')).toHaveCount(15);
+    await expect(table.locator('tbody tr').first()).toContainText('Fauji Fertilizer Company Limited');
+    await expect(section).toContainText('The 15 largest KSE-100 companies. Prices and charts are samples until daily updates start.');
+    await expect(section).not.toContainText('KMI-30');
     for (const heading of ['Symbol', 'Company', 'Price', 'Change', 'Index weight']) await expect(table.getByRole('columnheader', { name: new RegExp(heading) })).toBeVisible();
     await expect(table.locator('tbody tr svg').first()).toBeVisible();
     const source = section.getByRole('link', { name: /Pakistan Stock Exchange/ });
-    await expect(source).toHaveAttribute('href', 'https://dps.psx.com.pk/indices/KMI30');
+    await expect(source).toHaveAttribute('href', 'https://dps.psx.com.pk/indices/KSE100');
     await expect(source).toHaveAttribute('target', '_blank');
     await expect(source).toHaveAttribute('rel', /noopener/);
     await expect(section.locator('.top-stocks-source')).toContainText('Source: Pakistan Stock Exchange');
@@ -152,8 +155,8 @@ test.describe('top 15 stocks', () => {
     expect(await strip.evaluate(element => element.scrollWidth > element.clientWidth + 200)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await cards.nth(2).getByRole('button').click();
-    await expect(page.getByRole('dialog')).toContainText('CNERGY');
-    await expect(page.getByRole('dialog').getByRole('link', { name: /View on PSX/ })).toHaveAttribute('href', 'https://dps.psx.com.pk/company/CNERGY');
+    await expect(page.getByRole('dialog')).toContainText('United Bank Limited');
+    await expect(page.getByRole('dialog').getByRole('link', { name: /View on PSX/ })).toHaveAttribute('href', 'https://dps.psx.com.pk/company/UBL');
     await page.getByRole('button', { name: 'Close chart' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
   });
@@ -268,7 +271,7 @@ test('research assistant shows prepared answers and leads nowhere', async ({ pag
   await expect(choices.nth(3)).toHaveAttribute('aria-pressed', 'true');
   await expect(section.locator('.assistant-thread')).toContainText('NS-AFIA gives no buy, sell or hold signals');
   await choices.nth(0).click();
-  await expect(section.locator('.assistant-thread')).toContainText('six tests with fixed limits');
+  await expect(section.locator('.assistant-thread')).toContainText('main index of the Pakistan Stock Exchange');
   await expect(section.locator('.assistant-thread')).not.toContainText('no buy, sell or hold');
   await expect(section.getByRole('link')).toHaveCount(0);
   await expect(section.locator('input, textarea')).toHaveCount(0);
@@ -314,7 +317,7 @@ test('no public link is broken', async ({ page, request }) => {
   }
   const broken: string[] = [];
   for (const [href, from] of targets) {
-    if (/^https:\/\/dps\.psx\.com\.pk\/(indices\/KMI30|company\/[A-Z0-9]+)$/.test(href)) continue; // checked by hand, not from a test
+    if (/^https:\/\/dps\.psx\.com\.pk\/(indices\/KSE100|company\/[A-Z0-9]+)$/.test(href)) continue; // checked by hand, not from a test
     if (!href.startsWith('/') && !href.startsWith('#')) { broken.push(`${href} on ${from}: unexpected outside link`); continue; }
     const [path, anchor] = href.split('#');
     const response = await request.get(path || from);

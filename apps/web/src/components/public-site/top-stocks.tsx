@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { ExternalLink, Minus, TrendingDown, TrendingUp, X } from 'lucide-react';
 import type { TopStock } from './top-stocks-data';
 
-const INDEX_URL = 'https://dps.psx.com.pk/indices/KMI30';
+const INDEX_URL = 'https://dps.psx.com.pk/indices/KSE100';
 const companyUrl = (symbol: string) => `https://dps.psx.com.pk/company/${encodeURIComponent(symbol)}`;
 
 // lightweight-charts stays out of the page until a visitor opens a stock.
@@ -142,8 +142,8 @@ export function TopStocks({ stocks, sample = false }: { stocks: TopStock[]; samp
         </div>
         <p>
           {sample
-            ? 'A preview of the KMI-30 table. The company names are real: the first fifteen KMI-30 members in alphabetical order, not the fifteen largest. Every rank, price, change, weight and chart below is made up for layout.'
-            : 'The fifteen largest companies in the KMI-30 index by weight.'}
+            ? 'The 15 largest KSE-100 companies. Prices and charts are samples until daily updates start.'
+            : 'The 15 largest KSE-100 companies by index weight.'}
         </p>
       </div>
 
@@ -155,8 +155,8 @@ export function TopStocks({ stocks, sample = false }: { stocks: TopStock[]; samp
             <table className="top-stocks-table">
               <caption className="sr-only">
                 {sample
-                  ? 'Fifteen KMI-30 members in alphabetical order. Sample data: every rank and figure is made up.'
-                  : 'Top 15 stocks in the KMI-30 index by weight.'}
+                  ? 'The 15 largest KSE-100 companies. Sample data: every price, change, weight and chart is made up.'
+                  : 'The 15 largest KSE-100 companies by index weight.'}
               </caption>
               <thead>
                 <tr>
@@ -246,7 +246,7 @@ export function TopStocks({ stocks, sample = false }: { stocks: TopStock[]; samp
               <ExternalLink size={12} aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
-            {sample && ' for the company names only. Every figure shown here is sample data until the PSX data licence is in place.'}
+            {sample && ' for the company list. All figures are sample data.'}
           </p>
         </>
       )}

@@ -74,8 +74,8 @@ export function WalkthroughVideo({ src, poster, captions }: WalkthroughVideoProp
       <div className="section-intro">
         <h2 id={headingId}>Watch the walkthrough</h2>
         <p>
-          A short tour of the workspace: the company list, a Shariah screening result and where
-          each figure comes from.
+          A short tour of the workspace: the company list, a company page and where each figure
+          comes from.
         </p>
       </div>
 

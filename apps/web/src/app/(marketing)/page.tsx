@@ -14,7 +14,7 @@ import { WalkthroughVideo } from '@/components/public-site/walkthrough-video';
 export const metadata={alternates:{canonical:'/'}};
 
 const capabilities: { icon: LucideIcon; title: string; text: string; status: Status }[] = [
-  { icon: Building2, title: 'Company explorer', text: 'Browse PSX companies and the KMI-30 group, with stored sample prices.', status: 'Preview' },
+  { icon: Building2, title: 'Company explorer', text: 'Browse PSX companies, with stored sample prices.', status: 'Preview' },
   { icon: ScanLine, title: 'Shariah screening', text: 'Six tests with fixed limits. The rules work; company accounts are not loaded yet.', status: 'Preview' },
   { icon: BarChart3, title: 'Valuation tool', text: 'Change growth and discount rates and watch the result move. It uses an example cash flow, not company accounts.', status: 'Preview' },
   { icon: BookOpen, title: 'AI research memos', text: 'Written explanations where each statement points to a filing or a calculation.', status: 'Planned' },
@@ -34,7 +34,7 @@ export default function Homepage() {
     <div className="site-width hero-content"><div className="hero-copy">
       <div className="hero-kicker"><span/>PAKISTAN EQUITY RESEARCH</div>
       <h1>Research Pakistan’s <em>equity markets.</em></h1>
-      <p>Study PSX companies, see exactly how a Shariah screen is worked out, and know what evidence is missing before you draw a conclusion.</p>
+      <p>Study PSX companies, check the numbers behind them, and know what evidence is missing before you draw a conclusion.</p>
       <div className="hero-actions">
         <Link className="site-button" href="/register">Get started <ArrowUpRight size={19} aria-hidden="true"/></Link>
         {walkthrough.src

@@ -62,7 +62,7 @@ Unknown addresses use `app/not-found.tsx`. A crash on a public or sign-in page s
 - The hero stays dark in both themes, to match its graded image.
 - The header is dark in both themes: see-through over the homepage hero, dark and blurred after scrolling, dark on inner pages.
 - Status and results always have words, never colour alone.
-- Previews say "Illustration, not real data" and use names such as "Example company A". The stock table uses real company names, so it carries a visible "Sample data" label and says that every figure is made up.
+- Previews say "Illustration, not real data" and use names such as "Example company A". The stock table shows real KSE-100 company names, so it carries a visible "Sample data" label and its source line says that all figures are sample data.
 - Never write "Live" on the public site.
 - Links to PSX open in a new tab and use words only, never the PSX logo.
 - The menu button replaces the navigation below 960px. Theme choice is remembered in the browser and applied before the page appears.

@@ -9,6 +9,8 @@ type Props = { src: string; mobileSrc?: string; poster: string };
 /**
  * Full-bleed hero video: starts by itself, muted and looping.
  * - The poster paints first, so the hero never flashes empty.
+ * - The video carries the same poster and is visible from the start, so browsers count the hero as painted
+ *   when the poster appears, not seconds later when the first video frame arrives.
  * - Visitors who ask for reduced motion or data saving get the still image and can press play.
  * - It pauses while off screen to save battery.
  */
@@ -56,7 +58,7 @@ export function VideoBackground({ src, mobileSrc, poster }: Props) {
     <figure className="hero-media">
       <div className="hero-media-visual">
         <Image src={poster} alt="" fill priority unoptimized sizes="100vw" />
-        <video ref={video} className={`hero-video${started ? ' is-playing' : ''}`} muted loop playsInline preload="none" aria-hidden="true"
+        <video ref={video} className={`hero-video${started ? ' is-playing' : ''}`} poster={poster} muted loop playsInline preload="none" aria-hidden="true"
           onPlaying={() => { setPlaying(true); setStarted(true); }} onPause={() => setPlaying(false)} onError={() => { setPlaying(false); setStarted(false); setUnavailable(true); }} />
       </div>
       {!unavailable && (

@@ -1,7 +1,8 @@
 /*
  * INVENTED SAMPLE VALUES, FOR LAYOUT ONLY.
- * The company names and symbols are real KMI-30 members. Every price, change, weight and
- * history point is generated below and means nothing. No real PSX figure may be placed in
+ * The company names and symbols are real KSE-100 members, named as PSX lists them at
+ * https://dps.psx.com.pk/indices/KSE100. Every price, change, weight and history point is
+ * generated below and means nothing. No real PSX figure may be placed in
  * this file. Phase 4 replaces the fixture with licensed data through the same TopStock type.
  */
 
@@ -16,23 +17,24 @@ export type TopStock = {
   history: { date: string; close: number }[]; // oldest first, ISO yyyy-mm-dd, one point per trading day
 };
 
-// Alphabetical on purpose: a real ranking would be a real PSX figure.
+// The owner's sample order of the largest KSE-100 companies. It is not a PSX ranking and it will drift:
+// the real order comes with the licensed data.
 const companies: [symbol: string, name: string][] = [
-  ['AIRLINK', 'Air Link Communication Limited'],
-  ['ATRL', 'Attock Refinery Limited'],
-  ['CNERGY', 'Cnergyico PK Limited'],
-  ['DGKC', 'D.G. Khan Cement Company Limited'],
-  ['EFERT', 'Engro Fertilizers Limited'],
-  ['ENGROH', 'Engro Holdings Limited'],
-  ['FATIMA', 'Fatima Fertilizer Company Limited'],
-  ['FCCL', 'Fauji Cement Company Limited'],
   ['FFC', 'Fauji Fertilizer Company Limited'],
-  ['FFL', 'Fauji Foods Limited'],
-  ['GHNI', 'Ghandhara Industries Limited'],
-  ['HUBC', 'The Hub Power Company Limited'],
-  ['LUCK', 'Lucky Cement Limited'],
-  ['MARI', 'Mari Energies Limited'],
+  ['ENGROH', 'Engro Holdings Limited'],
+  ['UBL', 'United Bank Limited'],
   ['MEBL', 'Meezan Bank Limited'],
+  ['HUBC', 'The Hub Power Company Limited'],
+  ['OGDC', 'Oil & Gas Development Company Limited'],
+  ['LUCK', 'Lucky Cement Limited'],
+  ['HBL', 'Habib Bank Limited'],
+  ['MARI', 'Mari Energies Limited'],
+  ['MCB', 'MCB Bank Limited'],
+  ['PPL', 'Pakistan Petroleum Limited'],
+  ['BAHL', 'Bank AL Habib Limited'],
+  ['EFERT', 'Engro Fertilizers Limited'],
+  ['SYS', 'Systems Limited'],
+  ['NBP', 'National Bank of Pakistan'],
 ];
 
 const HISTORY_POINTS = 30;

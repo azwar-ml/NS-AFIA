@@ -12,8 +12,8 @@ const panels: Panel[] = [
   {
     label: 'Markets', title: 'Company list', icon: Activity, status: 'Preview',
     rows: [
-      { name: 'Example company A', detail: 'Cement · in the KMI-30 group', state: 'Sample prices' },
-      { name: 'Example company B', detail: 'Energy · in the KMI-30 group', state: 'Sample prices' },
+      { name: 'Example company A', detail: 'Cement', state: 'Sample prices' },
+      { name: 'Example company B', detail: 'Energy', state: 'Sample prices' },
       { name: 'Example company C', detail: 'Textiles', state: 'Sample prices' },
       { name: 'Example company D', detail: 'Pharmaceuticals', state: 'No price history' },
     ],

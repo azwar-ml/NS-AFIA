@@ -23,7 +23,7 @@ const promises = [
 ];
 
 const points = [
-  ['One place to study PSX companies', 'Browse companies, see which are in the KMI-30 group and look at stored price history. Prices are sample data until a market data licence is signed.'],
+  ['One place to study PSX companies', 'Browse PSX companies and look at stored price history. Prices are sample data until a market data licence is signed.'],
   ['Rules you can read', 'Shariah screening uses six tests with fixed limits. The same figures always give the same result, and no AI model decides it.'],
   ['Plain about what is missing', 'Every feature is marked Available, Preview or Planned, so you know what you would be signing up for.'],
 ];

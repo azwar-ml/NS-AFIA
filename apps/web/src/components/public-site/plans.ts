@@ -26,7 +26,7 @@ export const plans: Plan[] = [
     name: 'Free',
     price: 0,
     description: 'Explore the platform and available market research.',
-    features: ['Company explorer and KMI-30 list', 'Shariah screening with six tests', 'Illustrative valuation tool'],
+    features: ['PSX company explorer', 'Shariah screening with six tests', 'Illustrative valuation tool'],
     action: 'Create an account',
     href: '/register',
     status: 'Available',
@@ -68,7 +68,7 @@ const enterpriseOnly = ['Enterprise'];
 
 /** Rows of the plan comparison, in display order. */
 export const planFeatures: PlanFeature[] = [
-  { name: 'Company explorer and KMI-30 list', status: 'Preview', plans: everyPlan },
+  { name: 'PSX company explorer', status: 'Preview', plans: everyPlan },
   { name: 'Shariah screening with six tests', status: 'Preview', plans: everyPlan },
   { name: 'Illustrative valuation tool', status: 'Preview', plans: everyPlan },
   { name: 'Advanced company research', status: 'Planned', plans: fromInvestor },

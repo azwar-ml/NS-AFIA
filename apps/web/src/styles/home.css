@@ -21,8 +21,8 @@
               linear-gradient(0deg, #071410d9, transparent 27%);
 }
 .hero-media-visual :is(img, video) { object-fit: cover; object-position: 65% 58%; }
-.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .75s ease; pointer-events: none; }
-.hero-video.is-playing { opacity: 1; }
+/* Visible from the start: it shows its poster, the same picture as the image under it, until the first frame. */
+.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hero-media figcaption { position: absolute; z-index: 1; inset-inline: 0; bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; color: #d0e0d7; font-size: var(--type-label); }
 .hero-media button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: #9aebaf; }
 .hero-media button:hover { color: white; }
