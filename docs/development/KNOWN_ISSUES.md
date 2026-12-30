@@ -1,14 +1,30 @@
 # Known issues
 
-- **F01** — Existing Price rows have no authoritative per-row provenance. A read-only scan found no exact legacy fixture matches. Historical sync stays off by default. External data rights, source verification, corrections and provenance migration remain open.
-- **F02** — Existing complete-ratio assessments can still rely on unverified fundamental data. Validate the methodology and origin before using the results for investment decisions.
-- **F03** — Existing applications own local ports 3000 and 8000. Use the documented custom ports or coordinate an owner-approved change. Separate Next output directories when developing and building concurrently.
-- **F04/F05** — Authenticated browser flows on the existing database await approved local administrator recovery. The local migration baseline was marked after backup. Authenticated browser coverage remains pending.
-- **F06** — The legacy hero video URL returns 404. Current source has no requesting component. Capture the original browser initiator if it recurs.
-- **F08** — Node 24 emits DEP0190 from Nest CLI and DEP0060 from concurrently’s subprocess tool. Browserslist data is outdated. Dependency updates await an explicitly reviewed change.
-- **Financial features** — DCF and the macro risk chart are illustrations. Verified macro feed is unavailable. Memos show an unavailable state when evidence, configuration or a valid AI answer is missing; the live Gemini call is untested. Redis and external providers were not exercised. The PostgreSQL fixtures and HTTP tests are not evidence of commercial product readiness.
+Limits that are still true on 2026-12-31. Work to remove them is in the [build plan](../BUILD_PLAN.md). Security work is listed there as tasks only; this public file gives no detail.
 
-- **Dependencies** — `@nestjs/core` 10 has one moderate advisory, GHSA-36xv-jgw5-4q75, fixed only in Nest 11. Overrides in `pnpm-workspace.yaml` patch the other packages Nest 10 brings in.
-- **KMI-30 list** — Sector names in `database/seeds/kmi30.ts` were filled in by hand, weights are equal placeholders, and rank is alphabetical.
+## Data
 
-- **02A** — Existing database activation requires approval and backup. Google and production email need configured credentials and a controlled live test. Legal pages are drafts. Hosted rollout and all authenticated browser journeys remain unverified.
+- **Stored prices are synthetic.** The `Price` table has no source column. Never show these rows as market data. The public stock table does not use them.
+- **Price history is missing.** The stock table reads one day's figures from PSX, so there is no chart yet.
+- **Fundamental figures are unverified.** A Shariah result built from them is not evidence. Missing figures give "insufficient evidence", never a pass.
+- **KMI-30 list.** Sector names in `database/seeds/kmi30.ts` were filled in by hand, weights are equal placeholders, and rank is alphabetical.
+- **Macro figures.** There is no verified source, so the API answers 503 and the macro risk chart is an illustration.
+
+## Product
+
+- **The API is not online.** Sign-in, dashboards, watchlist and notes work only on a developer's computer.
+- **Accounts are switched off** (`AUTH_V2_ENABLED`) until the phase 2 security tasks are done and the owner approves the accounts migration.
+- **Two migrations wait for the owner:** `20261230000000_six_test_screening_and_memo_evidence` and `20261231000000_watchlist_and_notes`.
+- **Memos.** The memo shows "unavailable" when evidence, settings or a valid AI answer is missing. A real call to the AI provider has not been tested.
+- **Illustrations.** The cash-flow valuation and the macro risk chart are illustrations, not results.
+- **Google sign-in and email delivery** need keys and a controlled test on a real address.
+- **Legal pages are drafts.**
+- **Payments do not exist.** Paid plans are provisional.
+
+## Development
+
+- **Ports.** Other programs on the owner's computer use ports 3000 and 8000. Use `pnpm dev` (web 3100, API 8100), and a separate Next.js output folder when a dev server and a build run at the same time.
+- **Tests use mocks.** API tests do not prove the database or outside providers work. Signed-in pages have no browser tests against a real account.
+- **CI** does not run the browser tests, and the saved screenshots were made on Windows only.
+- **Dependencies.** NestJS 10 should move to 11 in its own reviewed change. Node 24 prints deprecation warnings from the Nest CLI and `concurrently`.
+- **Redis** is optional and was never exercised.

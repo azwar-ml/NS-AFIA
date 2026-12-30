@@ -39,14 +39,15 @@ Inter is stored in `styles/fonts` and loaded by `components/public-site/font.ts`
 | `home.css` | Hero, section frame, and the sections shared by the homepage and `/product` |
 | `top-stocks.css`, `walkthrough.css`, `pricing.css`, `faq.css`, `assistant.css` | One homepage section each. Pricing and questions are also used by `/pricing` and `/faq` |
 | `hero-video.css` | Hero video framing and the see-through header over the hero. Imported last |
-| `account.css` | Sign-in pages |
+| `account.css` | Account pages and forms |
+| `components/auth/auth.css`, `components/research/*.css`, `components/app/app.css` | Sign-in pages, research pages and the signed-in app shell. Built on 2026-12-31, waiting for the owner's review |
 
-Homepage order: hero, top 15 stocks, walkthrough video, what works today, pricing, questions, research assistant, footer. The principles, product preview, three steps and Shariah screening example are on `/product`.
+Homepage order: hero, top 15 stocks, latest research, walkthrough video, what works today, pricing, questions, research assistant, footer. The principles, product preview, three steps and Shariah screening example are on `/product`.
 
 | Component | Notes |
 | --- | --- |
 | `video-background.tsx` | Hero video. Starts by itself, muted and looping; one small pause button; still image for reduced motion or data saving |
-| `top-stocks.tsx` | Takes `TopStock[]`. Table from 800px, sideways cards below. A click opens a line chart (`top-stock-chart.tsx`, the only public use of lightweight-charts, loaded on demand). Shows "Sample data" until licensed data arrives in update phase 4 |
+| `top-stocks.tsx` | The 15 largest KSE-100 companies by index weight, from the result the server saved (`lib/market`). Each company links to its PSX page. Under the table: the source, the date and time it was read, and "Updated once every trading day". With no checked result it shows the names and "Prices are not available right now". No chart, because there is no price history yet |
 | `walkthrough-video.tsx` | 16:9 player that loads the video on click. Hidden while `NEXT_PUBLIC_WALKTHROUGH_VIDEO_URL` is empty (`site-config.ts`) |
 | `pricing.tsx`, `plans.ts` | Billing switch, plan cards, feature comparison. One highlighted plan, set by `highlight` in `plans.ts` |
 | `faq-list.tsx`, `faq-structured-data.tsx` | One answer open at a time; arrow keys, Home and End move between questions. Search-engine data is on `/faq` only |
@@ -62,9 +63,10 @@ Unknown addresses use `app/not-found.tsx`. A crash on a public or sign-in page s
 - The hero stays dark in both themes, to match its graded image.
 - The header is dark in both themes: see-through over the homepage hero, dark and blurred after scrolling, dark on inner pages.
 - Status and results always have words, never colour alone.
-- Previews say "Illustration, not real data" and use names such as "Example company A". The stock table shows real KSE-100 company names, so it carries a visible "Sample data" label and its source line says that all figures are sample data.
-- Never write "Live" on the public site.
+- NS-AFIA covers the whole PSX. Shariah screening is one service among others, and the brand uses no religious wording.
+- Previews say "Illustration, not real data" and use names such as "Example company A". The stock table shows real PSX numbers with their source and date. Real and invented numbers never share a table.
+- Never write "Live". PSX is read once per trading day, and the page says so.
 - Links to PSX open in a new tab and use words only, never the PSX logo.
 - The menu button replaces the navigation below 960px. Theme choice is remembered in the browser and applied before the page appears.
-- No paid plan, portfolio balance or market number is presented as live or verified.
+- No paid plan or portfolio balance is presented as real, and no market number appears without its source and date.
 - Motion is one short fade and rise per section, once.

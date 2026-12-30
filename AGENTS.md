@@ -1,12 +1,12 @@
 # NS-AFIA engineering instructions
 
-NS-AFIA is a PSX research prototype with a Next.js/React terminal, NestJS REST API, Prisma/PostgreSQL, optional Redis and a Gemini memo adapter. Python intelligence, ingestion and workers are scaffolds. The target is a commercial autonomous neuro-symbolic financial intelligence system for decision support.
+NS-AFIA is a research platform for the whole Pakistan Stock Exchange (PSX), with a Next.js/React website and signed-in app, NestJS REST API, Prisma/PostgreSQL, optional Redis and a Gemini memo adapter. Python intelligence, ingestion and workers are scaffolds. The target is a commercial neuro-symbolic research system for decision support that gives no buy, sell or hold signals.
 
 ## Sources and preflight
 
 1. Inspect `git status --short` and applicable instructions. Preserve existing work.
-2. Use actual source and runtime evidence to establish current behavior. Use the [product blueprint](docs/product/NS-AFIA_MASTER_PRODUCT_BLUEPRINT.md) for intended behavior and approved [architecture decisions](docs/decisions/) for engineering direction. The [architecture specification](docs/architecture/NS-AFIA-Master-Architecture.md) describes the target. Report conflicting evidence.
-3. Use [README](README.md) for operational commands, the [repository map](docs/development/REPOSITORY_MAP.md) for exact paths and this file for engineering workflow. Treat the [Phase 00 audit](docs/audit/MASTER_REPOSITORY_AUDIT.md) as a historical snapshot with pre-move paths.
+2. Use actual source and runtime evidence to establish current behavior. Use the [build plan](docs/BUILD_PLAN.md) for status and the [owner's decisions](docs/BUILD_PLAN.md#owner-decisions), which win over every other document. Use the [product blueprint](docs/product/NS-AFIA_MASTER_PRODUCT_BLUEPRINT.md) for long-term intent and [architecture v2](docs/NS_AFIA_UPDATED_PRODUCT_ARCHITECTURE.md) for engineering direction. Report conflicting evidence.
+3. Use [README](README.md) for operational commands, the [repository map](docs/development/REPOSITORY_MAP.md) for paths, the [document index](docs/README.md) to find a document, and this file for engineering workflow. Treat everything in the [archive](docs/archive/README.md), including the [Phase 00 audit](docs/archive/audit/phase-00/MASTER_REPOSITORY_AUDIT.md) with its pre-move paths, as historical snapshots.
 4. Trace entry points, callers, tests, dependencies, side effects and financial/security implications before editing. Choose the smallest compatible change. Obtain approval for destructive operations and architectural boundary changes.
 
 ## Ownership and implementation
@@ -36,6 +36,6 @@ NS-AFIA is a PSX research prototype with a Next.js/React terminal, NestJS REST A
 | Financial, AI and workers | Check controlled financial inputs and edge cases. For new models/pipelines, validate provenance, chronological splits, failure/retry behavior, permissions, approval and rollback. |
 | End to end | Use [the launcher](scripts/start-dev.ps1) and the README smoke checks. Verify request URL, status, role, data lineage and failure handling without issuing unauthorized writes. |
 
-Validate the affected path and distinguish fresh results, historical results and unexecuted checks. Phase 01B baseline: both type checks, builds and linters passed, and Jest passed 45 controlled cases. See the [stabilization report](docs/development/PHASE_01B_STABILIZATION.md). A build pass alone cannot establish runtime behavior. Update current docs for moved code, API/config/schema changes, workflow and user-facing changes. Preserve historical audit findings.
+Validate the affected path and distinguish fresh results, historical results and unexecuted checks. Phase 01B baseline: both type checks, builds and linters passed, and Jest passed 45 controlled cases. See the archived [stabilization report](docs/archive/development/PHASE_01B_STABILIZATION.md); later results are in the [build plan log](docs/BUILD_PLAN.md#log). A build pass alone cannot establish runtime behavior. Update current docs for moved code, API/config/schema changes, workflow and user-facing changes. Preserve historical audit findings.
 
 A task is done when applicable checks support the requested behavior, boundaries and contracts hold, failure states and documentation are addressed, and remaining limitations are explicit. In the handoff list completion, files inspected and changed, decisions, commands and results, baseline and new failures, applicable security/financial implications, blockers and next steps.

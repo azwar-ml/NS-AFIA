@@ -12,8 +12,6 @@ Never apply a baseline or replacement seed to an unverified database. Compare th
 
 The development-only administrator command takes the exact intended email and prompts for the password without displaying or logging it. OWNER approval is required for an actual reset. Keep the password local. Sign in again afterward so the role and session token are fresh. See the [README](../../README.md) for the wrapper command.
 
-## Assets
-
-The current app contains no hero video requesting component. If the historical URL appears in a browser, capture DevTools Network Initiator, check the served URL and build output, and confirm the page source first.
+## Ports and isolated runs
 
 For the normal Windows setup, `pnpm dev` coordinates ports 3100/8100. If this reaches a conflicting listener, use the PowerShell port parameters. To isolate fixture workflows, explicitly disable provider execution with `NS_AFIA_DISABLE_EXTERNAL_PROVIDERS=true` and use a disposable database.

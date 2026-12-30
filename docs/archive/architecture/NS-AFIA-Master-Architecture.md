@@ -36,7 +36,7 @@
 - Financial research organizations.
 - Institutional investors.
 - Financial technology companies.
-- Equity Mechanism as a potential initial institutional customer.
+- One potential initial institutional customer.
 
 ## PART II — Master system architecture
 
@@ -1253,7 +1253,7 @@ Fictional example demonstrating the intended output structure, not a real invest
 - Organization billing.
 - Data isolation between customers.
 - Enterprise audit logs.
-This workspace would be particularly relevant when approaching Equity Mechanism.
+This workspace would be particularly relevant when approaching a first institutional customer.
 
 ## PART XI — Reports, alerts and communication
 

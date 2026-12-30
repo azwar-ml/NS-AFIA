@@ -1,9 +1,10 @@
 # NS-AFIA: Updated Product Architecture and Technical Reassessment
 
-- **Version:** 2, updated 2026-12-27. Version 1 is preserved as `NS_AFIA_UPDATED_PRODUCT_ARCHITECTURE_v1_2026-12-27.md`.
+- **Read first:** this is a design reference of 2026-12-27, not a status report. Much of sections 14, 15 and 22 is done or re-ordered since. Status, next steps and the owner's newest decisions are only in the [build plan](BUILD_PLAN.md#owner-decisions). On 2026-12-31 the owner confirmed that his PSX licence covers automatic collection and public display, so decision D1 no longer blocks PSX prices on public pages; prices are read once per trading day and never called "Live"; NS-AFIA covers the whole PSX, with Shariah screening as one service among others.
+- **Version:** 2, updated 2026-12-27. Version 1 is preserved as `archive/architecture/NS_AFIA_UPDATED_PRODUCT_ARCHITECTURE_v1_2026-12-27.md`.
 - **Changed in version 2:** four approved decisions (section 0), content governance and languages (sections 7 and 8), three investigations (sections 19 to 21), a detailed roadmap (section 22) and the remaining approvals (section 17)
 - **Repository state assessed:** `d:\KMI-30`, commit `2fad664`, plus two uncommitted changes
-- **Companion document:** `NS-AFIA_PROJECT_DISCOVERY_AUDIT.md` (unchanged)
+- **Companion document:** `archive/audit/NS-AFIA_PROJECT_DISCOVERY_AUDIT.md` (unchanged, archived on 2026-12-31)
 - **Nature of this document:** architecture only. No source, schema, dependency, environment or deployment change was made. The Next.js trial in section 19 used a disposable copy outside the repository.
 - **Related proposal:** `docs/product/NS_AFIA_PUBLIC_WEBSITE_IMPLEMENTATION_BLUEPRINT.md`, which covers website design, tools and costs and is awaiting approval
 

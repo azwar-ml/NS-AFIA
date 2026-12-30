@@ -1,6 +1,6 @@
 # NS-AFIA public website: implementation blueprint
 
-**Status:** proposal, waiting for owner approval. Nothing here has been built.
+**Status:** proposal of 27 December 2026, kept as a design reference. Parts are built since then: status and next steps are only in the [build plan](../BUILD_PLAN.md). Two things changed on 31 December 2026: the owner confirms his PSX licence covers automatic collection and public display, so section 7 no longer blocks PSX prices on public pages; and prices are read once per trading day and never called "Live".
 **Date:** 27 December 2026. Prices and terms were checked on this date and will change.
 
 **How sure we are about each fact:**

@@ -39,7 +39,7 @@ Compose requires Docker, registry access, and an initialized database schema. Se
 
 ## Validation
 
-The [README command table](../../README.md#3-run-or-check-one-app) lists app-specific build, type-check, lint, and test commands. Phase 01B introduced 45 controlled HTTP and market tests. Use `uv lock --offline --check --project services/intelligence` to validate the Python scaffold lockfile. The [Phase 00 audit](../audit/MASTER_REPOSITORY_AUDIT.md) preserves historical findings and pre-move source paths.
+The [README command table](../../README.md#commands-and-local-routes) lists app-specific build, type-check, lint, and test commands. Run every check at once with `node .claude/skills/validate/scripts/check-code.cjs`. Use `uv lock --offline --check --project services/intelligence` to validate the Python scaffold lockfile. Old reports and audits are in the [archive](../archive/README.md).
 
 ## Existing databases and admin access
 
@@ -49,6 +49,10 @@ Use `.\scripts\dev-admin.ps1 -Action reset -Email <exact-local-admin-email>` fro
 
 On Windows, use `pnpm dev` for web 3100 and API 8100. The launcher sets a matching CORS origin and `/api` forward. Use `corepack pnpm dev` if the pnpm shim is unavailable. CI uses synthetic values and a frozen install. For a disposable app run, set `NS_AFIA_IGNORE_ENV_FILES=true` to skip Nest dotenv and block external providers. Inject separate staging/production secrets and origins outside Git.
 
-## Phase 02A setup
+## Accounts, email and Google
 
-Use the [isolated email outbox](EMAIL_PROVIDER_SETUP.md) and [Google setup](GOOGLE_OAUTH_SETUP.md) for development. AUTH_V2_ENABLED defaults off until the additive migration has been reviewed. Anonymous homepage and demo work without provider keys.
+Use the [isolated email outbox](EMAIL_PROVIDER_SETUP.md) and [Google setup](GOOGLE_OAUTH_SETUP.md) for development. AUTH_V2_ENABLED stays off until the owner approves the accounts migration and the phase 2 tasks in the [build plan](../BUILD_PLAN.md) are done. Public pages work without the API and without provider keys.
+
+## Public stock table
+
+The web server reads the PSX KSE-100 page once per trading day and saves the result; the code is in `apps/web/src/lib/market/`. It needs no key and no storage account. Tests use made-up companies and numbers: never commit a real price.

@@ -6,6 +6,8 @@
 | apps/web/public/videos/psx-hero-1080.mp4, psx-hero-720.mp4 | Supplied by the owner in the update pack of 2026-12-30 | Homepage hero video, desktop and phone sizes. Muted, looping, no sound track needed. |
 | apps/web/public/images/psx-hero-poster.webp | Supplied by the owner in the same pack | Still shown before the hero video starts, and instead of it for reduced motion or data saving. |
 | apps/web/src/app/icon.svg | Original authored SVG | Favicon and brand symbol. |
+| apps/web/public/research/figures (2 SVG files) | Supplied by the owner with the research articles on 2026-12-31, for publication as NS-AFIA Research | Diagrams inside one research article. |
+| Research article covers | Drawn in code from each article's category and title, in the site colours. No image files | Cards and article headers under /research. |
 | Product preview | Original drawing in showcase.tsx, with made-up company names and no figures | Labelled illustration of the company list, company page, portfolio and memo views. |
 | apps/web/src/styles/fonts/inter-latin.woff2 | Inter by The Inter Project Authors, SIL Open Font License 1.1 (licence file beside it) | Text on public and sign-in pages. |
 
