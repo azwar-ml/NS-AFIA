@@ -176,7 +176,7 @@ for (const path of ['/dashboard', '/admin/inquiries']) {
   test(`signed-out visit to ${path} goes to login on the same host`, async ({ page, baseURL }) => {
     await page.goto(path);
     await expect(page).toHaveURL(new URL(`/login?next=${encodeURIComponent(path)}`, baseURL).href);
-    await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to NS-AFIA' })).toBeVisible();
     await page.waitForLoadState('networkidle');
   });
 }
