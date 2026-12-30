@@ -5,6 +5,8 @@ const nextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   ...(process.env.NEXT_DIST_DIR && { distDir: process.env.NEXT_DIST_DIR }),
+  // Pages rendered on request (dashboards, previews) read the research articles from disk, so ship them with the server.
+  outputFileTracingIncludes: { '/*': ['./content/research/**/*'], '/**/*': ['./content/research/**/*'] },
   images: {
     remotePatterns: [
       {

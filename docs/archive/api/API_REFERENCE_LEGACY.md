@@ -478,7 +478,7 @@ curl -X POST http://localhost:3000/auth/login \
 **Response**:
 ```json
 {
-  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "access_token": "<token>",
   "expires_in": 86400
 }
 ```
