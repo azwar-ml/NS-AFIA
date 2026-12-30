@@ -16,10 +16,13 @@ const users = new Map();
 const challenges = new Map();
 const mail = { assertConfigured: jest.fn(), send: jest.fn().mockResolvedValue(undefined) };
 const challengeKey = record => record.userId + ":" + record.purpose;
+const roleAccount = id => /^role-(USER|ADMIN|SUPERADMIN)$/.test(id) ?
+  { id, role: id.slice(5), tier: 'FREE', email: id + '@example.invalid', updatedAt: new Date(0), subscription: null } : undefined;
 const prisma = {
   $queryRaw: jest.fn().mockResolvedValue([{ value: 1 }]),
   user: {
-    findUnique: async ({ where }) => where.id ? [...users.values()].find(row=>row.id===where.id) : users.get(where.email),
+    // The API reads the role from the database on every request, so each test role has an account row: role-ADMIN, role-USER...
+    findUnique: async ({ where }) => where.id ? (roleAccount(where.id) ?? [...users.values()].find(row=>row.id===where.id)) : users.get(where.email),
     findUniqueOrThrow: async ({where}) => [...users.values()].find(row=>row.id===where.id),
     update: async ({where,data}) => {
       const row=[...users.values()].find(x=>x.id===where.id);
@@ -80,8 +83,8 @@ beforeAll(async () => {
 afterAll(async () => { await app?.close(); });
 
 async function request(path, method = 'GET', role, data) {
-  const token = role && (role === 'expired' ? jwt.sign({ sub: 'fixture', role: 'ADMIN' }, { expiresIn: -1 }) :
-    role === 'bad' ? 'invalid' : jwt.sign({ sub: 'fixture', role }));
+  const token = role && (role === 'expired' ? jwt.sign({ sub: 'role-ADMIN', role: 'ADMIN' }, { expiresIn: -1 }) :
+    role === 'bad' ? 'invalid' : jwt.sign({ sub: 'role-' + role, role }));
   const response = await fetch(base + path, {
     method, headers: {
       Origin: 'http://localhost:3100',

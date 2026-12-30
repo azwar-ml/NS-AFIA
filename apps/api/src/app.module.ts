@@ -9,6 +9,10 @@ import { PrismaModule } from './integrations/prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { StocksModule } from './modules/market/stocks.module';
 import { HealthModule } from './modules/health/health.module';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
+import { WatchlistModule } from './modules/watchlist/watchlist.module';
+import { NotesModule } from './modules/notes/notes.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { CacheModule } from './integrations/cache/cache.module';
 
 @Module({
@@ -39,6 +43,10 @@ import { CacheModule } from './integrations/cache/cache.module';
     AuthModule,
     StocksModule,
     HealthModule,
+    SubscriptionsModule,
+    WatchlistModule,
+    NotesModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

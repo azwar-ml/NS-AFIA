@@ -1,4 +1,8 @@
-import { Account } from '@/components/public-site/account';
-import '@/styles/public-site.css';
-import '@/styles/account.css';
-export default function Page(){return <div className="public-site"><Account/></div>;}
+import type { Metadata } from 'next';
+import { AccountView } from '@/components/app-pages/account-view';
+
+export const metadata: Metadata = { title: 'Your account' };
+
+export default function AccountPage() {
+  return <AccountView/>;
+}

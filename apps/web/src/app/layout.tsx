@@ -21,7 +21,7 @@ export default function RootLayout({
       className="scroll-smooth"
       suppressHydrationWarning
     >
-      <body className="bg-gradient-bloomberg text-slate-100">
+      <body>
         {children}
       </body>
     </html>

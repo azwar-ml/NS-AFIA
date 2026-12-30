@@ -1,38 +1,17 @@
 import { AppProviders } from '@/components/app-providers';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { Sidebar } from '@/components/layout/sidebar';
-import { TopTicker } from '@/components/market/top-ticker';
+import { lastPriceUpdate } from '@/components/app/home-data';
+import { SignedInShell } from '@/components/app/signed-in-shell';
 
-/**
- * Protected layout for authenticated dashboard
- * Only accessible after login
- */
-export const metadata = { robots:{index:false,follow:false} };
+// Rendered on request for the signed-in person. The build makes no PSX reading for these pages.
+export const dynamic = 'force-dynamic';
 
-export default function ProtectedLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <AppProviders><ProtectedRoute>
-      <div className="flex h-screen overflow-hidden">
-        {/* Left Sidebar - Navigation */}
-        <Sidebar />
+export const metadata = { robots: { index: false, follow: false } };
 
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Top Ticker Ribbon */}
-          <TopTicker />
-
-          {/* Main Viewport */}
-          <main className="flex-1 overflow-auto">
-            <div className="h-full">
-              {children}
-            </div>
-          </main>
-        </div>
-      </div>
-    </ProtectedRoute></AppProviders>
-  );
+/** The signed-in app: one shell in the site's colours. The API decides what the account may see. */
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const priceLabel = await lastPriceUpdate();
+  return <AppProviders><ProtectedRoute>
+    <SignedInShell lastPriceUpdate={priceLabel}>{children}</SignedInShell>
+  </ProtectedRoute></AppProviders>;
 }

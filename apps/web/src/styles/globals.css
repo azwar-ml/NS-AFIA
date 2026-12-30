@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Bloomberg Glassmorphic Design System */
+/* Base rules for every page. The public site and the signed-in app bring their own styles and colour tokens:
+   styles/public-site.css and components/app/app.css. */
 
 :root {
   color-scheme: dark;
@@ -16,9 +17,16 @@ html {
   scroll-behavior: smooth;
 }
 
+/* The same page colours as the --site-bg and --site-ink tokens, so nothing else shows through behind a page. */
 body {
-  @apply bg-gradient-bloomberg text-slate-100;
+  background: #081412;
+  color: #f3f7ec;
   font-feature-settings: "rounding-mode" 0;
+}
+
+html[data-site-theme=light] body {
+  background: #f3f6ef;
+  color: #132821;
 }
 
 /* Typography */
@@ -53,65 +61,29 @@ pre {
   @apply font-mono;
 }
 
-/* Glassmorphic Card Base */
+/* Older widgets still use these two names. They are plain panels now and take their colours from the text around them. */
 
 .glass-card {
-  @apply glass rounded-xl p-4 shadow-glass-md transition-all duration-300;
-}
-
-.glass-card:hover {
-  @apply shadow-glass-lg;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
 }
 
 .glass-input {
-  @apply glass rounded-lg px-4 py-2 text-slate-100 placeholder-slate-400 transition-colors duration-200;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
 }
 
-.glass-input:focus {
-  @apply outline-none ring-2 ring-trust/50;
-}
-
-/* Numeric/Stock Data - Use JetBrains Mono */
+/* Numbers in tables line up. */
 
 .numeric {
-  @apply font-mono text-sm;
+  @apply text-sm;
+  font-variant-numeric: tabular-nums;
 }
-
-.stock-symbol {
-  @apply font-mono font-bold text-lg tracking-wider;
-}
-
-.stock-price {
-  @apply font-mono text-2xl font-bold;
-}
-
-.stock-change {
-  @apply font-mono text-lg font-semibold;
-}
-
-/* Status Indicators */
-
-.status-online {
-  @apply inline-flex items-center gap-2 text-bull;
-}
-
-.status-online::before {
-  content: '';
-  @apply inline-block h-2 w-2 rounded-full bg-bull animate-pulse;
-}
-
-.status-offline {
-  @apply inline-flex items-center gap-2 text-bear;
-}
-
-.status-offline::before {
-  content: '';
-  @apply inline-block h-2 w-2 rounded-full bg-bear animate-pulse;
-}
-
-/* Color Utilities - Use Tailwind color utilities directly */
-/* text-bull, text-bear, text-trust, text-caution available via theme colors */
-/* shadow-neon-* utilities available via theme.boxShadow */
 
 /* Animations */
 
@@ -151,27 +123,33 @@ pre {
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-slate-900/20;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply rounded-full bg-slate-700/50 transition-colors duration-200;
+  border-radius: 9999px;
+  background: #7f93887a;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-slate-600;
+  background: #7f9388b8;
 }
 
 /* Selection */
 
 ::selection {
-  @apply bg-trust/30 text-slate-100;
+  background: #8ef0aa4d;
 }
 
 /* Focus Visible */
 
 :focus-visible {
-  @apply outline-none ring-2 ring-trust/50;
+  outline: 2px solid #8ef0aa;
+  outline-offset: 2px;
+}
+
+html[data-site-theme=light] :focus-visible {
+  outline-color: #19754b;
 }
 
 /* Smooth Transitions */

@@ -1,5 +1,5 @@
 /**
- * Type definitions for KMI-30 API responses
+ * Type definitions for NS-AFIA API responses
  */
 
 // ============================================================================
@@ -240,4 +240,53 @@ export interface AuthResponse {
   access_token: string;
   expires_in: number;
   user: User;
+}
+
+// ============================================================================
+// Administration
+// ============================================================================
+
+/** One row of GET /api/admin/accounts. */
+export interface AdminAccount {
+  id: string;
+  name: string | null;
+  email: string;
+  role: User['role'];
+  tier: User['tier'];
+  createdAt: string;
+  emailVerifiedAt: string | null;
+  googleConnected: boolean;
+}
+
+export interface AdminAccountsQuery {
+  search?: string;
+  plan?: User['tier'] | '';
+  role?: User['role'] | '';
+  page?: number;
+  pageSize?: number;
+}
+
+/** GET /api/admin/accounts answers one page of people plus the total that match. */
+export interface AdminAccountsPage {
+  items: AdminAccount[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** PATCH /api/admin/accounts/:id. Super admin only; the API decides. */
+export interface AdminAccountChange {
+  role?: User['role'];
+  tier?: User['tier'];
+}
+
+/** One row of GET /api/admin/inquiries (a message sent through the contact form). */
+export interface ContactInquiry {
+  id: string;
+  type: string;
+  name: string;
+  email: string;
+  organization?: string | null;
+  message: string;
+  createdAt?: string;
 }
