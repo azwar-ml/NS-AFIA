@@ -1,4 +1,4 @@
-/* Homepage sections and the product preview, which /demo also uses. */
+/* Homepage and /product sections, and the product preview, which /demo also uses. */
 
 /* Hero: always dark, in both themes, to match the graded image. */
 .site-hero { --site-accent: #8ef0aa; position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid #243b2f; background: #081412; color: #f3f7ec; }
@@ -117,14 +117,8 @@
 .screen-outcome strong { display: block; font-size: var(--type-body); font-weight: 650; }
 .screen-outcome span { color: var(--site-muted); }
 
-/* Pricing teaser */
-.plan-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--site-border); border-radius: var(--radius-panel); background: var(--site-surface); }
-.plan-row li { padding: var(--space-5); border-left: 1px solid var(--site-border); }
-.plan-row li:first-child { border-left: 0; }
-.plan-row strong { display: block; margin-block: var(--space-1); font-size: var(--type-h3); font-weight: 650; }
-.plan-row span { color: var(--site-muted); font-size: var(--type-small); }
-.plan-note { max-width: 75ch; margin-top: var(--space-4); color: var(--site-muted); font-size: var(--type-small); }
-.plan-note .text-link { font-size: inherit; }
+/* The link under a section that leads to its full page. */
+.section-more { margin-top: var(--space-5); }
 
 .site-callout { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-7); border: 1px solid var(--site-border); border-radius: var(--radius-panel); background: var(--site-surface); }
 .site-callout p { max-width: 56ch; margin-top: var(--space-3); color: var(--site-muted); }
@@ -137,9 +131,6 @@
 @media (max-width: 960px) {
   .split { grid-template-columns: 1fr; }
   .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .plan-row { grid-template-columns: 1fr 1fr; }
-  .plan-row li:nth-child(3) { border-left: 0; }
-  .plan-row li:nth-child(n + 3) { border-top: 1px solid var(--site-border); }
   .site-callout { display: block; padding: var(--space-6); }
   .callout-actions { margin-top: var(--space-5); }
 }
@@ -164,5 +155,4 @@
   .screen-table :is(th, td):not(:first-child) { padding-left: 0; }
   .screen-choice, .screen-outcome { padding-inline: var(--space-4); }
   .site-callout { padding: var(--space-5); }
-  .plan-row li { padding: var(--space-4); }
 }

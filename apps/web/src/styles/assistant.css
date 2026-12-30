@@ -1,0 +1,159 @@
+/* Research assistant preview: copy beside a chat-style panel that only shows prepared answers. */
+
+/* Same proportions as .split in home.css, kept here so that the two files cannot drift apart. */
+.assistant-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-6) var(--space-8);
+  align-items: start;
+}
+
+.assistant-copy h2 { margin-top: var(--space-4); }
+.assistant-lead {
+  max-width: 62ch;
+  margin-top: var(--space-4);
+  color: var(--site-muted);
+  font-size: var(--type-lead);
+}
+.assistant-soon {
+  margin-top: var(--space-5);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--site-accent);
+  color: var(--site-ink);
+  font-size: var(--type-body);
+  font-weight: 650;
+}
+.assistant-note {
+  max-width: 52ch;
+  margin-top: var(--space-3);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+
+/* Panel */
+.assistant-panel {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+  box-shadow: var(--shadow-panel);
+}
+.assistant-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--site-border);
+  color: var(--site-muted);
+  font-size: var(--type-label);
+}
+.assistant-panel-head strong {
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  font-weight: 650;
+}
+
+/* Thread. The height is held so that the page does not jump when the answer changes. */
+.assistant-thread {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 21rem;
+  padding: var(--space-5);
+}
+.assistant-exchange {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  animation: assistant-enter .25s ease-out;
+}
+@keyframes assistant-enter { from { opacity: 0; } }
+
+.assistant-bubble {
+  align-self: flex-start;
+  max-width: min(85%, 60ch);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  border-end-start-radius: 4px;
+  background: var(--site-bg);
+  color: var(--site-ink);
+  font-size: var(--type-body);
+  line-height: 1.55;
+}
+.assistant-bubble.is-visitor {
+  align-self: flex-end;
+  border-color: color-mix(in srgb, var(--site-accent) 45%, var(--site-border));
+  border-radius: var(--radius-panel);
+  border-end-end-radius: 4px;
+  background: color-mix(in srgb, var(--site-accent) 12%, var(--site-surface));
+}
+.assistant-bubble-label {
+  margin-bottom: var(--space-1);
+  color: var(--site-accent);
+  font-size: var(--type-label);
+  font-weight: 650;
+  letter-spacing: var(--track-label);
+}
+
+/* Example questions */
+.assistant-questions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--site-border);
+}
+.assistant-questions button {
+  display: grid;
+  /* The second column is kept for the tick, so the text does not move when a question is chosen. */
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-control);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: start;
+}
+.assistant-questions button:hover { border-color: var(--site-muted); color: var(--site-ink); }
+.assistant-questions button[aria-pressed=true] {
+  border-color: var(--site-accent);
+  background: color-mix(in srgb, var(--site-accent) 8%, transparent);
+  color: var(--site-accent);
+  font-weight: 600;
+}
+.assistant .assistant-questions button:focus-visible { border-radius: var(--radius-control); }
+
+/* Looks like a text field that is switched off. It is plain text, so nothing here can be typed into or pressed. */
+.assistant-composer {
+  margin: 0 var(--space-5) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--site-border);
+  border-radius: var(--radius-control);
+  background: var(--site-bg);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+
+@media (max-width: 1100px) {
+  .assistant-layout { gap: var(--space-6); }
+}
+@media (max-width: 960px) {
+  .assistant-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 530px) {
+  .assistant-panel-head { padding-inline: var(--space-4); }
+  .assistant-thread { min-height: 23rem; padding: var(--space-4); }
+  .assistant-bubble { max-width: 92%; font-size: var(--type-small); }
+  .assistant-questions { grid-template-columns: 1fr; padding-inline: var(--space-4); }
+  .assistant-composer { margin: 0 var(--space-4) var(--space-4); }
+}

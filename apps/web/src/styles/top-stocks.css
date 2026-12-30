@@ -1,0 +1,282 @@
+/* Top 15 stocks: a table from 800px, a sideways row of cards below it, and the chart dialog.
+   Import after public-site.css and home.css. */
+
+.top-stocks {
+  /* The card row runs to the screen edge. Keep equal to the .site-width side gap in public-site.css. */
+  --top-stocks-gutter: 20px;
+}
+
+.top-stocks-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.status-label.top-stocks-badge {
+  border-color: var(--site-accent);
+  background: color-mix(in srgb, var(--site-accent) 8%, transparent);
+  color: var(--site-accent);
+}
+
+.top-stocks-empty {
+  padding: var(--space-5);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+  color: var(--site-muted);
+}
+
+/* Shared pieces: the change figure and the small trend line. */
+.top-stocks-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--site-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.top-stocks-change[data-direction=up] { color: var(--site-accent); }
+.top-stocks-change svg { flex: none; }
+
+.top-stocks-spark {
+  display: block;
+  width: 96px;
+  height: 28px;
+  overflow: visible;
+  color: var(--site-accent);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Table */
+.top-stocks-panel {
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+}
+.top-stocks-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--type-small);
+}
+/* globals.css pads, colours and hovers every table for the dark signed-in app. */
+.top-stocks-table :is(th, td) {
+  height: 52px;
+  padding: 0 var(--space-4);
+  color: var(--site-ink);
+  font-size: inherit;
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.top-stocks-table tr { border: 0; }
+.top-stocks-table tr:hover { background: transparent; }
+.top-stocks-table thead th {
+  height: 40px;
+  color: var(--site-muted);
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+.top-stocks-table tbody tr { border-top: 1px solid var(--site-border); cursor: pointer; }
+.top-stocks-table tbody tr:hover { background: color-mix(in srgb, var(--site-accent) 6%, transparent); }
+
+.top-stocks-table .top-stocks-number { text-align: end; font-variant-numeric: tabular-nums; }
+.top-stocks-table .top-stocks-col-rank { width: 52px; color: var(--site-muted); font-variant-numeric: tabular-nums; }
+.top-stocks-table .top-stocks-col-symbol { width: 112px; }
+.top-stocks-table .top-stocks-col-name { overflow: hidden; text-overflow: ellipsis; }
+.top-stocks-table tbody .top-stocks-col-name { color: var(--site-muted); }
+.top-stocks-table .top-stocks-col-price { width: 120px; }
+.top-stocks-table tbody .top-stocks-col-price { font-weight: 600; }
+.top-stocks-table .top-stocks-col-change { width: 184px; }
+.top-stocks-table .top-stocks-col-weight { width: 116px; }
+.top-stocks-table .top-stocks-col-trend { width: 128px; text-align: end; }
+.top-stocks-col-trend .top-stocks-spark { margin-inline-start: auto; }
+
+.top-stocks-symbol {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--site-ink);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--site-muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.top-stocks-symbol:hover,
+.top-stocks-table tbody tr:hover .top-stocks-symbol { color: var(--site-accent); text-decoration-color: currentColor; }
+/* Tighter than the site default so the ring stays inside the 52px row. */
+.top-stocks .top-stocks-symbol:focus-visible { outline-offset: 1px; }
+
+/* Cards */
+.top-stocks-cards {
+  /* Keeps the cards' visually hidden text inside the strip; otherwise it widens the whole page. */
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  margin-inline: calc(-1 * var(--top-stocks-gutter));
+  /* Room above and below for the focus ring, and after the last card so it does not touch the edge. */
+  padding: 6px var(--top-stocks-gutter) var(--space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--top-stocks-gutter);
+  scrollbar-width: thin;
+  scrollbar-color: var(--site-border) transparent;
+}
+.top-stocks-cards li { flex: none; width: min(220px, 70vw); scroll-snap-align: start; }
+.top-stocks-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  text-align: start;
+}
+.top-stocks-card:hover { border-color: var(--site-accent); }
+.public-site .top-stocks-card:focus-visible { border-radius: var(--radius-panel); }
+.top-stocks-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.top-stocks-card-symbol { font-size: var(--type-body); font-weight: 650; }
+.top-stocks-card-rank { color: var(--site-muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
+.top-stocks-card-name {
+  display: -webkit-box;
+  min-height: 2.8em;
+  overflow: hidden;
+  color: var(--site-muted);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.top-stocks-card .top-stocks-spark { width: 100%; height: 36px; margin-block: var(--space-1); }
+.top-stocks-card-label { display: block; color: var(--site-muted); font-size: var(--type-label); font-weight: 500; }
+.top-stocks-card-price { font-size: var(--type-h3); font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.top-stocks-card-weight {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--site-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.top-stocks-source { max-width: 75ch; margin-top: var(--space-4); color: var(--site-muted); font-size: var(--type-small); }
+.top-stocks-source a {
+  color: var(--site-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.top-stocks-source a:hover { text-decoration-thickness: 2px; }
+.top-stocks-source a svg { display: inline-block; margin-inline-start: 4px; vertical-align: -1px; }
+
+/* Detail view: a native dialog, so no display rule here (a closed dialog must stay hidden). */
+.top-stocks-dialog {
+  width: calc(100% - 32px);
+  max-width: 760px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+  color: var(--site-ink);
+  box-shadow: var(--shadow-panel);
+}
+.top-stocks-dialog::backdrop { background: color-mix(in srgb, #081412 72%, transparent); }
+/* The body scrolls, not the dialog: a press on the dialog's own scrollbar would count as a press on the backdrop.
+   34px is the dialog's 32px gap plus its two borders. */
+.top-stocks-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-height: calc(100vh - 34px);
+  max-height: calc(100dvh - 34px);
+  padding: var(--space-5);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.top-stocks-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.top-stocks-dialog-title { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; }
+.top-stocks-dialog-symbol { display: block; }
+.top-stocks-dialog-name { display: block; color: var(--site-muted); font-size: var(--type-small); font-weight: 400; letter-spacing: 0; }
+.top-stocks-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-control);
+  color: var(--site-muted);
+}
+.top-stocks-close:hover { border-color: var(--site-muted); color: var(--site-ink); }
+.public-site .top-stocks-close:focus-visible { border-radius: var(--radius-control); }
+
+.top-stocks-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-7);
+  padding-block: var(--space-4);
+  border-block: 1px solid var(--site-border);
+}
+.top-stocks-facts dt { color: var(--site-muted); font-size: var(--type-label); font-weight: 600; }
+.top-stocks-facts dd { margin: 2px 0 0; font-size: var(--type-lead); font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.top-stocks-chart { width: 100%; height: 300px; }
+/* The chart library builds its own table; keep the signed-in app's table padding off it. */
+.top-stocks-chart :is(th, td) { padding: 0; }
+.top-stocks-chart tr { border: 0; }
+.top-stocks-chart tr:hover { background: transparent; }
+.top-stocks-chart-note {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  border: 1px dashed var(--site-border);
+  border-radius: var(--radius-control);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+  text-align: center;
+}
+
+.top-stocks-dialog-foot .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.top-stocks-dialog-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-5); }
+.top-stocks-credit { color: var(--site-muted); font-size: var(--type-label); }
+.top-stocks-credit a { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 999px) {
+  /* Tablets keep symbol, company, price, change and weight. */
+  .top-stocks-table .top-stocks-col-trend { display: none; }
+}
+@media (min-width: 800px) {
+  .top-stocks-cards { display: none; }
+}
+/* .98 so a fractional width between 799 and 800 (browser zoom) does not show the table and the cards together. */
+@media (max-width: 799.98px) {
+  .top-stocks-panel { display: none; }
+}
+@media (max-width: 530px) {
+  .top-stocks { --top-stocks-gutter: 16px; }
+  .top-stocks-dialog-body { gap: var(--space-4); padding: var(--space-4); }
+  .top-stocks-facts { gap: var(--space-3) var(--space-6); }
+  .top-stocks-chart { height: 240px; }
+}

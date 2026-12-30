@@ -1,0 +1,83 @@
+/* Questions and answers: the homepage and /faq. Component: faq-list.tsx. */
+
+.faq-list {
+  max-width: 860px;
+  border-block-end: 1px solid var(--site-border);
+  /* A very long word wraps instead of pushing the page sideways on a narrow screen. */
+  overflow-wrap: break-word;
+}
+
+.faq-item {
+  border-block-start: 1px solid var(--site-border);
+}
+
+/* The whole row is the control. Flex also removes the browser's own triangle. */
+.faq-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 3rem;
+  padding-block: var(--space-4);
+  color: var(--site-ink);
+  list-style: none;
+  cursor: pointer;
+}
+.faq-summary::-webkit-details-marker {
+  display: none;
+}
+.faq-summary::marker {
+  content: '';
+}
+
+/* Two classes, so the section heading sizes in home.css do not apply to a question. */
+.faq-list .faq-question {
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: normal;
+  text-wrap: pretty;
+  transition: color 0.15s ease;
+}
+
+.faq-icon {
+  flex: none;
+  color: var(--site-muted);
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.faq-summary:hover :is(.faq-question, .faq-icon) {
+  color: var(--site-accent);
+}
+.faq-item[open] .faq-icon {
+  transform: rotate(180deg);
+}
+
+.faq-list .faq-answer {
+  max-width: 68ch;
+  margin: 0;
+  padding-block-end: var(--space-5);
+  padding-inline-end: var(--space-6);
+  color: var(--site-muted);
+  font-size: var(--type-body);
+  line-height: 1.6;
+}
+.faq-item[open] .faq-answer {
+  animation: faq-answer-open 0.18s ease-out;
+}
+
+@keyframes faq-answer-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (max-width: 640px) {
+  .faq-list .faq-answer {
+    padding-inline-end: 0;
+  }
+}

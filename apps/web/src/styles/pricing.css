@@ -1,0 +1,216 @@
+/* Pricing: billing switch, plan cards and plan comparison. Used by the homepage and by /pricing. */
+
+/* Billing switch: two radio inputs drawn as one segmented control. */
+.pricing-billing {
+  min-inline-size: 0;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border: 0;
+}
+.pricing-switch {
+  display: inline-flex;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  padding: var(--space-1);
+  border: 1px solid var(--site-border);
+  border-radius: 999px;
+  background: var(--site-surface);
+}
+.pricing-switch-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 6.75rem;
+  padding-inline: var(--space-5);
+  border-radius: 999px;
+  color: var(--site-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+/* The input covers its segment and stays focusable; only the label is drawn. */
+.pricing-switch-option input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pricing-switch-option:hover { color: var(--site-ink); }
+.pricing-switch-option:has(:checked) {
+  background: var(--site-accent);
+  color: #102719;
+  font-weight: 650;
+}
+[data-site-theme=light] .pricing-switch-option:has(:checked) { color: #fff; }
+.pricing-switch-option:has(:focus-visible) {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 3px;
+}
+/* Forced colours remove the fill, so the selected segment takes the system highlight and keeps its own focus ring. */
+@media (forced-colors: active) {
+  .pricing-switch-option:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .pricing-switch-option:has(:focus-visible) { outline-color: CanvasText; }
+}
+
+/* Plan cards. Each card shares the grid's rows, so names, prices and buttons line up across cards. */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.plan-card {
+  display: grid;
+  grid-row: span 6;
+  /* Without subgrid the feature list takes the spare height, so the button still sits at the bottom. */
+  grid-template-rows: auto auto auto auto 1fr auto;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-inline-size: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+}
+/* One pixel less padding makes up for the thicker border. */
+.plan-card.is-highlight {
+  padding: calc(var(--space-5) - 1px);
+  border: 2px solid var(--site-accent);
+  background: color-mix(in srgb, var(--site-accent) 6%, var(--site-surface));
+}
+.plan-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: 26px;
+}
+.plan-provisional,
+.plan-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--site-muted);
+  border-radius: 20px;
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.plan-provisional { border-style: dashed; color: var(--site-muted); }
+.plan-tag { border-color: var(--site-accent); background: var(--site-accent); color: #102719; font-weight: 650; }
+[data-site-theme=light] .plan-tag { color: #fff; }
+
+.plan-card .plan-name {
+  margin: var(--space-4) 0 0;
+  font-size: var(--type-h3);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+.plan-price { margin: var(--space-3) 0 0; }
+.plan-price-value {
+  display: block;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: var(--track-heading);
+  font-variant-numeric: tabular-nums;
+}
+.plan-price-period { display: block; margin-block-start: var(--space-1); color: var(--site-muted); font-size: var(--type-small); }
+.plan-description { margin: var(--space-4) 0 0; color: var(--site-muted); font-size: var(--type-small); }
+
+.plan-features {
+  margin-block-start: var(--space-5);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--site-border);
+  font-size: var(--type-small);
+}
+.plan-features-lead { margin: 0 0 var(--space-3); color: var(--site-muted); }
+.plan-features ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.plan-features li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); }
+.plan-features li > svg { margin-block-start: 3px; color: var(--site-accent); }
+.plan-features .status-label { margin-inline-start: 2px; padding-block: 1px; vertical-align: 1px; }
+
+.plan-card .plan-action { align-self: end; margin-block-start: var(--space-6); }
+.plan-card .plan-action-outline { border-color: var(--site-muted); background: transparent; color: var(--site-ink); }
+.plan-card .plan-action-outline:hover { border-color: var(--site-accent); background: transparent; color: var(--site-accent); }
+
+/* Plan comparison */
+.pricing-compare { margin-block-start: var(--space-7); }
+.pricing-compare .pricing-compare-title {
+  margin: 0 0 var(--space-5);
+  font-size: var(--type-h3);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+/* Positioned, so the visually hidden cell text scrolls with the table and cannot widen the page. */
+.pricing-table-wrap {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+}
+.pricing-table-wrap:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; box-shadow: none; }
+.pricing-table {
+  inline-size: 100%;
+  min-inline-size: 680px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--type-small);
+}
+/* globals.css colours table headings, row borders and row hover for the dark signed-in app. */
+.pricing-table tr { border: 0; }
+.pricing-table tr:hover { background: transparent; }
+.pricing-table :is(th, td) {
+  padding: 14px var(--space-4);
+  border-block-end: 1px solid var(--site-border);
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  text-align: center;
+  vertical-align: middle;
+}
+.pricing-table tbody tr:last-child :is(th, td) { border-block-end: 0; }
+.pricing-table thead th { font-weight: 650; white-space: nowrap; }
+.pricing-table thead th:not(:first-child) { inline-size: 15%; }
+.pricing-table tbody th { font-weight: 500; }
+/* The feature column stays in view while the plan columns scroll. */
+.pricing-table :is(th, td):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  inline-size: 40%;
+  padding-inline-start: var(--space-5);
+  border-inline-end: 1px solid var(--site-border);
+  background: var(--site-surface);
+  text-align: start;
+}
+.pricing-feature { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-3); }
+.pricing-table td svg { display: inline-block; vertical-align: middle; }
+.pricing-yes { color: var(--site-accent); }
+.pricing-no { color: var(--site-muted); }
+
+.pricing-note { max-inline-size: 75ch; margin: var(--space-5) 0 0; color: var(--site-muted); font-size: var(--type-small); }
+
+@media (max-width: 1100px) {
+  .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .pricing-grid { grid-template-columns: minmax(0, 1fr); }
+  .pricing-switch { display: flex; }
+  .pricing-switch-option { flex: 1 1 0; min-inline-size: 0; }
+  /* Narrow screens: columns take the width of their own text, so more plans fit beside the feature names. */
+  .pricing-table { inline-size: max-content; min-inline-size: 100%; }
+  .pricing-table thead th:not(:first-child) { inline-size: auto; min-inline-size: 84px; }
+  .pricing-table :is(th, td) { padding-inline: var(--space-3); }
+  .pricing-table :is(th, td):first-child { inline-size: 156px; min-inline-size: 156px; padding-inline-start: var(--space-4); }
+}

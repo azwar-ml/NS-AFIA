@@ -1,5 +1,6 @@
 /* Public site: tokens, base, buttons, forms and inner pages.
-   Header and footer: site-chrome.css. Homepage and product preview: home.css. Sign-in pages: account.css. */
+   Header and footer: site-chrome.css. Homepage and product sections: home.css. Sign-in pages: account.css.
+   One file each for top-stocks, walkthrough, pricing, faq and assistant. */
 
 .public-site {
   /* Identity colours. Locked: see apps/web/CLAUDE.md. */
@@ -155,12 +156,6 @@ html:has(.public-site) { scroll-behavior: smooth; }
 .status-label[data-status=Preview] { border-color: var(--site-accent); color: var(--site-accent); }
 .status-label[data-status=Planned] { border-style: dashed; border-color: var(--site-muted); }
 
-/* Questions and answers */
-.faq-list details { max-width: 850px; padding: var(--space-4) 0; border-top: 1px solid var(--site-border); }
-.faq-list details:last-child { border-bottom: 1px solid var(--site-border); }
-.faq-list summary { cursor: pointer; font-weight: 600; }
-.faq-list details p { max-width: 65ch; margin: 10px 0 0; color: var(--site-muted); }
-
 /* Inner pages */
 .inner-page { min-height: 58vh; padding-block: var(--space-8) var(--space-section); }
 .inner-title { margin: 12px 0 14px; font-size: var(--type-h1); font-weight: 700; line-height: 1.08; letter-spacing: var(--track-heading); }
@@ -168,9 +163,19 @@ html:has(.public-site) { scroll-behavior: smooth; }
 .inner-page .showcase { margin-top: var(--space-6); }
 .inner-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .inner-card { min-width: 0; padding: var(--space-5); border: 1px solid var(--site-border); border-radius: var(--radius-panel); background: var(--site-surface); }
-.inner-card h2 { margin: 13px 0 7px; font-size: var(--type-h3); font-weight: 650; letter-spacing: -0.015em; }
+.inner-card :is(h2, h3) { margin: 13px 0 7px; font-size: var(--type-h3); font-weight: 650; letter-spacing: -0.015em; }
 .inner-card p { margin-bottom: 14px; color: var(--site-muted); font-size: var(--type-small); }
 .inner-card a { color: var(--site-accent); font-size: var(--type-small); font-weight: 650; }
+
+/* A page that opens with a title and continues with full sections, such as /product. */
+.inner-page.page-head { min-height: 0; padding-bottom: var(--space-7); }
+.page-head .inner-lead { margin-bottom: 0; }
+.page-head + .trust-strip { border-top: 1px solid var(--site-border); }
+
+/* Sections fade and rise once as they scroll into view. reveal.tsx sets the state; without it nothing is hidden. */
+[data-reveal=wait] { opacity: 0; transform: translateY(16px); }
+[data-reveal=in] { animation: site-reveal .5s ease-out both; }
+@keyframes site-reveal { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
 /* 404 and error */
 .notice-page { display: grid; align-content: center; justify-items: start; min-height: 62vh; padding-block: var(--space-section); }
@@ -191,18 +196,8 @@ html:has(.public-site) { scroll-behavior: smooth; }
 .public-form .inline-field { display: flex; align-items: center; gap: 8px; }
 .public-form p { color: var(--site-muted); font-size: 13px; }
 
-/* Pricing */
-.pricing-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
-.pricing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.price-value { font-size: 22px; font-weight: 750; }
-.price-disclaimer { margin-top: 20px; color: var(--site-muted); }
-.price-table-wrapper { overflow-x: auto; margin-top: 26px; }
-.price-table { width: 100%; min-width: 520px; border-collapse: collapse; text-align: left; }
-.price-table :is(td, th) { padding: 10px; border-bottom: 1px solid var(--site-border); font-size: 13px; }
-
 @media (max-width: 1100px) {
   .site-width { width: calc(100% - 60px); }
-  .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 880px) {
   .site-width { width: calc(100% - 40px); }
@@ -218,4 +213,5 @@ html:has(.public-site) { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html:has(.public-site) { scroll-behavior: auto; }
   .public-site * { animation: none !important; transition: none !important; }
+  [data-reveal] { opacity: 1; transform: none; }
 }

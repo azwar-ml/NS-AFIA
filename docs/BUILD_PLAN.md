@@ -25,7 +25,7 @@ The single build order. It replaces the different phase, stage and track numbers
 | Phase | Work | Status |
 | --- | --- | --- |
 | 0 | Safe to deploy: dependencies, one address for site and API, correct KMI-30 list, honest memos, six Shariah tests, API limits | **Built on `update/phase-0`.** Waiting for the owner: run the migration, approve the Shariah text (D4) |
-| 1 | Homepage and hero video | Not started |
+| 1 | Homepage and hero video | **Built on `update/phase-1`.** Open: mobile Lighthouse performance (68, target 85), the owner's approval of the Shariah wording (D4), the stock table shows sample data until phase 4 |
 | 2 | Sign-in | Not started |
 | 3 | Test deployment | Not started |
 | 4 | Top 15 stocks | Not started |

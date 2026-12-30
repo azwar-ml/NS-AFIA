@@ -163,7 +163,7 @@ const DEFAULT_FAQ_ITEMS: FAQItem[] = [
     id: 'market-data-freshness',
     question: '🔄 How fresh is the market data?',
     answer:
-      'Our system syncs live prices every 60 seconds from the PSX API bridge, with historical data updated daily. The data freshness indicator in the top ticker shows when the last update occurred. All timestamps are in Pakistan Standard Time (PST).',
+      'Prices are updated once every trading day. The data freshness indicator in the top ticker shows when the last update occurred. All timestamps are in Pakistan Standard Time (PST).',
     reference: {
       label: 'PSX Market Hours',
       url: 'https://www.psx.com.pk/pages/timing-information',

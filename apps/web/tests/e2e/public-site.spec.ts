@@ -53,7 +53,7 @@ test.describe('public pages', () => {
     await page.goto('/contact?type=Enterprise');
     await expect(page.getByLabel('Inquiry type')).toHaveValue('Enterprise');
     await openHydrated(page, '/pricing');
-    await page.getByRole('article').filter({ hasText: 'Investor' }).getByRole('link').click();
+    await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Investor', exact: true }) }).getByRole('link').click();
     await expect(page.getByLabel('Inquiry type')).toHaveValue('Investor');
   });
 });
@@ -101,7 +101,7 @@ test('header offers the workspace after signing in on this browser', async ({ pa
 });
 
 test('a missing figure is never shown as a pass', async ({ page }) => {
-  await openHydrated(page, '/');
+  await openHydrated(page, '/product');
   const example = page.locator('.screen-panel');
   await expect(example).toContainText('Meets all six tests');
   await example.getByRole('button', { name: 'Missing one figure' }).click();
@@ -115,6 +115,10 @@ test('home can be used by keyboard', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#main-content$/);
+});
+
+test('the product preview can be used by keyboard', async ({ page }) => {
+  await openHydrated(page, '/product');
   const planned = page.locator('.preview-tabs').getByRole('button', { name: 'Portfolio' });
   await planned.focus();
   await page.keyboard.press('Enter');
@@ -155,15 +159,15 @@ test('mobile menu opens, closes with Escape and navigates', async ({ page }) => 
 
 test('pricing switches between monthly and annual', async ({ page }) => {
   await openHydrated(page, '/pricing');
-  const investor = page.locator('.pricing-grid article').filter({ has: page.getByRole('heading', { name: 'Investor' }) });
-  await expect(page.getByRole('button', { name: 'Monthly' })).toHaveAttribute('aria-pressed', 'true');
+  const investor = page.locator('.pricing-grid article').filter({ has: page.getByRole('heading', { name: 'Investor', exact: true }) });
+  await expect(page.getByRole('radio', { name: 'Monthly' })).toBeChecked();
   await expect(investor).toContainText('1,999');
   await expect(investor).toContainText('per month');
-  await page.getByRole('button', { name: 'Annual' }).click();
-  await expect(page.getByRole('button', { name: 'Annual' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('radio', { name: 'Annual' }).check();
+  await expect(page.getByRole('radio', { name: 'Monthly' })).not.toBeChecked();
   await expect(investor).toContainText('23,988');
   await expect(investor).toContainText('per year');
-  await page.getByRole('button', { name: 'Monthly' }).click();
+  await page.getByRole('radio', { name: 'Monthly' }).check();
   await expect(investor).toContainText('1,999');
 });
 

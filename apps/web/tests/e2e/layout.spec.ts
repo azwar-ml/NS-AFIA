@@ -3,7 +3,7 @@ import { publicContent } from '../../src/components/public-site/content';
 
 const paths = ['', ...Object.keys(publicContent), 'no-such-page', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password', 'passwordless'];
 
-for (const width of [360, 390, 768, 1024, 1440]) {
+for (const width of [360, 390, 768, 1024, 1280, 1440, 1910]) {
   for (const theme of ['dark', 'light']) {
     test(`no page scrolls sideways at ${width}px ${theme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });

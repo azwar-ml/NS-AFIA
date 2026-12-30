@@ -21,7 +21,7 @@ export const publicContent: Record<string, {title:string; intro:string; cards?: 
 export const questions:[string,string][]=[
  ['What is NS-AFIA?','A research platform for the Pakistan Stock Exchange. It is being built so that every number has a source, every conclusion can be checked, and missing evidence is stated.'],
  ['Who is it for?','Independent investors, analysts, institutions and researchers.'],
- ['Does it support Pakistan equities?','The terminal supports PSX company research and KMI-30 exploration. Live feed is unavailable.'],
+ ['Does it support Pakistan equities?','Yes. You can research PSX companies and the KMI-30 group. Prices are sample data until a market data licence is signed.'],
  ['Does it execute trades?','No. NS-AFIA is for research. It places no orders and does not connect to a broker.'],
  ['What is neuro-symbolic AI?','Using learned patterns alongside structured evidence and explicit rules. The integrated engine is planned.'],
  ['How is data verified?','Stored prices are sample data without a recorded source, so do not rely on them. Shariah screening checks that each figure it needs is present and reports insufficient evidence when one is missing.'],
