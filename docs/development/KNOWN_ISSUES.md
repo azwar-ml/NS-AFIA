@@ -16,6 +16,7 @@ Limits that are still true on 2026-12-31. Work to remove them is in the [build p
 - **Accounts are switched off** (`AUTH_V2_ENABLED`) until the phase 2 security tasks are done and the owner approves the accounts migration.
 - **Two migrations wait for the owner:** `20261230000000_six_test_screening_and_memo_evidence` and `20261231000000_watchlist_and_notes`.
 - **Memos.** The memo shows "unavailable" when evidence, settings or a valid AI answer is missing. A real call to the AI provider has not been tested.
+- **Price table after a new version.** PSX closed the connection during builds on the hosting service on 2026-12-31. The table then shows names without prices for up to about 20 minutes, until the running site reads PSX. The reason for a failed reading is in the server log and in the `data-reason` attribute on the page.
 - **Valuation tool.** It works on an example cash flow, not on company accounts, and says so on the page.
 - **Google sign-in and email delivery** need keys and a controlled test on a real address.
 - **Legal pages are drafts.**
