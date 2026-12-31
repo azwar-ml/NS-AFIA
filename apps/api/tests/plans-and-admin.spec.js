@@ -10,6 +10,7 @@ const { AppModule } = require('../src/app.module');
 const { PrismaService } = require('../src/integrations/prisma/prisma.service');
 const { JwtStrategy } = require('../src/modules/auth/jwt.strategy');
 const { AdminAccountsService } = require('../src/modules/auth/admin-accounts.service');
+const { sessionTable } = require('./helpers/sessions');
 
 const DAY = 24 * 60 * 60 * 1000;
 const ago = days => new Date(Date.now() - days * DAY);
@@ -52,7 +53,7 @@ const groupUsers = field => Object.entries(db.users.reduce((counts, user) => ({ 
 const transactions = [];
 const prisma = {
   $queryRaw: async () => [{ value: 1 }],
-  $transaction: async (work, options) => { transactions.push(options); return work(prisma); },
+  $transaction: async (work, options) => { transactions.push(options); return Array.isArray(work) ? Promise.all(work) : work(prisma); },
   user: {
     findUnique: async ({ where, select }) => project(withRelations(db.users.find(user => (where.id ? user.id === where.id : user.email === where.email))), select) ?? null,
     findUniqueOrThrow: async args => {
@@ -66,7 +67,9 @@ const prisma = {
     groupBy: async ({ by }) => groupUsers(by[0]),
     update: async ({ where, data, select }) => {
       const user = db.users.find(row => row.id === where.id);
-      Object.assign(user, data, { updatedAt: new Date(user.updatedAt.getTime() + 1000) });
+      const { sessionVersion, ...fields } = data;
+      Object.assign(user, fields, { updatedAt: new Date(user.updatedAt.getTime() + 1000) });
+      if (sessionVersion) user.sessionVersion += sessionVersion.increment;
       return project(withRelations(user), select);
     },
   },
@@ -117,11 +120,13 @@ const prisma = {
   },
 };
 
+prisma.session = sessionTable(id => db.users.find(user => user.id === id));
+
 function person(id, role = 'USER', tier = 'FREE', extra = {}) {
   const { endDate, ...fields } = extra;
   const user = {
     id, role, tier, email: id + '@example.invalid', name: 'Person ' + id, password: 'stored-hash-must-never-leave',
-    createdAt: ago(60), updatedAt: new Date(1_800_000_000_000), ...fields,
+    createdAt: ago(60), updatedAt: new Date(1_800_000_000_000), sessionVersion: 0, ...fields,
   };
   db.users.push(user);
   if (endDate !== undefined) db.subscriptions.push({ id: nextId('sub'), userId: id, tier, endDate, startDate: ago(90) });
@@ -153,6 +158,7 @@ beforeAll(async () => {
 afterAll(async () => { await app?.close(); });
 beforeEach(() => {
   for (const table of Object.keys(db)) db[table] = [];
+  prisma.session.clear();
   transactions.length = 0;
   visitor++;
   delete process.env.AUTH_V2_ENABLED;
@@ -163,7 +169,8 @@ afterEach(() => jest.restoreAllMocks());
 /** A session token for a stored person. `claims` lets a test lie in the token. */
 function tokenFor(id, claims = {}) {
   const user = db.users.find(row => row.id === id);
-  return jwt.sign({ sub: id, email: user?.email, role: user?.role, tier: user?.tier, accountVersion: user?.updatedAt.getTime(), ...claims });
+  const session = prisma.session.rows.find(row => row.userId === id && !row.revokedAt) ?? prisma.session.open(id);
+  return jwt.sign({ sub: id, sid: session.id, sv: user?.sessionVersion ?? 0, ...claims });
 }
 async function call(as, method, path, data) {
   const token = as && (as.startsWith('raw:') ? as.slice(4) : tokenFor(as));
@@ -200,25 +207,55 @@ describe('role and plan always come from the database', () => {
     expect(db.users[0].role).toBe('USER');
   });
 
-  test('the strategy returns the stored role, tier and plan, also for an old token with no account version', async () => {
+  test('the strategy returns the stored role, tier and plan, whatever the token claims', async () => {
     person('ordinary');
     person('lapsed', 'USER', 'PRO', { endDate: ago(1) });
     const strategy = app.get(JwtStrategy);
-    const claimed = { email: 'someone-else@example.invalid', role: 'SUPERADMIN', tier: 'INSTITUTIONAL' };
-    expect(await strategy.validate({ sub: 'ordinary', ...claimed })).toMatchObject({
-      id: 'ordinary', sub: 'ordinary', role: 'USER', tier: 'FREE', plan: 'FREE', planEndsAt: null, email: 'ordinary@example.invalid',
+    const claimed = { email: 'someone-else@example.invalid', role: 'SUPERADMIN', tier: 'INSTITUTIONAL', sv: 0 };
+    const mine = prisma.session.open('ordinary'), theirs = prisma.session.open('lapsed');
+    expect(await strategy.validate({ sub: 'ordinary', sid: mine.id, ...claimed })).toMatchObject({
+      id: 'ordinary', sub: 'ordinary', sessionId: mine.id, role: 'USER', tier: 'FREE', plan: 'FREE', planEndsAt: null, email: 'ordinary@example.invalid',
     });
-    expect(await strategy.validate({ sub: 'lapsed', ...claimed })).toMatchObject({ role: 'USER', tier: 'PRO', plan: 'FREE' });
+    expect(await strategy.validate({ sub: 'lapsed', sid: theirs.id, ...claimed })).toMatchObject({ role: 'USER', tier: 'PRO', plan: 'FREE' });
+  });
+
+  test('a token needs its own live session and the current session version', async () => {
+    person('ordinary');
+    person('other');
+    const strategy = app.get(JwtStrategy);
+    const mine = prisma.session.open('ordinary'), theirs = prisma.session.open('other');
+    const refused = payload => expect(strategy.validate(payload)).rejects.toMatchObject({ status: 401 });
+    await refused({ sub: 'ordinary' });                                   // an old token with no session
+    await refused({ sub: 'ordinary', sid: mine.id });                     // no session version
+    await refused({ sub: 'ordinary', sid: 'missing', sv: 0 });            // a session that does not exist
+    await refused({ sub: 'ordinary', sid: theirs.id, sv: 0 });            // another person's session
+    await refused({ sub: 'ordinary', sid: mine.id, sv: 1 });              // a version that is not the stored one
+    mine.expiresAt = ago(1);
+    await refused({ sub: 'ordinary', sid: mine.id, sv: 0 });              // a session that has run out
+    mine.expiresAt = new Date(Date.now() + 60_000);
+    expect(await strategy.validate({ sub: 'ordinary', sid: mine.id, sv: 0 })).toMatchObject({ id: 'ordinary' });
+    mine.revokedAt = new Date();
+    await refused({ sub: 'ordinary', sid: mine.id, sv: 0 });              // a session that was ended
+  });
+
+  test('a name or plan change does not sign the person out, a new session version does', async () => {
+    person('ordinary');
+    const token = 'raw:' + tokenFor('ordinary');
+    expect((await call(token, 'GET', '/account/entitlements')).status).toBe(200);
+    Object.assign(db.users[0], { name: 'New Name', tier: 'PRO', updatedAt: new Date() });
+    expect((await call(token, 'GET', '/account/entitlements')).body).toMatchObject({ plan: 'PRO' });
+    db.users[0].sessionVersion += 1;
+    expect((await call(token, 'GET', '/account/entitlements')).status).toBe(401);
   });
 
   test('a deleted account, a changed account and a token with no subject are refused', async () => {
     person('ordinary');
     const strategy = app.get(JwtStrategy);
-    await expect(strategy.validate({ sub: 'removed', role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
-    await expect(strategy.validate({ role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
+    await expect(strategy.validate({ sub: 'removed', sid: 'any', sv: 0, role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
+    await expect(strategy.validate({ sid: 'any', sv: 0, role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
     const old = 'raw:' + tokenFor('ordinary');
     expect((await call(old, 'GET', '/account/entitlements')).status).toBe(200);
-    db.users[0].updatedAt = new Date(db.users[0].updatedAt.getTime() + 1);
+    db.users[0].sessionVersion += 1;
     expect((await call(old, 'GET', '/account/entitlements')).status).toBe(401);
     db.users = [];
     expect((await call(old, 'GET', '/account/entitlements')).status).toBe(401);
@@ -613,17 +650,16 @@ describe('administration', () => {
     for (const line of lines) expect(line).not.toMatch(/@|example\.invalid|Person|stored-hash|Bearer|eyJ/);
   });
 
-  test('a role change applies from the database at once and ends the old session', async () => {
+  test('a role change applies from the database at once, with the token the person already has', async () => {
     person('root', 'SUPERADMIN');
     person('target');
     const before = 'raw:' + tokenFor('target');
     expect((await call(before, 'GET', '/admin/overview')).status).toBe(403);
     expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'ADMIN' })).body).toMatchObject({ id: 'target', role: 'ADMIN', tier: 'FREE' });
     expect(db.subscriptions).toHaveLength(0);
-    expect((await call(before, 'GET', '/admin/overview')).status).toBe(401);
-    expect((await call('target', 'GET', '/admin/overview')).status).toBe(200);
+    expect((await call(before, 'GET', '/admin/overview')).status).toBe(200);
     expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'USER' })).status).toBe(200);
-    expect((await call('target', 'GET', '/admin/overview')).status).toBe(403);
+    expect((await call(before, 'GET', '/admin/overview')).status).toBe(403);
   });
 
   test('changes are validated', async () => {

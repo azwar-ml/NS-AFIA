@@ -5,8 +5,9 @@ import type { Request, Response } from 'express';
 import { PrismaService } from '../../integrations/prisma/prisma.service';
 import { externalProvidersDisabled } from '../../config/external-providers';
 import { accountFlowsEnabled } from './account-flows.service';
-import { AUTH_COOKIE, getCookie, setAuthCookie } from './auth-cookie';
-import { AuthService } from './auth.service';
+import { AUTH_COOKIE, getCookie } from './auth-cookie';
+import { AccountFlows } from './account-flows.service';
+import { SessionService } from './session.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { JwtPayload } from './jwt.strategy';
 
@@ -16,7 +17,7 @@ type GoogleIdentity={sub:string;email:string;name?:string;email_verified:boolean
 
 @Controller('auth/google')
 export class GoogleController {
- constructor(private readonly jwt:JwtService,private readonly prisma:PrismaService,private readonly auth:AuthService) {}
+ constructor(private readonly jwt:JwtService,private readonly prisma:PrismaService,private readonly sessions:SessionService,private readonly accounts:AccountFlows) {}
 
  private config() {
   const {GOOGLE_CLIENT_ID:id,GOOGLE_CLIENT_SECRET:secret,GOOGLE_REDIRECT_URI:redirect,WEB_URL:web}=process.env;
@@ -74,7 +75,7 @@ export class GoogleController {
     if(!browserSession) throw new Error('Account proof required');
     const claims=this.jwt.verify<JwtPayload>(browserSession,{algorithms:['HS256']});
     const current=await this.prisma.user.findUniqueOrThrow({where:{id:signed.userId},include:{authProfile:true}});
-    if(claims.sub!==current.id || claims.accountVersion!==current.updatedAt.getTime() || current.email.toLowerCase()!==email ||
+    if(claims.sub!==current.id || claims.sv!==current.sessionVersion || current.email.toLowerCase()!==email ||
        (linked && linked.userId!==current.id) || (current.authProfile?.googleSubject && current.authProfile.googleSubject!==identity.sub)) throw new Error('Account proof mismatch');
     await this.prisma.authProfile.upsert({where:{userId:current.id},update:{googleSubject:identity.sub,emailVerifiedAt:current.authProfile?.emailVerifiedAt??new Date()},create:{userId:current.id,googleSubject:identity.sub,emailVerifiedAt:new Date(),onboardingCompletedAt:new Date()}});
     response.redirect(new URL('/account',cfg.web).href);
@@ -86,8 +87,8 @@ export class GoogleController {
      authProfile:{create:{googleSubject:identity.sub,emailVerifiedAt:new Date(),termsAcceptedAt:new Date()}}}});
    }
    const profile=await this.prisma.authProfile.findUniqueOrThrow({where:{userId:user.id}});
-   const session=this.auth.issueSession(user,!profile.onboardingCompletedAt);
-   setAuthCookie(response,session.access_token);
+   const session=await this.sessions.start(user,request,response);
+   if (linked && session.newDevice) this.accounts.noticeNewSignIn(user.email,session.device);
    response.redirect(new URL(profile.onboardingCompletedAt?'/dashboard':'/onboarding',cfg.web).href);
   } catch {
    response.redirect(new URL('/login?oauth=failed',cfg.web).href);

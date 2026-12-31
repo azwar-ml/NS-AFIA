@@ -14,7 +14,8 @@ Modules with real code: `auth`, `market`, `health`, and, built on 2026-12-31 and
 ## Traps
 
 - `ThrottlerGuard` is global (100 a minute per visitor and route); tighten a route with `@Throttle`. It counts `req.ip`, so `TRUST_PROXY_HOPS` must be the exact number of proxies in front of the API.
-- Any update to a `User` row ends all that user's sessions, because tokens carry `updatedAt`.
+- Sessions: a 15 minute access token (`nsafia_session`) and a 30 day refresh token (`nsafia_refresh`) that changes at each use; only its hash is stored in `Session`. `auth/session.service.ts` owns all of it. To sign a person out everywhere, raise `User.sessionVersion` through `SessionService.endAll`; a name, plan or role change does not sign anyone out, because role and plan are read from the database on every request.
+- Sign-up, code requests and password recovery answer the same for a known and an unknown address, and do their lookup and email after the response (`AccountFlows.later`). Keep it that way, and never put an address, code or token in a log.
 - Do not enable `AUTH_V2_ENABLED` until the sign-up hardening task in the build plan (phase 2) is done, tested and approved by the owner.
 - `market/intelligence.service.ts` returns `UNAVAILABLE` with a reason instead of a memo when anything is missing. Change `MEMO_PROMPT_VERSION` with the prompt or its checks. The live Gemini call has not been tested.
 - `market/shariah.service.ts` runs six tests. Change `SHARIAH_METHODOLOGY` with any test or limit, and keep the homepage example (`screening-example.tsx`) the same.

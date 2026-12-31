@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react';
 /** Browser-only settings read by the public header. Storage can be blocked, so every access may fail quietly. */
 const THEME = 'nsafia-site-theme';
 const SIGNED_IN = 'nsafia-signed-in';
+/** The storage key of the signed-in hint, for code that cannot use the hook. */
+export const SIGNED_IN_KEY = SIGNED_IN;
 const CHANGED = 'nsafia:site-preferences';
 
 function read(key: string) {

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { externalProvidersDisabled } from '../../config/external-providers';
+import { buildMail, type Mail } from './mail-templates';
 
 @Injectable()
 export class MailService {
@@ -14,15 +15,16 @@ export class MailService {
     throw new ServiceUnavailableException('Email delivery is unavailable');
   }
 
-  async send(to: string, subject: string, message: string) {
+  /** Sends one account email. The text of an email is never logged: it can hold a code. */
+  async send(to: string, mail: Mail) {
     this.assertConfigured();
-    const text = 'NS-AFIA\n\n' + message;
-    const html = '<main><h1>NS-AFIA</h1><p>' + message.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c] ?? c)) + '</p></main>';
+    const { subject, text, html } = buildMail(mail);
     try {
       if (process.env.AUTH_MAIL_MODE === 'outbox') {
+        // Local runs only: the "email" is a file in a private folder, so a test can read the code.
         const dir = process.env.AUTH_MAIL_OUTBOX!;
         await mkdir(dir, { recursive: true, mode: 0o700 });
-        await writeFile(join(dir, randomUUID() + '.json'), JSON.stringify({to, subject, text, html}), {flag:'wx',mode:0o600});
+        await writeFile(join(dir, Date.now() + '-' + randomUUID() + '.json'), JSON.stringify({to, subject, text, html}), {flag:'wx',mode:0o600});
       } else {
         const response = await fetch('https://api.resend.com/emails', {
           method:'POST', signal:AbortSignal.timeout(8000),

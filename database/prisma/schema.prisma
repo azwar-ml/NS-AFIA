@@ -27,6 +27,11 @@ model User {
   alerts         UserAlert[]
   watchlistItems WatchlistItem[]
   notes          Note[]
+  sessions       Session[]
+
+  // Raised to end every session of this person at once (password change, sign out everywhere).
+  // A profile or plan change does not touch it, so it signs nobody out.
+  sessionVersion Int      @default(0)
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -502,6 +507,42 @@ model VerificationChallenge {
 
   @@id([userId, purpose])
   @@index([expiresAt])
+}
+
+// One signed-in browser. The refresh token itself is never stored, only its SHA-256 hash.
+model Session {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String    @unique
+  // The token this one replaced. Two tabs may still send it for a few seconds; later use ends the session.
+  previousHash String?   @unique
+  rotatedAt    DateTime  @default(now())
+  device       String?   // Short label made from the browser name, for the list on the account page
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// Who changed whose plan or role, and when. Written by the API only: there is no route that edits or deletes a row.
+// Email addresses are copied in, so the record stays readable after an account is deleted.
+model AdminChange {
+  id          String   @id @default(cuid())
+  actorId     String
+  actorEmail  String
+  targetId    String
+  targetEmail String
+  field       String   // "role" or "tier"
+  oldValue    String
+  newValue    String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetId])
 }
 
 model ContactInquiry {
