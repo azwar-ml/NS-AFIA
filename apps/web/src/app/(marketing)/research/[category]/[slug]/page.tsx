@@ -17,6 +17,8 @@ const BYLINE = 'NS-AFIA Research';
 const CLOSING_LINE = 'Education and analysis, not investment advice.';
 /** After this many days the page warns that its figures may be out of date. */
 const STALE_AFTER_DAYS = 60;
+/** How many article cards sit under an article. */
+const RELATED_COUNT = 3;
 
 // Only the articles in content/research exist. Anything else is a 404.
 export const dynamicParams = false;
@@ -97,7 +99,11 @@ export default async function ResearchArticlePage({ params }: Props) {
 
   const file = `content/research/articles/${article.category}/${article.slug}.mdx`;
   const lastChanged = article.updated ?? article.date;
-  const related = getRelatedArticles(article, 3);
+  // An article the text already links to is not offered again in the cards under it.
+  const linkedInText = new Set(Array.from(article.body.matchAll(/\]\((\/research\/[a-z0-9-]+\/[a-z0-9-]+)\/?(?:[#?][^)\s]*)?[)\s]/g), (match) => match[1]));
+  const related = getRelatedArticles(article, RELATED_COUNT + linkedInText.size)
+    .filter((item) => !linkedInText.has(item.href))
+    .slice(0, RELATED_COUNT);
 
   // The front matter list is shown only when the text has no sources section of its own.
   const textHasSources = article.hasSourceBox || article.headings.some((heading) => /\bsources\b/i.test(heading.text));

@@ -153,7 +153,7 @@ export function AppShell({ user, variant, lastPriceUpdate, preview, resolveHref,
   return <div className={`public-site app-root ${siteFont.variable}${preview ? ' has-bar' : ''}`}>
     <ThemeScript/>
     <a className="app-skip" href="#app-main">Skip to content</a>
-    {preview && <p className="app-preview-bar" role="note"><strong>Preview with sample data</strong><span>The people and their lists are examples. Nothing here is a real account.</span></p>}
+    {preview && <p className="app-preview-bar" role="note"><strong>Preview with sample data</strong><span>The people, lists and records are examples. Nothing here is a real account.</span></p>}
 
     {drawer && <div className="app-backdrop" onClick={() => setDrawer(false)} aria-hidden="true"/>}
     <aside ref={sidebar} id="app-sidebar" className={'app-sidebar' + (drawer ? ' is-open' : '')} aria-label="App navigation">
@@ -169,11 +169,11 @@ export function AppShell({ user, variant, lastPriceUpdate, preview, resolveHref,
               const href = resolve(item.href);
               const status = item.featureKey ? feature(item.featureKey).status : 'Available';
               const Icon = item.icon;
-              const inner = <><Icon size={18} aria-hidden="true"/><span>{item.label}</span>{status === 'Planned' && <StatusPill status="Planned"/>}</>;
+              const inner = <><Icon size={18} aria-hidden="true"/><span>{item.label}</span>{status === 'Planned' ? <StatusPill status="Planned"/> : !href && <span className="app-nav-tag">Not in preview</span>}</>;
               return <li key={item.href}>
                 {href
                   ? <Link className="app-nav-item" href={href} aria-current={isCurrent(href) ? 'page' : undefined} onClick={() => setDrawer(false)}>{inner}</Link>
-                  : <span className="app-nav-item" title="Not part of this preview">{inner}</span>}
+                  : <span className="app-nav-item">{inner}</span>}
               </li>;
             })}
           </ul>
@@ -192,7 +192,7 @@ export function AppShell({ user, variant, lastPriceUpdate, preview, resolveHref,
 
         <div className="app-search" ref={searchBox} role="search">
           <Search size={17} aria-hidden="true"/>
-          <input className="app-input" type="search" placeholder="Search" aria-label="Search the app" autoComplete="off"
+          <input className="app-input" type="search" placeholder="Find a page" aria-label="Find a page in the app" autoComplete="off"
             aria-describedby={searchOpen ? searchPanelId + '-note' : undefined} value={query}
             onChange={event => { setQuery(event.target.value); setSearchOpen(true); }}
             onFocus={() => setSearchOpen(true)}

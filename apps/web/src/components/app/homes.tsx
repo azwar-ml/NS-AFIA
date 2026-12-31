@@ -202,11 +202,13 @@ export function AdminHome({ overview, snapshot, articles, apiStatus, hrefFor = s
     overview.state === 'loading' ? <LoadingBlock label="Loading the numbers" lines={lines}/> : overview.state === 'ready' && data ? ready(data) : problem;
 
   return <div className="app-stack">
-    <PageHeader eyebrow="Admin" title="Overview" description="Accounts, inquiries and the state of the data. Counts come from the API when this page loads."/>
+    <PageHeader eyebrow="Administration" title="Overview" description={apiStatus === 'sample'
+      ? 'Accounts, inquiries and the state of the data. The counts on this page are examples. The price reading and the research library are real.'
+      : 'Accounts, inquiries and the state of the data. Counts come from the API when this page loads.'}/>
     {overview.state === 'ready' && data
       ? <Grid columns={4}>
         <StatTile label="Users" value={whole.format(data.totalUsers)} note="All accounts"/>
-        <StatTile label="New sign-ups, 7 days" value={whole.format(data.newSignups7d)} note={`${whole.format(data.newSignups30d)} in 30 days`}/>
+        <StatTile label="Sign-ups, 7 days" value={whole.format(data.newSignups7d)} note={`${whole.format(data.newSignups30d)} in 30 days`}/>
         <StatTile label="Inquiries, 30 days" value={whole.format(data.inquiries30d)} note={`${whole.format(data.inquiriesTotal)} in total`}/>
         <StatTile label="Research articles" value={articles ? whole.format(articles.length) : 'Not available'} note={newest ? `Newest: ${formatResearchDate(newest.date)}` : 'None published'}/>
       </Grid>
@@ -229,7 +231,7 @@ export function AdminHome({ overview, snapshot, articles, apiStatus, hrefFor = s
         <ul className="app-list">
           <li><span>API</span>{apiStatus === 'ok' ? <Badge tone="accent">Answering</Badge> : apiStatus === 'down' ? <Badge tone="danger">Not answering</Badge> : apiStatus === 'checking' ? <Badge>Checking</Badge> : <Badge>Not checked in the preview</Badge>}</li>
           <li><span>Last price update<span className="app-list-sub">Read from PSX</span></span>{priceLabel ? <span className="app-small">{priceLabel}{snapshot?.status === 'ok' && snapshot.stale ? ' (earlier reading)' : ''}</span> : <Badge tone="danger">Not available</Badge>}</li>
-          <li><span>Research library<span className="app-list-sub">{newest ? newest.title : 'No article yet'}</span></span>{articles ? <span className="app-small app-num">{whole.format(articles.length)} articles</span> : <Badge tone="danger">Not available</Badge>}</li>
+          <li><span>Research library<span className="app-list-sub">{newest ? `Newest: ${newest.title}` : 'No article yet'}</span></span>{articles ? <span className="app-small app-num">{whole.format(articles.length)} articles</span> : <Badge tone="danger">Not available</Badge>}</li>
         </ul>
         {data?.generatedAt && <p className="app-small app-muted" style={{ marginTop: 'var(--space-3)' }}>Counts made at {data.generatedAt.replace('T', ' ').slice(0, 16)} UTC.</p>}
       </Card>

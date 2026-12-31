@@ -22,6 +22,7 @@ import {
   WatchItem,
   WorkedCalculation,
 } from './blocks';
+import { ScrollTable } from './scroll-table';
 
 /**
  * Links. The build has already refused every address that is not http, https, mailto or a site path.
@@ -41,27 +42,22 @@ export function SafeLink({ href = '', children }: ComponentPropsWithoutRef<'a'>)
   return <a href={href}>{children}</a>;
 }
 
-/** Tables scroll inside their own box, so a wide table never makes the page scroll sideways. */
-function ScrollTable(props: ComponentPropsWithoutRef<'table'>) {
-  return (
-    <div className="ra-table-scroll" tabIndex={0} role="region" aria-label="Table. Scroll sideways to see every column.">
-      <table {...props} />
-    </div>
-  );
-}
-
 /**
- * Figures keep a readable size on phones and scroll inside their own frame.
- * A plain img is used because the figures are SVG files, which need no resizing.
+ * Figures fit the width of the page. The figure is a link that opens the drawing on its own in a new
+ * tab, where a phone reader can zoom in. A plain img is used because the figures are SVG files.
  */
 function FigureImage({ src, alt }: ComponentPropsWithoutRef<'img'>) {
+  const file = typeof src === 'string' ? src : undefined;
+  // eslint-disable-next-line @next/next/no-img-element
+  const image = <img className="ra-figure-image" src={file} alt={alt ?? ''} loading="lazy" decoding="async" />;
+  if (!file?.startsWith('/')) return <span className="ra-figure-frame">{image}</span>;
   return (
     <>
-      <span className="ra-figure-scroll" tabIndex={0} role="group" aria-label="Figure. Scroll sideways to see all of it.">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="ra-figure-image" src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} loading="lazy" decoding="async" />
-      </span>
-      <span className="ra-scroll-hint" aria-hidden="true">Scroll sideways to see the whole figure.</span>
+      <a className="ra-figure-frame" href={file} target="_blank" rel="noopener noreferrer" data-testid="figure-full-size">
+        {image}
+        <span className="ra-hidden"> (opens the figure at full size in a new tab)</span>
+      </a>
+      <span className="ra-scroll-hint" aria-hidden="true">Tap the figure to open it at full size.</span>
     </>
   );
 }

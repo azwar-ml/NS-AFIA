@@ -1,14 +1,16 @@
 /** Shared by the preview layout (server) and the preview shell (browser). Sample people only: none of them is a real account. */
 import { planName } from '@ns-afia/plan-rules';
 import type { PlanId } from '@ns-afia/plan-rules';
+import { SAMPLE_ADMIN } from '@/components/app-pages/sample-data';
 
 export type PreviewKind = 'free' | 'investor' | 'admin';
 export const PREVIEW_KINDS: PreviewKind[] = ['free', 'investor', 'admin'];
 
-const PEOPLE: Record<PreviewKind, { name: string; email: string; role: 'USER' | 'ADMIN'; plan: PlanId }> = {
+const PEOPLE: Record<PreviewKind, { name: string; email: string; role: 'USER' | 'ADMIN' | 'SUPERADMIN'; plan: PlanId }> = {
   free: { name: 'Sample Reader', email: 'reader@example.com', role: 'USER', plan: 'FREE' },
   investor: { name: 'Sample Investor', email: 'investor@example.com', role: 'USER', plan: 'PRO' },
-  admin: { name: 'Sample Admin', email: 'admin@example.com', role: 'ADMIN', plan: 'FREE' },
+  // The same person as the first row of the sample users list, so the top bar, the account menu and the Users page agree.
+  admin: { name: SAMPLE_ADMIN.name ?? 'Sample Owner', email: SAMPLE_ADMIN.email, role: SAMPLE_ADMIN.role, plan: SAMPLE_ADMIN.tier },
 };
 
 export function samplePerson(kind: PreviewKind) {

@@ -1,4 +1,8 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
+import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { unstable_cache } from 'next/cache';
 import { fallbackNames } from './fallback-names';
 import { PSX_INDEX_URL, earlierTradingDays, formatReadAt, parseKse100Html, topByIndexWeight, tradingDayKey, type FailedCheck } from './parse';
@@ -14,6 +18,8 @@ import type { MarketRow, MarketSnapshot } from './types';
  *  3. If today has no good reading, the newest saved reading from an earlier trading day is shown, marked stale.
  * The two caches are called one after the other, never one inside the other: Next.js skips the cache of an inner
  * unstable_cache call, so nesting them would ask PSX again every time the outer one expires.
+ *  4. A build renders pages in several processes at once, and each has its own empty memory. `readPsxShared` lets only
+ *     one of them ask PSX: the others wait for its answer in a small file in the system's temporary folder.
  */
 
 const TIMEOUT_MS = 10_000;
@@ -156,6 +162,107 @@ function readPsx(dayKey: string): Promise<Reading> {
   return reading;
 }
 
+/*
+ * One reading across processes. The first process takes a lock file, asks PSX and writes the outcome next to it.
+ * The others wait for that file. The files live in the system's temporary folder, never in the project.
+ */
+const SHARED_FOLDER = path.join(tmpdir(), 'ns-afia-kse100');
+const LOCK_STALE_MS = 20_000;
+const WAIT_FOR_OTHER_MS = TIMEOUT_MS + 5_000;
+
+type SharedOutcome = { ok: true; reading: Reading } | { ok: false; at: number };
+
+function sharedPaths(dayKey: string) {
+  const name = createHash('sha256').update(`${sourceAddress}|${dayKey}`).digest('hex').slice(0, 24);
+  return { result: path.join(SHARED_FOLDER, `${name}.json`), lock: path.join(SHARED_FOLDER, `${name}.lock`) };
+}
+
+/** The outcome another process wrote for this trading day: a good reading, or a failure younger than 30 minutes. */
+function readShared(file: string, dayKey: string): SharedOutcome | null {
+  try {
+    const outcome = JSON.parse(readFileSync(file, 'utf8')) as SharedOutcome;
+    if (outcome.ok) return outcome.reading?.tradingDay === dayKey && Array.isArray(outcome.reading.rows) ? outcome : null;
+    return Date.now() - outcome.at < RETRY_AFTER_SECONDS * 1000 ? outcome : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeShared(file: string, outcome: SharedOutcome) {
+  try {
+    const draft = `${file}.${process.pid}.tmp`;
+    writeFileSync(draft, JSON.stringify(outcome));
+    renameSync(draft, file);
+  } catch {
+    // The shared file is a courtesy between processes. Without it each process falls back to its own reading.
+  }
+}
+
+function takeLock(lock: string): boolean {
+  try {
+    mkdirSync(SHARED_FOLDER, { recursive: true });
+    closeSync(openSync(lock, 'wx'));
+    return true;
+  } catch {
+    try {
+      // A lock left by a process that died is taken over.
+      if (Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS) {
+        unlinkSync(lock);
+        closeSync(openSync(lock, 'wx'));
+        return true;
+      }
+    } catch {
+      // Another process was faster, or the folder cannot be written. Either way this process does not hold the lock.
+    }
+    return false;
+  }
+}
+
+function applyShared(outcome: SharedOutcome): Reading {
+  if (outcome.ok) {
+    remember(outcome.reading);
+    return outcome.reading;
+  }
+  lastFailureAt = outcome.at;
+  throw new ReadError('request', 'another process failed to read PSX a short while ago');
+}
+
+/** Asks PSX at most once across all processes on this machine for a trading day (and at most once per 30 minutes after a failure). */
+async function readPsxShared(dayKey: string): Promise<Reading> {
+  const files = sharedPaths(dayKey);
+  const known = readShared(files.result, dayKey);
+  if (known) return applyShared(known);
+
+  if (!takeLock(files.lock)) {
+    const deadline = Date.now() + WAIT_FOR_OTHER_MS;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const fromOther = readShared(files.result, dayKey);
+      if (fromOther) return applyShared(fromOther);
+    }
+    // The other process never answered. Read PSX here so the page is not left without data.
+    return readPsx(dayKey);
+  }
+
+  try {
+    // Another process may have finished between the first look and taking the lock.
+    const justWritten = readShared(files.result, dayKey);
+    if (justWritten) return applyShared(justWritten);
+    const reading = await readPsx(dayKey);
+    writeShared(files.result, { ok: true, reading });
+    return reading;
+  } catch (error) {
+    writeShared(files.result, { ok: false, at: Date.now() });
+    throw error;
+  } finally {
+    try {
+      unlinkSync(files.lock);
+    } catch {
+      // Already gone.
+    }
+  }
+}
+
 class NothingSaved extends Error {}
 
 /**
@@ -187,7 +294,7 @@ type Attempt = { ok: true; reading: Reading } | { ok: false };
 const attemptReading = unstable_cache(
   async (_source: string, dayKey: string): Promise<Attempt> => {
     try {
-      return { ok: true, reading: await readPsx(dayKey) };
+      return { ok: true, reading: await readPsxShared(dayKey) };
     } catch {
       return { ok: false };
     }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { ArrowLeftRight, Search } from 'lucide-react';
 import { Badge, Button, Card, ConfirmDialog, DataTable, EmptyState, ErrorState, LoadingBlock, Pagination, Select, TextInput } from '@/components/app/kit';
 import type { AdminAccount, AdminAccountChange } from '@/types/api';
 import { Notice } from './notice';
@@ -90,6 +90,7 @@ export function UsersTable(props: UsersTableProps) {
         action={filtered ? <Button size="sm" onClick={clear}>Clear search and filters</Button> : undefined}/>
     </div>}
     {status === 'ready' && accounts.length > 0 && <>
+      <p className="ap-scroll-hint"><ArrowLeftRight size={14} aria-hidden="true"/>Scroll the table sideways to see every column. The name stays in view.</p>
       <DataTable caption="People with an account" hideCaption minWidth={canEdit ? 860 : 720}>
         <thead><tr>
           <th scope="col">Person</th><th scope="col">Plan</th><th scope="col">Role</th>

@@ -9,7 +9,7 @@ import { planEntitlements } from '@/lib/entitlements';
 
 export const metadata: Metadata = { title: 'Free home', robots: { index: false, follow: false } };
 
-/** The Free home with a sample person. Market and research are the real saved data; the person and the watchlist are examples. */
+/** The Free home with a sample person. Market and research are the real saved data; the person is an example. A watchlist is shown only once that feature is built. */
 export default async function Preview() {
   if (process.env.VERCEL_ENV === 'production') notFound();
   const person = samplePerson('free');
@@ -20,6 +20,6 @@ export default async function Preview() {
   const watchlist = entitlements.features.watchlist;
   return <CustomerHome user={person} entitlements={entitlements} snapshot={snapshot} articles={articles}
     hrefFor={href => previewHref('free', pages, href)}
-    watchlist={<WatchlistCard state="ready" items={companies} used={companies.length} limit={access('FREE', 'watchlist').limit}
+    watchlist={<WatchlistCard state={watchlist.status === 'Planned' ? 'planned' : 'ready'} items={companies} used={companies.length} limit={access('FREE', 'watchlist').limit}
       unit={watchlist.unit ?? 'companies'} status={watchlist.status} planName={person.planName}/>}/>;
 }

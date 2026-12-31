@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 // These sections were on the homepage until update phase 1.
 const promises = [
   ['Research, not trading', 'NS-AFIA places no orders and connects to no broker.'],
-  ['Sources shown', 'News names its publisher today. Market figures will carry a source and date once the data is licensed.'],
+  ['Sources shown', 'The price table names PSX and gives the date and time of the reading. Each article lists its sources.'],
   ['Missing evidence is never a pass', 'If a screening figure is missing, the result says so.'],
 ];
 
@@ -29,8 +29,8 @@ const points = [
 ];
 
 const steps: { title: string; text: string; status: Status }[] = [
-  { title: '1. Evidence', text: 'Collect company figures and prices, with their source, date and units. Today this holds the daily KSE-100 table from PSX. Company accounts are not loaded yet.', status: 'Preview' },
-  { title: '2. Rules', text: 'Fixed formulas in code check the evidence. The Shariah screening rules run today, and a company with a missing figure cannot pass.', status: 'Available' },
+  { title: '1. Evidence', text: 'Prices for the 15 largest KSE-100 companies are read from PSX once every trading day, with their source, date and time. Company accounts are planned and not loaded yet.', status: 'Available' },
+  { title: '2. Rules', text: 'Fixed formulas in code check the evidence. The Shariah screening rules work on an example today. No company has a result yet, and a company with a missing figure cannot pass.', status: 'Preview' },
   { title: '3. Explanation', text: 'AI will put the result into plain language and link each statement to its evidence. It will not calculate the numbers.', status: 'Planned' },
 ];
 
@@ -70,7 +70,7 @@ export default function ProductPage() {
 
     {page.cards && <section className="site-width home-section" data-reveal="">
       <header className="section-intro"><h2>Explore further</h2></header>
-      <div className="inner-grid">{page.cards.map(([title, text, href]) => <article className="inner-card" key={title}><h3>{title}</h3><p>{text}</p>{href && <Link href={href}>{title} →</Link>}</article>)}</div>
+      <div className="inner-grid">{page.cards.map(([title, text, href, linkText]) => <article className="inner-card" key={title}><h3>{title}</h3><p>{text}</p>{href && <Link href={href}>{linkText ?? title} <span aria-hidden="true">→</span></Link>}</article>)}</div>
     </section>}
 
     <section className="site-width home-section" data-reveal=""><div className="site-callout"><div><h2>Look around before you sign up</h2><p>Walk through the preview, or tell us what you research and ask for early access.</p></div>

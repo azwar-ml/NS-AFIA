@@ -1,4 +1,4 @@
-import type { AdminAccount, APILog, ContactInquiry, ScraperLog, SystemHealth } from '@/types/api';
+import type { AdminAccount, APILog, ContactInquiry, ScraperLog } from '@/types/api';
 
 /*
  * Sample data for the /preview pages only. Every person is invented and every address ends in example.com.
@@ -52,23 +52,19 @@ export const SAMPLE_INQUIRIES: ContactInquiry[] = [
     message: 'Where do the screening limits come from? I want to cite the source in my project.', createdAt: '2026-12-11T12:45:00.000Z' },
 ];
 
-export const SAMPLE_HEALTH: SystemHealth = {
-  status: 'HEALTHY',
-  timestamp: '2026-12-31T05:00:00.000Z',
-  database: 'CONNECTED',
-  gemini: { status: 'NOT_CHECKED', message: 'Configured; provider availability not checked' },
-  services: { dataEngine: 'LIVE_FEED_UNAVAILABLE', intelligence: 'PROVIDER_NOT_CHECKED', shariah: 'LOADED' },
-};
-
+/*
+ * Example records for the system preview. The times are fixed moments in the past (22 to 24 December 2026),
+ * so a preview never shows a time that has not happened yet. The preview runs no service check at all.
+ */
 export const SAMPLE_SCRAPER_LOGS: ScraperLog[] = [
-  { id: 'sample-run-1', source: 'psx-dps', status: 'SUCCESS', recordsFetched: 100, startTime: '2026-12-31T04:30:00.000Z', duration: 4200 },
-  { id: 'sample-run-2', source: 'psx-dps', status: 'FAILED', recordsFetched: 0, startTime: '2026-12-30T04:30:00.000Z', duration: 8000, error: 'The source did not answer in time.' },
-  { id: 'sample-run-3', source: 'psx-dps', status: 'SUCCESS', recordsFetched: 100, startTime: '2026-12-29T04:30:00.000Z', duration: 3900 },
+  { id: 'sample-run-1', source: 'psx-dps', status: 'SUCCESS', recordsFetched: 100, startTime: '2026-12-24T04:30:00.000Z', duration: 4200 },
+  { id: 'sample-run-2', source: 'psx-dps', status: 'FAILED', recordsFetched: 0, startTime: '2026-12-23T04:30:00.000Z', duration: 8000, error: 'The source did not answer in time.' },
+  { id: 'sample-run-3', source: 'psx-dps', status: 'SUCCESS', recordsFetched: 100, startTime: '2026-12-22T04:30:00.000Z', duration: 3900 },
 ];
 
 export const SAMPLE_API_LOGS: APILog[] = [
-  { id: 'sample-call-1', endpoint: '/api/auth/session', method: 'GET', statusCode: 200, latency: 18, timestamp: '2026-12-31T04:59:40.000Z' },
-  { id: 'sample-call-2', endpoint: '/api/admin/accounts', method: 'GET', statusCode: 200, latency: 42, timestamp: '2026-12-31T04:59:12.000Z' },
-  { id: 'sample-call-3', endpoint: '/api/auth/login', method: 'POST', statusCode: 401, latency: 95, timestamp: '2026-12-31T04:58:03.000Z' },
-  { id: 'sample-call-4', endpoint: '/api/health', method: 'GET', statusCode: 200, latency: 9, timestamp: '2026-12-31T04:57:30.000Z' },
+  { id: 'sample-call-1', endpoint: '/api/auth/session', method: 'GET', statusCode: 200, latency: 18, timestamp: '2026-12-24T04:59:40.000Z' },
+  { id: 'sample-call-2', endpoint: '/api/admin/accounts', method: 'GET', statusCode: 200, latency: 42, timestamp: '2026-12-24T04:59:12.000Z' },
+  { id: 'sample-call-3', endpoint: '/api/auth/login', method: 'POST', statusCode: 401, latency: 95, timestamp: '2026-12-24T04:58:03.000Z' },
+  { id: 'sample-call-4', endpoint: '/api/health', method: 'GET', statusCode: 200, latency: 9, timestamp: '2026-12-24T04:57:30.000Z' },
 ];

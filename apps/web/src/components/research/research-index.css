@@ -87,6 +87,9 @@
 /* Lists of cards */
 .research-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); }
 .research-grid > li { display: grid; min-width: 0; }
+/* In a list the cover is a low band, so the titles sit near the top and the list is quick to scan.
+   The newest article and the homepage row keep the tall cover. */
+.research-grid:not(.is-row) .research-card-cover, .ra-related-grid .research-card-cover { aspect-ratio: 3 / 1; }
 
 /* Index page head */
 .research-index .inner-lead { margin-bottom: var(--space-2); }

@@ -27,9 +27,11 @@ export function ResearchBrowser({ articles, categories }: { articles: ResearchAr
 
   const indexed = useMemo(() => articles.map(article => ({ article, text: searchText(article) })), [articles]);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = indexed
-    .filter(({ article, text }) => (filter === 'all' || article.category === filter) && words.every(word => text.includes(word)))
-    .map(({ article }) => article);
+  // The search comes first. The category buttons count what the search found, so a button never
+  // promises more articles than it will show.
+  const matched = indexed.filter(({ text }) => words.every(word => text.includes(word))).map(({ article }) => article);
+  const shown = filter === 'all' ? matched : matched.filter(article => article.category === filter);
+  const matchedIn = (slug: ResearchCategorySlug) => matched.filter(article => article.category === slug).length;
 
   const narrowed = filter !== 'all' || words.length > 0;
   const category = categories.find(item => item.slug === filter);
@@ -55,10 +57,10 @@ export function ResearchBrowser({ articles, categories }: { articles: ResearchAr
           <span className="research-hidden" id={hintId}>The list below updates as you type.</span>
         </form>
         <div className="research-filters" role="group" aria-label="Filter by category">
-          <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <span className="research-filter-count">{articles.length}</span></button>
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <span className="research-filter-count">{matched.length}</span></button>
           {categories.map(item => (
             <button type="button" key={item.slug} data-category={item.slug} aria-pressed={filter === item.slug} onClick={() => setFilter(item.slug)}>
-              {item.label} <span className="research-filter-count">{item.count}</span>
+              {item.label} <span className="research-filter-count">{matchedIn(item.slug)}</span>
             </button>
           ))}
         </div>

@@ -117,6 +117,17 @@
 .ra-table-scroll td:first-child { font-weight: 600; }
 .ra-table-scroll :is(th, td)[align='right'] { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ra-table-scroll :is(th, td)[align='center'] { text-align: center; }
+/* Shown above a table that is wider than its box. */
+.ra-table-hint { display: block; margin-top: var(--space-4); color: var(--site-muted); font-size: var(--type-small); }
+.ra-table-hint::after { content: ' \2192'; }
+.ra-prose .ra-table-hint + .ra-table-scroll { margin-top: var(--space-2); }
+/* Phones: a table with up to four columns fits the screen. Only a wider table scrolls. */
+@media (max-width: 40rem) {
+  .ra-table-scroll table { font-size: 0.875rem; }
+  .ra-table-scroll table:has(th:nth-child(3)), .ra-table-scroll table:has(th:nth-child(4)) { min-width: 0; }
+  .ra-table-scroll table:has(th:nth-child(5)) { min-width: 36rem; }
+  .ra-table-scroll :is(th, td) { min-width: 0; padding: var(--space-2); overflow-wrap: break-word; }
+}
 
 /* Boxes */
 .ra-box { min-width: 0; }
@@ -143,15 +154,22 @@
 .ra-watch { border-inline-start-style: dashed; border-inline-start-color: var(--site-ink); }
 .ra-risk .ra-box-label, .ra-watch .ra-box-label { color: var(--site-ink); }
 .ra-limitation .ra-box-label, .ra-sources .ra-box-label, .ra-hypothesis .ra-box-label { color: var(--site-muted); }
+/* A sources box right under a heading that already says "sources" does not show the word twice.
+   The label stays in the page for screen readers. */
+.ra-prose :is(h2, h3)[id*='sources'] + .ra-sources > .ra-box-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ra-prose :is(h2, h3)[id*='sources'] + .ra-sources > .ra-box-content > :first-child { margin-top: 0; }
 .ra-mechanism .ra-box-content { font-weight: 600; }
 .ra-mechanism .ra-box-content strong { font-weight: 650; }
 
-/* Figures. The drawings have their own pale background, so the frame is the same in both themes. */
+/* Figures. The drawings have their own pale background, so the frame is the same in both themes.
+   A figure fits the page width. It is a link that opens the drawing at full size in a new tab. */
 .ra-figure { margin-inline: 0; }
 .ra-figure > p { margin: 0; }
-.ra-figure-scroll { display: block; overflow-x: auto; border: 1px solid var(--site-border); border-radius: var(--radius-panel); }
-.ra-figure-scroll:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; }
-.ra-figure-image { display: block; width: 100%; min-width: 38rem; height: auto; }
+.ra-figure-frame { display: block; overflow: hidden; border: 1px solid var(--site-border); border-radius: var(--radius-panel); }
+a.ra-figure-frame { cursor: zoom-in; }
+a.ra-figure-frame:hover { border-color: var(--site-accent); }
+a.ra-figure-frame:focus-visible { outline: 2px solid var(--site-accent); outline-offset: 3px; }
+.ra-figure-image { display: block; width: 100%; height: auto; }
 .ra-scroll-hint { display: none; margin-top: var(--space-2); color: var(--site-muted); font-size: var(--type-small); }
 @media (max-width: 40rem) { .ra-scroll-hint { display: block; } }
 .ra-figcaption { margin-top: var(--space-2); color: var(--site-muted); font-size: var(--type-small); }

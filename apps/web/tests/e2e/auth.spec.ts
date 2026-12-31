@@ -96,8 +96,9 @@ test('login offers Google only when the API says it is ready, and never Apple', 
   await expect(page.getByText(/apple/i)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Email me a sign-in code' })).toHaveAttribute('href', '/passwordless');
   await expect(page.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password');
-  // With Google ready the page is not in the "opening soon" state.
-  await expect(page.getByText('Accounts are opening soon.')).toHaveCount(0);
+  // With Google ready the page is not in the "opening soon" state: the note keeps its room but is not shown or read out.
+  await expect(page.getByText('Accounts are opening soon.')).toBeHidden();
+  await expect(page.getByRole('status')).toHaveCount(0);
 });
 
 test('login hides Google when it is not ready', async ({ page }) => {
@@ -184,8 +185,10 @@ for (const [name, reply] of [['does not answer', 'abort'], ['is off behind the s
   test(`when the API ${name}, the page says accounts are opening soon and the form stays usable`, async ({ page }) => {
     await playApi(page, { '/auth/session': reply, '/auth/google/status': reply, '/auth/login': reply });
     await open(page, '/login', 'Sign in');
-    // Said before anything is typed, as a status, not an error.
-    await expect(page.getByRole('status').filter({ hasText: 'Accounts are opening soon.' })).toBeVisible();
+    // Said before anything is typed, as a status, not an error, and above the first field.
+    const soon = page.getByRole('status').filter({ hasText: 'Accounts are opening soon.' });
+    await expect(soon).toBeVisible();
+    expect((await soon.boundingBox())!.y).toBeLessThan((await page.getByLabel('Email address').boundingBox())!.y);
     await signIn(page);
     const alert = page.locator('main').getByRole('alert');
     await expect(alert).toContainText('Accounts are opening soon.');
@@ -229,9 +232,11 @@ for (const path of ['register', 'reset-password']) {
     await open(page, `/${path}`, path === 'register' ? 'Create account' : 'Update password');
     const password = page.getByLabel('New password', { exact: true });
     const rule = (id: string) => page.locator(`[data-rule=${id}]`);
-    // The API's rules: 10 or more characters, a letter, a number, at most 72 bytes.
-    await expect(page.getByRole('list', { name: 'Password rules' }).getByRole('listitem')).toHaveCount(4);
-    for (const id of ['length', 'letter', 'number', 'limit', 'match']) await expect(rule(id)).toContainText('Not met yet:');
+    // The API's rules: 10 or more characters, a letter, a number. Its 72-byte limit is said only when it is broken.
+    await expect(page.getByRole('list', { name: 'Password rules' }).getByRole('listitem')).toHaveCount(3);
+    await expect(rule('limit')).toHaveCount(0);
+    for (const id of ['length', 'letter', 'number', 'match']) await expect(rule(id)).toContainText('Not met yet:');
+    await expect(rule('match')).toContainText('Type the same password again');
     await expect(password).toHaveAttribute('autocomplete', 'new-password');
     await password.pressSequentially('abc');
     await expect(rule('letter')).toContainText('Met:');
@@ -242,17 +247,41 @@ for (const path of ['register', 'reset-password']) {
     await expect(rule('length')).toContainText('Met:');
     await expect(rule('number')).toContainText('Not met yet:');
     await password.pressSequentially('4');
-    for (const id of ['length', 'letter', 'number', 'limit']) await expect(rule(id)).toHaveAttribute('data-met', 'true');
+    for (const id of ['length', 'letter', 'number']) await expect(rule(id)).toHaveAttribute('data-met', 'true');
     await expect(rule('number').locator('svg')).toBeVisible();
     const confirm = page.getByLabel('Confirm password', { exact: true });
     await confirm.fill('abcdefghij');
     await expect(rule('match')).toContainText('Not met yet:');
+    // Different passwords are never described as matching.
+    await expect(rule('match')).toContainText('The passwords do not match yet');
+    await expect(rule('match')).not.toContainText('Both passwords match');
+    await expect(rule('match')).toHaveAttribute('data-met', 'wrong');
     await confirm.fill('abcdefghij4');
     await expect(rule('match')).toContainText('Met:');
+    await expect(rule('match')).toContainText('Both passwords match');
     // Removing the number unticks its rule again.
     await password.fill('abcdefghij');
     await expect(rule('number')).toContainText('Not met yet:');
     await expect(rule('match')).toContainText('Not met yet:');
+    // 40 accented letters are 80 bytes: over the limit, so the limit is now said.
+    await password.fill('é'.repeat(40) + '4');
+    await expect(rule('limit')).toContainText('This password is too long.');
+  });
+}
+
+for (const path of pages) {
+  test(`/${path} says accounts are opening soon above the first field, and nothing moves when it appears`, async ({ page }) => {
+    await playApi(page, { '/auth/session': 'abort', '/auth/google/status': { status: 503, json: { statusCode: 503, message: 'Service Unavailable' }, delay: 600 } });
+    await page.goto(`/${path}`);
+    const email = page.getByLabel('Email address');
+    await expect(email).toBeVisible();
+    const before = await box(page, '#auth-email');
+    const soon = page.getByRole('status').filter({ hasText: 'Accounts are opening soon.' });
+    await expect(soon).toBeVisible();
+    expect(await box(page, '#auth-email')).toBe(before);
+    expect((await soon.boundingBox())!.y).toBeLessThan((await email.boundingBox())!.y);
+    // The form stays usable.
+    await expect(email).toBeEditable();
   });
 }
 

@@ -61,11 +61,22 @@ test('a wide table scrolls inside its own box on a phone', async ({ page }) => {
   await contents.locator('summary').click();
   await expect(contents.getByRole('link').first()).toBeVisible();
 
-  const box = page.locator('.ra-table-scroll').first();
+  // A table with four short columns fits the phone: every column shows and nothing asks the reader to scroll.
+  const fitting = page.locator('.ra-table-scroll').first();
+  await expect(fitting.locator('thead th')).toHaveCount(4);
+  const fit = await fitting.evaluate((element) => ({ inner: element.scrollWidth, outer: element.clientWidth }));
+  expect(fit.inner).toBeLessThanOrEqual(fit.outer);
+  await expect(page.getByTestId('table-scroll-hint')).toHaveCount(0);
+  expect(await page.evaluate(hasSidewaysScroll)).toBe(false);
+
+  // A table with five columns is too wide: it scrolls inside its own box and a line above it says so.
+  await page.goto('/research/sector-deep-dives/ep-sector-breakdown-q3-fy26');
+  const box = page.locator('.ra-table-scroll').filter({ has: page.locator('thead th:nth-child(5)') }).first();
   await box.scrollIntoViewIfNeeded();
   await expect(box).toHaveAttribute('tabindex', '0');
   const size = await box.evaluate((element) => ({ inner: element.scrollWidth, outer: element.clientWidth }));
   expect(size.inner).toBeGreaterThan(size.outer);
+  await expect(page.getByTestId('table-scroll-hint').first()).toHaveText('Scroll sideways to see more.');
 
   // The keyboard can reach the box and move it.
   await box.focus();
@@ -74,6 +85,25 @@ test('a wide table scrolls inside its own box on a phone', async ({ page }) => {
   await expect.poll(() => box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
 
   expect(await page.evaluate(hasSidewaysScroll)).toBe(false);
+});
+
+test('a figure fits a phone and opens at full size in a new tab', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/research/macro-policy/exports-rose-trade-gap-widened');
+  const figure = page.getByTestId('figure-full-size').first();
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure).toHaveAttribute('href', /^\/research\/figures\/.+\.svg$/);
+  await expect(figure).toHaveAttribute('target', '_blank');
+  const size = await figure.evaluate((element) => ({ inner: element.scrollWidth, outer: element.clientWidth }));
+  expect(size.inner).toBeLessThanOrEqual(size.outer);
+  expect(await page.evaluate(hasSidewaysScroll)).toBe(false);
+});
+
+test('the cards under an article do not repeat an article the text already links', async ({ page }) => {
+  await page.goto('/research/company-analysis/pakgen-share-owns-now');
+  const related = page.getByTestId('article-related');
+  await expect(related.locator('.research-card')).toHaveCount(3);
+  await expect(related.locator('a[href="/research/company-analysis/slm-import-substitution-dollar-exposure"]')).toHaveCount(0);
 });
 
 test('the methodology page opens', async ({ page }) => {

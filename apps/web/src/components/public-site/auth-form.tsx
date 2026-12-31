@@ -7,6 +7,7 @@ import { isAxiosError } from 'axios';
 import api, { BASE_API_URL } from '@/lib/api';
 import { authDestination, useAuth, type User } from '@/context/AuthContext';
 import { useHydrated } from '@/hooks/useHydrated';
+import { rememberAccounts } from '@/components/auth/auth-accounts-script';
 
 type Mode = 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password' | 'passwordless';
 const titles: Record<Mode, [string, string]> = {
@@ -61,12 +62,14 @@ const passwordRules: { id: string; text: string; met: (password: string) => bool
   { id: 'length', text: 'At least 10 characters', met: password => password.length >= 10 },
   { id: 'letter', text: 'At least one letter (a to z)', met: password => /[a-z]/i.test(password) },
   { id: 'number', text: 'At least one number (0 to 9)', met: password => /[0-9]/.test(password) },
-  { id: 'limit', text: 'No more than 72 characters. Emoji and accented letters count as more than one.', met: password => password.length > 0 && new TextEncoder().encode(password).length <= 72 },
 ];
+/** The API also stops at 72 bytes. Almost nobody reaches it, so it is said only when it is broken. */
+const tooLong = (password: string) => new TextEncoder().encode(password).length > 72;
 
-function Rule({ met, children }: { met: boolean; children: ReactNode }) {
+/** `wrong` is a rule that is broken now, not one still waiting: it gets a warning icon and the danger colour. */
+function Rule({ met, wrong, children }: { met: boolean; wrong?: boolean; children: ReactNode }) {
   return <>
-    {met ? <CheckCircle2 size={16} aria-hidden="true"/> : <Circle size={16} aria-hidden="true"/>}
+    {met ? <CheckCircle2 size={16} aria-hidden="true"/> : wrong ? <AlertCircle size={16} aria-hidden="true"/> : <Circle size={16} aria-hidden="true"/>}
     <span><span className="auth-sr">{met ? 'Met: ' : 'Not met yet: '}</span>{children}</span>
   </>;
 }
@@ -76,6 +79,7 @@ function PasswordRules({ id, password }: { id: string; password: string }) {
   return <>
     <ul className="auth-rules" id={id} aria-label="Password rules">
       {passwordRules.map(rule => <li key={rule.id} className="auth-rule" data-rule={rule.id} data-met={rule.met(password)}><Rule met={rule.met(password)}>{rule.text}</Rule></li>)}
+      {tooLong(password) && <li className="auth-rule" data-rule="limit" data-met="wrong"><Rule met={false} wrong>This password is too long. Use fewer characters. Emoji and accented letters count as more than one.</Rule></li>}
     </ul>
     <p className="auth-sr" aria-live="polite">{password ? `${met} of ${passwordRules.length} password rules met.` : ''}</p>
   </>;
@@ -138,7 +142,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     if (!['login', 'register'].includes(mode)) setEmail(sessionStorage.getItem('nsafia-challenge-email') ?? '');
-    if (['login', 'register'].includes(mode)) void api.get<{ available: boolean }>('/auth/google/status').then(({ data }) => setGoogle(data.available)).catch(error => { if (isUnreachable(error)) setSoon(true); });
+    // Every sign-in page asks, so the "opening soon" note is shown before anything is typed. Only two pages offer Google.
+    void api.get<{ available: boolean }>('/auth/google/status')
+      .then(({ data }) => { rememberAccounts(true); if (['login', 'register'].includes(mode)) setGoogle(data.available); })
+      .catch(error => { if (isUnreachable(error)) { rememberAccounts(false); setSoon(true); } });
     if (mode === 'login' && query.get('oauth') === 'failed') setProblem({ tone: 'error', text: 'Google sign-in did not finish. Sign in with your password, then link Google from your Account page.' });
     if (mode === 'login' && query.get('reset') === 'done') setMessage('Your password is updated. Sign in with the new one.');
   }, [mode]);
@@ -182,11 +189,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const submitting = busy === 'submit' || (busy === 'send' && sendsCode);
   const [idle, working] = mode === 'login' ? ['Sign in', 'Signing in…'] : mode === 'register' ? ['Create account', 'Creating your account…']
     : sendsCode ? ['Send code', 'Sending code…'] : mode === 'reset-password' ? ['Update password', 'Updating password…'] : ['Verify code', 'Checking code…'];
-  const matches = confirmation.length > 0 && confirmation === password;
+  const matches = confirmation.length > 0 && confirmation === password, differs = confirmation.length > 0 && !matches;
   return <>
     <h1>{titles[mode][0]}</h1><p className="auth-lead">{titles[mode][1]}</p>
+    {/* Above the first field, so it is read before anything is typed. Until the check answers it is hidden but keeps its room, so nothing jumps. */}
+    <p className="auth-note auth-soon" data-tone="soon" role={soon ? 'status' : undefined} aria-hidden={soon ? undefined : true}><Clock size={18} aria-hidden="true"/><span><strong>{SOON_TITLE}</strong>Sign-in, new accounts and email codes do not work yet. You can still read the public pages.</span></p>
     {/* Without scripts the browser submits this itself. POST keeps the password out of the address, history and logs. */}
-    <form className="auth-form" method="post" onSubmit={submit} aria-busy={Boolean(busy)}>
+    <form className="auth-form" data-mode={mode} method="post" onSubmit={submit} aria-busy={Boolean(busy)}>
       <noscript><p className="auth-note" data-tone="error"><AlertCircle size={18} aria-hidden="true"/><span>This form needs JavaScript. Turn it on in your browser, then reload the page.</span></p></noscript>
       {mode === 'register' && <div className="auth-field"><label htmlFor="auth-name">Full name</label><input id="auth-name" name="name" minLength={2} maxLength={100} required autoComplete="name"/></div>}
       <div className="auth-field"><label htmlFor="auth-email">Email address</label>
@@ -198,15 +207,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {isNew && <PasswordRules id={rulesId} password={password}/>}
       </PasswordField>}
       {isNew && <PasswordField name="confirmation" label="Confirm password" revealLabel="Show confirmed password" newPassword onValue={setConfirmation}>
-        <p className="auth-rule" data-rule="match" data-met={matches} aria-live="polite"><Rule met={matches}>Both passwords match</Rule></p>
+        <p className="auth-rule" data-rule="match" data-met={matches ? 'true' : differs ? 'wrong' : 'false'} aria-live="polite"><Rule met={matches} wrong={differs}>{matches ? 'Both passwords match' : differs ? 'The passwords do not match yet' : 'Type the same password again'}</Rule></p>
       </PasswordField>}
       {mode === 'register' && <label className="auth-check"><input name="terms" type="checkbox" checked={terms} onChange={event => setTerms(event.target.checked)} required/><span>I accept the <Link href="/terms">terms</Link> and have read the <Link href="/privacy">privacy notice</Link>.</span></label>}
       <button className="site-button auth-submit" disabled={Boolean(busy) || !ready} aria-busy={submitting} type="submit">{submitting ? <><span className="auth-spinner" aria-hidden="true"/>{working}</> : idle}</button>
       <div className="auth-messages" ref={notes}>
         {problem
           ? <p className="auth-note" data-tone={problem.tone} role="alert">{problem.tone === 'soon' ? <Clock size={18} aria-hidden="true"/> : <AlertCircle size={18} aria-hidden="true"/>}<span>{problem.title && <strong>{problem.title}</strong>}{problem.text}</span></p>
-          : message ? <p className="auth-note" data-tone="ok" role="status"><Check size={18} aria-hidden="true"/><span>{message}</span></p>
-          : soon && <p className="auth-note" data-tone="soon" role="status"><Clock size={18} aria-hidden="true"/><span><strong>{SOON_TITLE}</strong>The account service is not online yet. You can still read the public pages.</span></p>}
+          : message && <p className="auth-note" data-tone="ok" role="status"><Check size={18} aria-hidden="true"/><span>{message}</span></p>}
       </div>
     </form>
     {mode === 'login' && <div className="auth-other">

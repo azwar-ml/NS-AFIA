@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 const previews = [
   { path: '/preview/free', person: 'Sample Reader', heading: 'Welcome, Sample Reader' },
   { path: '/preview/investor', person: 'Sample Investor', heading: 'Welcome, Sample Investor' },
-  { path: '/preview/admin', person: 'Sample Admin', heading: 'Overview' },
+  { path: '/preview/admin', person: 'Sample Owner', heading: 'Overview' },
 ];
 const emoji = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
 
@@ -48,8 +48,8 @@ test('the navigation works by keyboard on a wide screen', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Leave the preview' })).toBeHidden();
   await expect(account).toBeFocused();
 
-  // Search says plainly that company search is not built, and finds pages of the app.
-  await page.getByRole('searchbox', { name: 'Search the app' }).fill('hom');
+  // The box says it finds pages, says plainly that company search is not built, and finds pages of the app.
+  await page.getByRole('searchbox', { name: 'Find a page in the app' }).fill('hom');
   await expect(page.getByText('Company search is planned.')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Pages' }).getByRole('link', { name: 'Home' })).toBeVisible();
 });

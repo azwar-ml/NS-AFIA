@@ -122,8 +122,20 @@ test('the system screen never shows a check that did not run as passed', async (
   const ai = page.locator('.ap-checks li').filter({ hasText: 'AI writing service' });
   await expect(ai.locator('.ap-check')).toHaveText('Not checked');
   await expect(ai.locator('.ap-check')).toHaveAttribute('data-state', 'unknown');
-  await expect(page.locator('.ap-checks li').filter({ hasText: 'Price data feed' }).locator('.ap-check')).toHaveText('Not connected');
-  await expect(page.getByText('3 of 5 checks passed. 1 needs attention. 1 not checked.')).toBeVisible();
+  // The preview asks no service, so all five checks say so and none is shown as passed.
+  await expect(page.locator('.ap-checks .ap-check')).toHaveCount(5);
+  await expect(page.locator('.ap-checks .ap-check[data-state="unknown"]')).toHaveCount(5);
+  await expect(page.locator('.ap-checks')).not.toContainText('Working');
+  await expect(page.getByText('This preview does not check any service')).toBeVisible();
+  await expect(page.getByText('No completed check to show a time for.')).toBeVisible();
+  // The example records are marked as examples and carry no time later than now.
+  await expect(page.locator('main').getByText('Example', { exact: true })).toHaveCount(2);
+  const year = new Date().getFullYear();
+  for (const cell of await page.locator('.app-table td.ap-row-lead').allInnerTexts()) {
+    const [, day, month, shown] = /^(\d+) (\w+) (\d{4})/.exec(cell) ?? [];
+    expect(Date.parse(`${day} ${month} ${shown} UTC`)).toBeLessThan(Date.now());
+    expect(Number(shown)).toBeLessThanOrEqual(year);
+  }
 });
 
 test('the portfolio page follows the plan rules', async ({ page }) => {

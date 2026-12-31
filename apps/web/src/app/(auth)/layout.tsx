@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { AppProviders } from '@/components/app-providers';
+import { AuthAccountsScript } from '@/components/auth/auth-accounts-script';
 import { AuthThemeToggle } from '@/components/auth/auth-theme-toggle';
 import { Brand } from '@/components/public-site/brand';
 import { siteFont } from '@/components/public-site/font';
@@ -23,6 +24,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className={`auth-page public-site ${siteFont.variable}`}>
       {/* Applies the saved theme before the page is painted, as the public pages do. */}
       <ThemeScript/>
+      <AuthAccountsScript/>
       <aside className="auth-panel" aria-label="About NS-AFIA">
         <Image fill src="/images/psx-research.webp" alt="" sizes="(max-width: 959px) 1px, 42vw"/>
         <Brand/>

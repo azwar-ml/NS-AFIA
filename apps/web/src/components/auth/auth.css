@@ -147,6 +147,7 @@
 .auth-rule svg { margin-top: 0.15rem; }
 .auth-rule[data-met=true] { color: var(--site-ink); }
 .auth-rule[data-met=true] svg { color: var(--site-accent); }
+.auth-rule[data-met=wrong] { color: var(--auth-danger); }
 
 /* Six-digit code */
 .auth-otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); }
@@ -183,7 +184,19 @@
   font-size: var(--type-small);
   line-height: 1.5;
 }
-.auth-check input { width: 1.25rem; height: 1.25rem; accent-color: var(--site-accent); }
+/* The forms plugin draws the box itself: it fills a ticked box with the text colour and adds a white tick. */
+.auth-check input {
+  --tw-ring-color: var(--site-accent);
+  --tw-ring-offset-color: var(--site-bg);
+  width: 1.25rem;
+  height: 1.25rem;
+  border-color: var(--auth-field-border);
+  border-radius: 4px;
+  background-color: var(--site-surface);
+  color: #19754b;
+}
+.auth-check input:hover { border-color: var(--site-muted); }
+.auth-check input:checked { border-color: var(--site-accent); }
 .auth-check a,
 .auth-links a,
 .auth-foot a {
@@ -211,6 +224,12 @@
   animation: auth-spin .8s linear infinite;
 }
 @keyframes auth-spin { to { rotate: 1turn; } }
+
+/* "Accounts are opening soon" sits under the lead text. It keeps its room while the check runs, so the form never jumps.
+   Where the account service answered last time (set before the first paint), the room is not kept. */
+.auth-soon { margin-block: calc(var(--space-3) * -1) var(--space-5); }
+.auth-soon[aria-hidden=true] { visibility: hidden; }
+[data-auth-accounts=open] .auth-soon[aria-hidden=true] { display: none; }
 
 /* Messages sit under the main button, so nothing above them moves when one appears. */
 .auth-messages { display: grid; gap: var(--space-3); scroll-margin-block: var(--space-5); }
@@ -342,6 +361,8 @@
   .auth-top { justify-content: flex-end; padding: var(--space-4) var(--space-5) 0; border-bottom: 0; }
   .auth-top .brand-lockup { display: none; }
   .auth-main { padding-top: clamp(var(--space-5), 7vh, 5rem); }
+  /* Short forms start lower, level with the panel's text. A fixed start, so a message never moves the form. */
+  .auth-main:has(> .auth-form:is([data-mode=forgot-password], [data-mode=passwordless], [data-mode=verify-email])) { padding-top: clamp(var(--space-5), 17vh, 10rem); }
   .auth-foot { padding-inline: var(--space-6); }
 }
 /* A wide but very short window: let the panel scroll with the page instead of cutting its text. */

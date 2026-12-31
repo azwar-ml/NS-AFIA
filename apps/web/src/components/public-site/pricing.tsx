@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import { Check, Minus } from 'lucide-react';
+import { Check, Circle, Minus } from 'lucide-react';
 import { formatPrice, planFeatures, plans, type Plan } from './plans';
 import { StatusLabel } from './status-label';
 
@@ -77,8 +77,9 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
                 {previousPlan && <p className="plan-features-lead">Everything in {previousPlan.name}, plus:</p>}
                 <ul>
                   {plan.features.map((feature) => (
-                    <li key={feature.name}>
-                      <Check size={16} aria-hidden="true" />
+                    // A tick only for what works today. A planned line gets a hollow, muted marker.
+                    <li key={feature.name} data-status={feature.status}>
+                      {feature.status === 'Planned' ? <Circle size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
                       <span>
                         {feature.name} <StatusLabel status={feature.status} />
                       </span>
@@ -102,6 +103,7 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
           <Heading className="pricing-compare-title" id={compareTitleId}>
             Compare plans
           </Heading>
+          <p className="pricing-scroll-hint">Scroll sideways to see all plans.</p>
           {/* Wide tables scroll inside this region, so it must be reachable by keyboard. */}
           <div className="pricing-table-wrap" role="region" aria-label="Plan comparison" tabIndex={0}>
             <table className="pricing-table" aria-labelledby={compareTitleId}>
@@ -130,7 +132,11 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
                       return (
                         <td key={plan.name}>
                           {cell === 'Included' ? (
-                            <Check className="pricing-yes" size={18} aria-hidden="true" />
+                            feature.status === 'Planned' ? (
+                              <Circle className="pricing-planned" size={16} aria-hidden="true" />
+                            ) : (
+                              <Check className="pricing-yes" size={18} aria-hidden="true" />
+                            )
                           ) : (
                             <Minus className="pricing-no" size={18} aria-hidden="true" />
                           )}

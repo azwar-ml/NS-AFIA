@@ -160,7 +160,8 @@
 .app-nav-item > span:first-of-type { flex: 1; min-width: 0; }
 a.app-nav-item:hover { background: var(--app-hover); color: var(--site-ink); }
 a.app-nav-item[aria-current=page] { background: var(--app-accent-soft); color: var(--site-accent); font-weight: 650; }
-span.app-nav-item { opacity: .75; }
+/* A page that does not open here. The words say why: no dimming, so the text keeps its contrast. */
+.app-nav-tag { flex: none; color: var(--site-muted); font-size: var(--type-label); font-weight: 500; white-space: nowrap; }
 .app-sidebar-foot { flex: none; padding: var(--space-4) var(--space-5); border-top: 1px solid var(--site-border); color: var(--site-muted); font-size: var(--type-label); }
 .app-sidebar-foot strong { display: block; color: var(--site-ink); font-size: var(--type-small); font-weight: 650; }
 
@@ -171,7 +172,7 @@ span.app-nav-item { opacity: .75; }
 .app-icon-button:hover { border-color: var(--site-border); background: var(--app-hover); color: var(--site-ink); }
 .app-icon-button.app-menu-button, .app-icon-button.app-sidebar-close, .app-topbar-brand { display: none; }
 
-.app-search { position: relative; flex: 1 1 200px; max-width: 420px; min-width: 0; }
+.app-search { position: relative; flex: 1 1 200px; max-width: 280px; min-width: 0; }
 .app-search > svg { position: absolute; top: 50%; left: 12px; translate: 0 -50%; color: var(--site-muted); pointer-events: none; }
 .public-site .app-search .app-input { padding-left: 38px; background-color: var(--site-surface); font-size: 0.9375rem; }
 .app-popover { position: absolute; z-index: 50; top: calc(100% + 8px); min-width: 260px; padding: var(--space-2); border: 1px solid var(--site-border); border-radius: var(--radius-panel); background: var(--site-surface); box-shadow: var(--shadow-panel); }

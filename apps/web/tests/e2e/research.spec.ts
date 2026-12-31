@@ -87,6 +87,25 @@ test.describe('/research', () => {
     await expect(cards(page)).toHaveCount(total);
   });
 
+  test('the numbers on the category filters follow the search', async ({ page }) => {
+    await openHydrated(page, '/research');
+    const filters = page.getByRole('group', { name: 'Filter by category' });
+    await search(page).fill('cement');
+    const found = await cards(page).count();
+    expect(found).toBeGreaterThan(0);
+    expect(found).toBeLessThan(total);
+    await expect(filters.getByRole('button', { name: /^All/ }).locator('.research-filter-count')).toHaveText(String(found));
+
+    // Every button shows the number of articles it will list, and the numbers add up to the search total.
+    const buttons = filters.locator('button[data-category]');
+    const shownCounts = (await buttons.locator('.research-filter-count').allInnerTexts()).map(Number);
+    expect(shownCounts.reduce((sum, value) => sum + value, 0)).toBe(found);
+    for (let index = 0; index < shownCounts.length; index += 1) {
+      await buttons.nth(index).click();
+      await expect(cards(page)).toHaveCount(shownCounts[index]);
+    }
+  });
+
   test('filters work from the keyboard and the count is announced politely', async ({ page }) => {
     await openHydrated(page, '/research');
     await expect(count(page)).toHaveAttribute('aria-live', 'polite');

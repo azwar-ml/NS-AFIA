@@ -19,8 +19,8 @@ export function Contact() {
   const form=event.currentTarget, data=new FormData(form);
   try {
    await api.post('/public/inquiries', { name:data.get('name'), email:data.get('email'), organization:data.get('organization'), type:data.get('type'), message:data.get('message'), consent:data.get('consent')==='on', website:data.get('website') });
-   setStatus('Your inquiry was received.'); form.reset();
-  } catch(e) { setError(isAxiosError(e) && e.response?.status===429?'Too many requests. Try again later.':'Your inquiry could not be sent. Please try again.'); }
+   setStatus('Your message was sent. We will reply to the email address you gave.'); form.reset();
+  } catch(e) { setError(isAxiosError(e) && e.response?.status===429?'Your message was not sent: too many messages came from this connection. Please try again later.':'Your message was not sent. Please try again in a few minutes.'); }
   finally {setBusy(false);}
  }
  // POST keeps the message and email out of the address if the browser submits this before scripts load.
