@@ -445,7 +445,7 @@ def calculate_intrinsic_value_dcf(financial_data, growth_assumptions,
 
 ## Architecture decisions and next steps
 - Modular monolith first; PSX first; deterministic finance before generated explanations; meaningful hybrid intelligence; controlled learning; autonomous research rather than trading; centrally shared financial intelligence; tenant boundaries and entitlements early; incremental end-to-end delivery.
-- Audit existing repository: https://github.com/azwar-ml/KMi-30. Reported existing capabilities include PSX API, regular updates, listings, company report scraping, financial analysis/valuation and news/IMF integration; implementation status remains unverified.
+- Audit existing repository: https://github.com/azwar-ml/NS-AFIA. Reported existing capabilities include PSX API, regular updates, listings, company report scraping, financial analysis/valuation and news/IMF integration; implementation status remains unverified.
 - After audit, produce PRD, system architecture specification, database/API specification, engineering backlog and development tracker.
 - Blockers: repository access, source licensing, financial regulatory review, payment merchant eligibility, empirical model validation and resource/time constraints. Full scope exceeds a one-month effort for a small team.
 - All technologies, pricing, architecture boundaries, model choices and release ordering are proposals subject to audit and validation.
