@@ -23,12 +23,12 @@ function mails(to: string): Mail[] {
   return readdirSync(outbox).filter(name => name.endsWith('.json')).sort().reverse()
     .map(name => JSON.parse(readFileSync(join(outbox, name), 'utf8')) as Mail).filter(mail => mail.to === to);
 }
-/** The newest six-digit code sent to this address after `since`. Waits, because the API sends after it answers. */
+/** The newest eight-digit code sent to this address after `since`. Waits, because the API sends after it answers. */
 async function codeFor(to: string, skip: Set<string> = new Set()): Promise<string> {
   let code = '';
   await expect.poll(() => {
     for (const mail of mails(to)) {
-      const found = /\b(\d{6})\b/.exec(mail.text)?.[1];
+      const found = /\b(\d{8})\b/.exec(mail.text)?.[1];
       if (found && !skip.has(found)) { code = found; return true; }
     }
     return false;
@@ -37,7 +37,7 @@ async function codeFor(to: string, skip: Set<string> = new Set()): Promise<strin
 }
 async function typeCode(page: Page, code: string) {
   await page.getByLabel('Code digit 1').fill(code);
-  await expect(page.getByLabel('Code digit 6')).toHaveValue(code[5]);
+  await expect(page.getByLabel('Code digit 8')).toHaveValue(code[7]);
 }
 const sessionCookies = async (page: Page) => (await page.context().cookies()).filter(cookie => cookie.name.startsWith('nsafia_')).map(cookie => cookie.name).sort();
 
@@ -61,7 +61,7 @@ test('register, email code, onboarding, dashboard, reload after the access time,
 
   // The code comes from the email file. A wrong code is refused first.
   const verifyCode = await codeFor(email);
-  await typeCode(page, verifyCode === '000000' ? '111111' : '000000');
+  await typeCode(page, verifyCode === '00000000' ? '11111111' : '00000000');
   await page.getByRole('button', { name: 'Verify code' }).click();
   await expect(page.locator('.auth-note[role="alert"]')).toContainText('wrong or has expired');
   await typeCode(page, verifyCode);
@@ -113,7 +113,7 @@ test('register, email code, onboarding, dashboard, reload after the access time,
   await page.getByLabel('Confirm password').fill(secondPassword);
   await page.getByRole('button', { name: 'Update password' }).click();
   await expect(page).toHaveURL(/\/login\?reset=done$/);
-  expect(mails(email).some(mail => /password/i.test(mail.subject) && !/\b\d{6}\b/.test(mail.text))).toBe(true);
+  expect(mails(email).some(mail => /password/i.test(mail.subject) && !/\b\d{8}\b/.test(mail.text))).toBe(true);
 
   // The old password no longer works. The new one does.
   await page.getByLabel('Email address').fill(email);
@@ -196,7 +196,7 @@ test('account page: name, sessions, password change signs other devices out, sig
 
 test('sign in with an emailed code, as a seeded test person', async ({ page }) => {
   const seeded = 'free.test@example.com';
-  const before = new Set(mails(seeded).map(mail => /\b(\d{6})\b/.exec(mail.text)?.[1] ?? ''));
+  const before = new Set(mails(seeded).map(mail => /\b(\d{8})\b/.exec(mail.text)?.[1] ?? ''));
   await page.goto('/passwordless');
   await page.getByLabel('Email address').fill(seeded);
   await page.getByRole('button', { name: 'Send code' }).click();

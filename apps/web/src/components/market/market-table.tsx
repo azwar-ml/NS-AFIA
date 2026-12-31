@@ -27,7 +27,7 @@ export function MarketTable({ snapshot }: { snapshot: MarketSnapshot }) {
 
   return <Card flush title="Largest KSE-100 companies" description={`By weight in the KSE-100 index. Read from PSX on ${snapshot.readAtLabel}.`}>
     <DataTable caption="Largest KSE-100 companies by index weight" hideCaption minWidth={860}
-      note={<>{snapshot.stale ? 'Today’s reading failed, so this is the last reading that passed our checks. ' : ''}Prices are read once each trading day, not during the day. Source: {source}. Change is measured against the previous close.</>}>
+      note={<>{snapshot.stale ? 'Today’s reading failed, so this is the last reading that passed our checks. ' : ''}Prices are read once each trading day, not during the day. Source: {source}. Change is measured against the previous close. Free-float market value is the price times the shares that the public can trade, so it is smaller than the value of the whole company.</>}>
       <thead><tr>
         <th scope="col">Company</th>
         <th scope="col" className="app-num">Price (Rs)</th>
@@ -36,7 +36,7 @@ export function MarketTable({ snapshot }: { snapshot: MarketSnapshot }) {
         <th scope="col" className="app-num">Previous close (Rs)</th>
         <th scope="col" className="app-num">Index weight (%)</th>
         <th scope="col" className="app-num">Shares traded</th>
-        <th scope="col" className="app-num">Market value (Rs million)</th>
+        <th scope="col" className="app-num">Free-float market value (PKR million)</th>
       </tr></thead>
       <tbody>{snapshot.rows.map(row => <tr key={row.symbol}>
         <th scope="row" className="ap-company"><a className="ap-inline-link ap-symbol" href={row.psxUrl} target="_blank" rel="noopener noreferrer">{row.symbol}</a><small>{row.name}</small></th>

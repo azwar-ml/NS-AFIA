@@ -17,7 +17,10 @@ export interface MarketRow {
   volume: number;
   /** Free float in million shares: the PSX column FREEFLOAT (M). */
   freeFloatMillions: number;
-  /** Market value in million rupees. */
+  /**
+   * Free-float market value in million rupees: the PSX column MARKET CAP (M).
+   * PSX works it out as the price times the free-float shares, so it is not the value of the whole company.
+   */
   marketCapMillions: number;
   /** https://dps.psx.com.pk/company/SYMBOL */
   psxUrl: string;

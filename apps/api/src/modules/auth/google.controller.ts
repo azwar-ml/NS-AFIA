@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Req, Res, ServiceUnavailableException, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Req, Res, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, createPublicKey, randomBytes, verify, type JsonWebKey } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import type { Request, Response } from 'express';
@@ -8,8 +8,8 @@ import { accountFlowsEnabled } from './account-flows.service';
 import { AUTH_COOKIE, getCookie } from './auth-cookie';
 import { AccountFlows } from './account-flows.service';
 import { SessionService } from './session.service';
-import { JwtAuthGuard } from './jwt-auth.guard';
 import type { JwtPayload } from './jwt.strategy';
+import { Public, SignedIn } from './access-label.guard';
 
 const OAUTH_COOKIE='nsafia_oauth';
 type State={state:string;nonce:string;verifier:string;signup:boolean;userId?:string};
@@ -28,15 +28,17 @@ export class GoogleController {
  }
 
  @Get('status')
+ @Public()
  status() { try {this.config();return {available:true};} catch {return {available:false};} }
 
  @Get('start')
+ @Public()
  start(@Req() request:Request,@Res() response:Response) {
   this.redirectToProvider(response,request.query.terms==='accepted');
  }
 
  @Get('link')
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  link(@Req() request:Request & {user:JwtPayload},@Res() response:Response) {
   this.redirectToProvider(response,false,request.user.sub);
  }
@@ -53,6 +55,7 @@ export class GoogleController {
  }
 
  @Get('callback')
+ @Public()
  async callback(@Req() request:Request,@Res() response:Response) {
   const cfg=this.config();
   const proof=getCookie(request,OAUTH_COOKIE);

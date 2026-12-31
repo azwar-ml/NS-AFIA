@@ -3,10 +3,12 @@ import { Throttle } from '@nestjs/throttler';
 import { Transform, Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Roles, RolesGuard } from '../auth/roles.guard';
 import type { AuthUser } from '../auth/jwt.strategy';
 import { FeatureGuard, RequiresFeature } from '../subscriptions/feature.guard';
 import { SYMBOL_PATTERN, trimmed, upperTrimmed } from '../subscriptions/private-storage';
 import { NotesService } from './notes.service';
+import { SIGNED_IN } from '../auth/access-label.guard';
 
 const SYMBOL_MESSAGE = { message: 'symbol must be 1 to 12 letters or digits' };
 /** An empty symbol means "not about one company". */
@@ -50,7 +52,8 @@ function noteId(id: string): string {
  * Writing and changing need the 'notes' feature. Reading, downloading and deleting do not. There is no route that reads another person's notes, for any role.
  */
 @Controller('notes')
-@UseGuards(JwtAuthGuard, FeatureGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, FeatureGuard)
+@Roles(SIGNED_IN)
 export class NotesController {
   constructor(private readonly notes: NotesService) {}
 

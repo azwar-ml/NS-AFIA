@@ -12,8 +12,8 @@ import { rememberAccounts } from '@/components/auth/auth-accounts-script';
 type Mode = 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password' | 'passwordless';
 const titles: Record<Mode, [string, string]> = {
   login: ['Sign in to NS-AFIA', 'Open your research workspace.'],
-  register: ['Create your account', 'We will email you a six-digit code to confirm your address.'],
-  'verify-email': ['Confirm your email', 'Enter the six-digit code we sent you.'],
+  register: ['Create your account', 'We will email you an eight-digit code to confirm your address.'],
+  'verify-email': ['Confirm your email', 'Enter the eight-digit code we sent you.'],
   'forgot-password': ['Reset your password', 'Enter your email. If it has an account, we will send a one-time code.'],
   'reset-password': ['Choose a new password', 'Enter the code from your email, then choose a new password.'],
   passwordless: ['Sign in with a code', 'We will email a one-time code to your confirmed address.'],
@@ -23,12 +23,15 @@ const titles: Record<Mode, [string, string]> = {
 type Note = { tone: 'error' | 'soon'; title?: string; text: string };
 const SOON_TITLE = 'Accounts are opening soon.';
 /**
- * The password typed on the registration page, kept in memory only until the email code is entered.
+ * The password and the name typed on the registration page, kept in memory only until the email code is entered.
+ * The API saves the password, the name and the acceptance of the terms in the request that carries the code.
  * The API sets the password in the same request that carries the code, so it must be sent again then.
  * A reload forgets it, and the code page then asks for a password itself.
  * It belongs to one address and is dropped after 10 minutes, the life of a code: another address typed on the code page never gets it.
  */
-let carriedPassword: { email: string; password: string; at: number } | null = null;
+let carriedPassword: { email: string; password: string; name: string; at: number } | null = null;
+/** How many digits an email code has. The API uses the same number. */
+const CODE_DIGITS = 8;
 const CARRIED_MS = 10 * 60_000;
 const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** A mistake found in the browser, with wording that is safe to show. */
@@ -113,18 +116,18 @@ function PasswordField({ name, label, revealLabel, newPassword, onValue, describ
 
 function Otp({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
-  const digits = Array.from({ length: 6 }, (_, i) => value[i] ?? '');
+  const digits = Array.from({ length: CODE_DIGITS }, (_, i) => value[i] ?? '');
   function set(i: number, text: string) {
     const clean = text.replace(/\D/g, '');
-    if (clean.length > 1) { const next = clean.slice(0, 6); onChange(next); refs.current[Math.min(next.length, 5)]?.focus(); return; }
+    if (clean.length > 1) { const next = clean.slice(0, CODE_DIGITS); onChange(next); refs.current[Math.min(next.length, CODE_DIGITS - 1)]?.focus(); return; }
     const next = digits.slice(); next[i] = clean; onChange(next.map((char, idx) => char || (idx < next.map(x => x !== '').lastIndexOf(true) ? ' ' : '')).join(''));
-    if (clean && i < 5) refs.current[i + 1]?.focus();
+    if (clean && i < CODE_DIGITS - 1) refs.current[i + 1]?.focus();
   }
-  return <fieldset className="auth-field"><legend>Six-digit code</legend><div className="auth-otp">
-    {digits.map((digit, i) => <input key={i} ref={el => { refs.current[i] = el; }} maxLength={6} inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'}
+  return <fieldset className="auth-field"><legend>Eight-digit code</legend><div className="auth-otp">
+    {digits.map((digit, i) => <input key={i} ref={el => { refs.current[i] = el; }} maxLength={CODE_DIGITS} inputMode="numeric" autoComplete={i === 0 ? 'one-time-code' : 'off'}
       aria-label={'Code digit ' + (i + 1)} value={digit.trim()} onChange={event => set(i, event.target.value)}
       onPaste={event => { event.preventDefault(); set(i, event.clipboardData.getData('text')); }}
-      onKeyDown={event => { if (event.key === 'Backspace' && !digit.trim() && i > 0) refs.current[i - 1]?.focus(); if (event.key === 'ArrowLeft' && i > 0) refs.current[i - 1]?.focus(); if (event.key === 'ArrowRight' && i < 5) refs.current[i + 1]?.focus(); }}/>)}
+      onKeyDown={event => { if (event.key === 'Backspace' && !digit.trim() && i > 0) refs.current[i - 1]?.focus(); if (event.key === 'ArrowLeft' && i > 0) refs.current[i - 1]?.focus(); if (event.key === 'ArrowRight' && i < CODE_DIGITS - 1) refs.current[i + 1]?.focus(); }}/>)}
   </div></fieldset>;
 }
 
@@ -163,6 +166,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   // The code page asks for a password only when none came along from the registration page.
   const [kept] = useState(() => (mode === 'verify-email' && carriedPassword && Date.now() - carriedPassword.at < CARRIED_MS ? carriedPassword : null));
   const carried = kept && sameAddress(kept.email, email) ? kept.password : '';
+  // Without it the code page asks for everything a new account needs: name, password and the terms.
+  const asksDetails = mode === 'register' || (mode === 'verify-email' && !carried);
   const isNew = mode === 'register' || mode === 'reset-password' || (mode === 'verify-email' && !carried);
   const purpose = mode === 'verify-email' ? 'VERIFY' : mode === 'passwordless' ? 'SIGN_IN' : 'RESET';
   const hasOtp = mode === 'verify-email' || mode === 'reset-password' || (mode === 'passwordless' && sent);
@@ -188,12 +193,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (mode === 'register') {
         await register(email, String(data.get('password')), String(data.get('name')), terms);
         sessionStorage.setItem('nsafia-challenge-email', email);
-        carriedPassword = { email, password: String(data.get('password')), at: Date.now() };
+        carriedPassword = { email, password: String(data.get('password')), name: String(data.get('name')), at: Date.now() };
         router.push('/verify-email'); return;
       }
-      if (!/^\d{6}$/.test(code)) throw new FormProblem('Enter all six digits of the code.');
+      if (!/^\d{8}$/.test(code)) throw new FormProblem('Enter all eight digits of the code.');
       const chosen = mode === 'reset-password' ? data.get('password') : mode === 'verify-email' ? carried || data.get('password') : null;
-      const result = await api.post<{ user?: User }>('/auth/challenge/verify', { email, purpose, code, ...(chosen ? { password: chosen } : {}) });
+      // A new account is confirmed with its name and the terms: both come from the person who holds the code.
+      const details = mode === 'verify-email' ? { name: carried && kept ? kept.name : String(data.get('name') ?? ''), terms: carried ? true : terms } : {};
+      const result = await api.post<{ user?: User }>('/auth/challenge/verify', { email, purpose, code, ...(chosen ? { password: chosen } : {}), ...details });
       sessionStorage.removeItem('nsafia-challenge-email');
       carriedPassword = null;
       if (result.data.user) { acceptSession(result.data.user); go(result.data.user); }
@@ -211,7 +218,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     {/* Without scripts the browser submits this itself. POST keeps the password out of the address, history and logs. */}
     <form className="auth-form" data-mode={mode} method="post" onSubmit={submit} aria-busy={Boolean(busy)}>
       <noscript><p className="auth-note" data-tone="error"><AlertCircle size={18} aria-hidden="true"/><span>This form needs JavaScript. Turn it on in your browser, then reload the page.</span></p></noscript>
-      {mode === 'register' && <div className="auth-field"><label htmlFor="auth-name">Full name</label><input id="auth-name" name="name" minLength={2} maxLength={100} required autoComplete="name"/></div>}
+      {asksDetails && <div className="auth-field"><label htmlFor="auth-name">Full name</label><input id="auth-name" name="name" minLength={2} maxLength={100} required autoComplete="name"/></div>}
       <div className="auth-field"><label htmlFor="auth-email">Email address</label>
         <input id="auth-email" name="email" type="email" inputMode="email" value={email} onChange={event => { setEmail(event.target.value); setCode(''); }} maxLength={254} required
           autoComplete={mode === 'login' ? 'username' : 'email'} autoCapitalize="none" autoCorrect="off" spellCheck={false}/></div>
@@ -223,7 +230,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       {isNew && <PasswordField name="confirmation" label="Confirm password" revealLabel="Show confirmed password" newPassword onValue={setConfirmation}>
         <p className="auth-rule" data-rule="match" data-met={matches ? 'true' : differs ? 'wrong' : 'false'} aria-live="polite"><Rule met={matches} wrong={differs}>{matches ? 'Both passwords match' : differs ? 'The passwords do not match yet' : 'Type the same password again'}</Rule></p>
       </PasswordField>}
-      {mode === 'register' && <label className="auth-check"><input name="terms" type="checkbox" checked={terms} onChange={event => setTerms(event.target.checked)} required/><span>I accept the <Link href="/terms">terms</Link> and have read the <Link href="/privacy">privacy notice</Link>.</span></label>}
+      {asksDetails && <label className="auth-check"><input name="terms" type="checkbox" checked={terms} onChange={event => setTerms(event.target.checked)} required/><span>I accept the <Link href="/terms">terms</Link> and have read the <Link href="/privacy">privacy notice</Link>.</span></label>}
       <button className="site-button auth-submit" disabled={Boolean(busy) || !ready} aria-busy={submitting} type="submit">{submitting ? <><span className="auth-spinner" aria-hidden="true"/>{working}</> : idle}</button>
       <div className="auth-messages" ref={notes}>
         {problem

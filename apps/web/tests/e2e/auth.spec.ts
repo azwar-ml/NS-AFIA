@@ -298,24 +298,24 @@ test('register sends the same fields as before and moves on to the code page', a
   expect(calls.find(call => call.path === '/auth/register')?.body).toEqual({ email: 'reader@example.com', password: 'abcdefghij4', name: 'Reader', terms: true });
   // The code page remembers the address.
   await expect(page.getByLabel('Email address')).toHaveValue('reader@example.com');
-  await expect(page.getByRole('group', { name: 'Six-digit code' }).getByRole('textbox')).toHaveCount(6);
+  await expect(page.getByRole('group', { name: 'Eight-digit code' }).getByRole('textbox')).toHaveCount(8);
 });
 
-test('the code page asks for a code, then shows the six boxes', async ({ page }) => {
+test('the code page asks for a code, then shows the eight boxes', async ({ page }) => {
   const calls = await playApi(page, { '/auth/challenge/request': { status: 202, json: { accepted: true } } });
   await open(page, '/passwordless', 'Send code');
   await page.getByLabel('Email address').fill('reader@example.com');
   await page.getByRole('button', { name: 'Send code', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('we have sent one');
   expect(calls.filter(call => call.path === '/auth/challenge/request').map(call => call.body)).toEqual([{ email: 'reader@example.com', purpose: 'SIGN_IN' }]);
-  await expect(page.getByRole('group', { name: 'Six-digit code' }).getByRole('textbox')).toHaveCount(6);
+  await expect(page.getByRole('group', { name: 'Eight-digit code' }).getByRole('textbox')).toHaveCount(8);
   await expect(page.getByRole('button', { name: 'Verify code', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /You can ask for a new code in \d+s/ })).toBeDisabled();
-  // Six digits typed into the first box spread across all six.
+  // Digits typed into the first box spread across the boxes.
   await page.getByLabel('Code digit 1').pressSequentially('12');
   await expect(page.getByLabel('Code digit 2')).toHaveValue('2');
   await page.getByRole('button', { name: 'Verify code', exact: true }).click();
-  await expect(page.locator('main').getByRole('alert')).toHaveText('Enter all six digits of the code.');
+  await expect(page.locator('main').getByRole('alert')).toHaveText('Enter all eight digits of the code.');
 });
 
 test('asking for a code too often is explained calmly', async ({ page }) => {

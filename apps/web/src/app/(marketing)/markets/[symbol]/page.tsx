@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${name} (${symbol})`;
   const description =
     view.kind === 'figures'
-      ? `${name} (${symbol}): price, change, index weight, volume, free float and market value from the daily PSX reading, with NS-AFIA research on the company.`
+      ? `${name} (${symbol}): price, change, index weight, volume, free float and free-float market value from the daily PSX reading, with NS-AFIA research on the company.`
       : `${name} (${symbol}): NS-AFIA research on the company and its page on PSX.`;
   return {
     title,

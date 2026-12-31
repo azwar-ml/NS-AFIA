@@ -63,10 +63,11 @@ function Figures({ row }: { row: MarketRow }) {
           <dd>{written(row.freeFloatMillions, upToTwoDecimals)}</dd>
         </div>
         <div data-fact="market-value">
-          <dt>Market value (PKR million)</dt>
+          <dt>Free-float market value (PKR million)</dt>
           <dd>{written(row.marketCapMillions, wholeNumber)}</dd>
         </div>
       </dl>
+      <p className="company-figures-note" data-note="free-float-value">Free-float market value is the price times the shares that the public can trade. It is smaller than the value of the whole company.</p>
     </div>
   );
 }

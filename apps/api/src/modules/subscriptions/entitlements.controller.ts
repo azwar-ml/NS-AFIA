@@ -1,7 +1,7 @@
-import { Controller, Get, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Req } from '@nestjs/common';
 import { FEATURES, access, planName, type FeatureKey, type FeatureStatus, type PlanId } from '@ns-afia/plan-rules';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthUser } from '../auth/jwt.strategy';
+import { SignedIn } from '../auth/access-label.guard';
 
 export interface FeatureEntitlement {
   name: string;
@@ -31,7 +31,7 @@ export function featuresFor(plan: PlanId): Record<FeatureKey, FeatureEntitlement
 export class EntitlementsController {
   /** What the signed-in customer may use right now. The web app shows this; the API enforces it. */
   @Get('entitlements')
-  @UseGuards(JwtAuthGuard)
+  @SignedIn()
   entitlements(@Req() request: { user: AuthUser }): Entitlements {
     const { role, plan, tier, planEndsAt } = request.user;
     return {

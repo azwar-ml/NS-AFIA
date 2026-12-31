@@ -30,7 +30,8 @@ for (const [sectorIndex, [code, sector]] of sectors.entries()) {
     const percent = (change / previousClose) * 100;
     const volume = index === 5 ? 0 : ((index * 7919) % 90000) * 37 + 500;
     const freeFloat = 50 + ((index * 31) % 900);
-    const marketCap = 5000 + ((index * 4337) % 250000);
+    // PSX gives MARKET CAP (M) as the price times the free-float shares, so the invented value follows the same rule.
+    const marketCap = Math.round(price * freeFloat);
     const direction = change > 0 ? ' change__text--pos' : change < 0 ? ' change__text--neg' : '';
     const icon = change > 0 ? '<i class="icon-up-dir"></i> ' : change < 0 ? '<i class="icon-down-dir"></i> ' : '';
     rows.push(

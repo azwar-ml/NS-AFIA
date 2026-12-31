@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { publicContent, questions } from '@/components/public-site/content';
+import { glossaryTerms } from '@/components/public-site/glossary';
 import { getAllArticles, getArticle, getMethodology } from '@/lib/research';
 import { slugifyHeading } from '@/lib/research/headings';
 import { preparedAnswers } from './prepared';
@@ -141,11 +142,24 @@ function articleEntries(): SearchEntry[] {
   });
 }
 
+/** One prepared answer for each glossary term: the meaning and the limit, word for word as /glossary shows them. */
+function glossaryEntries(): SearchEntry[] {
+  return glossaryTerms.map((item) => ({
+    kind: 'answer',
+    title: item.question,
+    text: `${item.meaning}\nLimit: ${item.limit}`,
+    href: `/glossary#${item.slug}`,
+    linkText: 'Open the glossary',
+    keywords: item.keywords,
+  }));
+}
+
 export function buildSearchIndex(): SearchIndex {
   return {
     version: 1,
     entries: [
       ...preparedAnswers,
+      ...glossaryEntries(),
       ...questions.map(([question, answer]): SearchEntry => {
         const keywords = FAQ_SEARCH_WORDS[question];
         return { kind: 'faq', title: question, text: answer, href: '/faq', ...(keywords && { keywords }) };

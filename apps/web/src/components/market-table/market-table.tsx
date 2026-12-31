@@ -187,11 +187,12 @@ export function MarketTable({ rows, readAtLabel, caption }: { rows: MarketRow[];
                 <dd>{wholeNumber.format(selected.volume)}</dd>
               </div>
               <div>
-                <dt>Market value (PKR million)</dt>
+                <dt>Free-float market value (PKR million)</dt>
                 <dd>{wholeNumber.format(selected.marketCapMillions)}</dd>
               </div>
             </dl>
 
+            <p className="top-stocks-dialog-read">Free-float market value is the price times the shares that the public can trade. It is smaller than the value of the whole company.</p>
             <p className="top-stocks-dialog-read">Source: PSX. Read on {readAtLabel}.</p>
 
             <p className="top-stocks-dialog-foot">

@@ -2,6 +2,7 @@ import { BadRequestException, Controller, Get, Post, Param, UseGuards, Body, Log
 import { StocksService } from './stocks.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard, Roles } from '../auth/roles.guard';
+import { Public, SignedIn } from '../auth/access-label.guard';
 
 const MAX_PAGE_SIZE = 50;
 
@@ -22,6 +23,7 @@ export class StocksController {
    * Get all KMI-30 companies with latest prices
    */
   @Get('kmi-30')
+  @Public()
   async getKMI30() {
     return this.stocksService.getKMI30Companies();
   }
@@ -30,6 +32,7 @@ export class StocksController {
    * Get all PSX companies with pagination
    */
   @Get('all/paginated')
+  @Public()
   async getAllCompanies(
     @Query('skip') skip?: string,
     @Query('take') take?: string,
@@ -51,6 +54,7 @@ export class StocksController {
    * Get detailed info for a specific stock
    */
   @Get(':symbol')
+  @Public()
   async getStock(@Param('symbol') symbol: string) {
     return this.stocksService.getStockDetails(symbol);
   }
@@ -59,7 +63,7 @@ export class StocksController {
    * Get KMI-30 AI memo for a stock
    */
   @Get(':symbol/memo')
-  @UseGuards(JwtAuthGuard)
+  @SignedIn()
   async getMemo(@Param('symbol') symbol: string) {
     return this.stocksService.getMemoForStock(symbol);
   }
@@ -108,6 +112,7 @@ export class StocksController {
    * Get market news and analysis
    */
   @Get('market/news')
+  @Public()
   async getMarketNews() {
     return this.stocksService.getMarketNews();
   }
@@ -116,6 +121,7 @@ export class StocksController {
    * Get IMF macro indicators
    */
   @Get('market/macro')
+  @Public()
   async getMacroIndicators() {
     return this.stocksService.getMacroIndicators();
   }
@@ -124,13 +130,13 @@ export class StocksController {
    * Get non-compliant companies (🔴 Flagged)
    */
   @Get('shariah/summary')
-  @UseGuards(JwtAuthGuard)
+  @SignedIn()
   async getShariaSummary() {
     return this.stocksService.getShariaStatus();
   }
 
   @Get('shariah/non-compliant')
-  @UseGuards(JwtAuthGuard)
+  @SignedIn()
   async getNonCompliant() {
     return this.stocksService.getNonCompliantCompanies();
   }
