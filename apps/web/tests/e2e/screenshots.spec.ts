@@ -14,7 +14,7 @@ for (const [name, path] of [['home', '/'], ['pricing', '/pricing'], ['login', '/
         if (name === 'login') {
           if (width < 960) await page.getByRole('button', { name: 'Open menu' }).click();
           await page.getByRole('link', { name: 'Sign in' }).filter({ visible: true }).click();
-          await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible();
+          await expect(page.getByRole('heading', { name: 'Sign in to NS-AFIA' })).toBeVisible();
           await page.waitForLoadState('networkidle');
         }
         if (theme === 'light') await expect(page.locator('html')).toHaveAttribute('data-site-theme', 'light');

@@ -1,127 +1,47 @@
-'use client';
+import type { Metadata } from 'next';
+import { Card, DataTable, PageHeader, PlannedState, StatusPill } from '@/components/app/kit';
+import { PlanGate } from '@/components/app-pages/plan-gate';
+import '@/components/app-pages/app-pages.css';
 
-import { motion } from 'framer-motion';
-import { useShariaStatus, useNonCompliantStocks } from '@/hooks/useApi';
-import { ShariaHardGateBadge } from '@/components/ui/shariah-badge';
-import { AlertTriangle } from 'lucide-react';
+export const metadata: Metadata = { title: 'Shariah screening' };
+
+// Limits and the missing-evidence rule match shariah.service.ts in the API and screening-example.tsx on the public site. Change them together.
+const TESTS = [
+  { name: 'Business', compares: 'What the company mainly does', limit: 'Permitted' },
+  { name: 'Debt', compares: 'Interest-bearing debt ÷ total assets', limit: 'Under 33%' },
+  { name: 'Investments', compares: 'Non-compliant investments ÷ total assets', limit: 'Under 33%' },
+  { name: 'Non-compliant income', compares: 'Non-compliant income ÷ total revenue', limit: 'Under 5%' },
+  { name: 'Illiquid assets', compares: 'Illiquid assets ÷ total assets', limit: '25% or more' },
+  { name: 'Share price', compares: 'Price against net liquid assets per share', limit: 'At least equal' },
+];
 
 /**
- * Shariah Compliance Scanner
- * Results of the six PSX KMI-30 screening tests (September 2026 brochure)
+ * /shariah: the rules and the method. It shows no result for a real company: company accounts are not loaded,
+ * so the stored results were made from test figures and are no longer read here.
  */
-export default function ShariaPage() {
-  const { data: summary, isLoading: summaryLoading } = useShariaStatus();
-  const { data: nonCompliant, isLoading: ncLoading } = useNonCompliantStocks();
-
-  return (
-    <div className="p-8 bg-gradient-bloomberg min-h-screen space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <h1 className="text-4xl font-bold text-slate-100">Shariah Compliance</h1>
-        <p className="text-slate-400 mt-2">Six tests from the PSX KMI-30 brochure of September 2026. All six must pass.</p>
-      </motion.div>
-
-      {/* Summary Stats */}
-      {!summaryLoading && summary && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="grid grid-cols-1 md:grid-cols-4 gap-4"
-        >
-          <div className="glass-card p-6 text-center">
-            <p className="text-sm text-slate-400">Total Companies</p>
-            <p className="text-3xl font-bold text-slate-100 mt-2">{summary.total}</p>
-          </div>
-
-          <div className="glass-card p-6 text-center border-bull/30">
-            <p className="text-sm text-bull">Compliant</p>
-            <p className="text-3xl font-bold text-bull mt-2">{summary.compliant}</p>
-          </div>
-
-          <div className="glass-card p-6 text-center border-bear/30">
-            <p className="text-sm text-bear">Non-Compliant</p>
-            <p className="text-3xl font-bold text-bear mt-2">{summary.nonCompliant}</p>
-          </div>
-
-          <div className="glass-card p-6 text-center border-caution/30">
-            <p className="text-sm text-caution">Insufficient evidence</p>
-            <p className="text-3xl font-bold text-caution mt-2">{summary.insufficientEvidence}</p>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Compliance Rate */}
-      {!summaryLoading && summary && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="glass-card p-8"
-        >
-          <h2 className="text-lg font-semibold text-slate-100 mb-4">Compliance Rate</h2>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-300">Portfolio Coverage</span>
-              <span className="font-bold text-lg text-trust">{summary.complianceRate}%</span>
-            </div>
-            <div className="w-full h-2 rounded-full bg-slate-800/30 overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${summary.complianceRate}%` }}
-                transition={{ duration: 1, ease: 'easeOut' }}
-                className="h-full bg-gradient-to-r from-trust to-bull"
-              />
-            </div>
-          </div>
-        </motion.div>
-      )}
-
-      {/* Non-Compliant Companies Alert */}
-      {!ncLoading && nonCompliant && nonCompliant.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="glass-card p-6 border-2 border-bear/30"
-        >
-          <div className="flex items-center gap-3 mb-4">
-            <AlertTriangle size={24} className="text-bear animate-pulse" />
-            <h2 className="text-lg font-semibold text-slate-100">Companies requiring review</h2>
-          </div>
-
-          <div className="space-y-4">
-            {nonCompliant.map((company) => (
-              <div key={company.id}>
-                {company.outcome === 'INSUFFICIENT_EVIDENCE' ? (
-                  <p className="text-caution">Insufficient financial evidence</p>
-                ) : <ShariaHardGateBadge
-                debtRatio={company.debtAssetsRatio ?? undefined}
-                rating={company.complianceRating}
-                outcome="NON_COMPLIANT"
-              />}
-              </div>
-            ))}
-          </div>
-        </motion.div>
-      )}
-
-      {/* All Clear Message */}
-      {!ncLoading && nonCompliant && nonCompliant.length === 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="glass-card p-12 text-center"
-        >
-          <p className="text-3xl mb-4">✓</p>
-          <h2 className="text-2xl font-bold text-bull mb-2">No flagged records</h2>
-          <p className="text-slate-400">This view shows stored screening results.</p>
-        </motion.div>
-      )}
-    </div>
-  );
+export default function ShariahPage() {
+  return <div className="app-stack">
+    <PageHeader title="Shariah screening" eyebrow={<StatusPill status="Preview"/>}
+      description="Six tests decide whether a company passes. This page shows the rules and the method. Results for real companies are not shown yet."/>
+    <PlanGate featureKey="shariah_screening">
+      <Card flush title="The six tests" description="A company passes only when all six are met.">
+        <DataTable caption="The six screening tests and their limits" hideCaption minWidth={520}
+          note="The tests follow the method PSX publishes for its KMI-30 index (brochure of September 2026).">
+          <thead><tr><th scope="col">Test</th><th scope="col">What is compared</th><th scope="col">Limit</th></tr></thead>
+          <tbody>{TESTS.map(test => <tr key={test.name}>
+            <th scope="row" className="ap-test">{test.name}</th><td>{test.compares}</td><td>{test.limit}</td>
+          </tr>)}</tbody>
+        </DataTable>
+      </Card>
+      <Card title="How a result is reached">
+        <ol className="ap-steps">
+          <li><strong>Figures come from the company’s accounts</strong>Each figure keeps its source and its date, so it can be checked.</li>
+          <li><strong>Code runs the six tests</strong>No AI model takes part in the result.</li>
+          <li><strong>A missing figure is never a pass</strong>If even one figure is missing, the result is “Insufficient evidence”, even when the other five tests are met.</li>
+          <li><strong>A person reviews it</strong>Shariah content is approved by a person before it is published. The result is a summary of the tests, not a religious ruling.</li>
+        </ol>
+      </Card>
+      <PlannedState title="Results for PSX companies" text="Company accounts are not loaded yet, so no company is screened here. Results appear once each one can point to the accounts it was worked out from."/>
+    </PlanGate>
+  </div>;
 }

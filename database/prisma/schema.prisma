@@ -25,6 +25,8 @@ model User {
   apiLogs        APILog[]
   savedMemos     SavedMemo[]
   alerts         UserAlert[]
+  watchlistItems WatchlistItem[]
+  notes          Note[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -511,4 +513,36 @@ model ContactInquiry {
   message      String
   consentAt    DateTime
   createdAt    DateTime @default(now())
+}
+
+// ============================================================================
+// Private workspace data. Always filtered by userId; there is no admin read path.
+// ============================================================================
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  symbol    String   // PSX symbol, upper case
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, symbol])
+  @@index([userId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  userId    String
+  symbol    String?  // Optional PSX symbol the note is about
+  title     String
+  body      String
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }

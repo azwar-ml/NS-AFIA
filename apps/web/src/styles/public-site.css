@@ -1,5 +1,5 @@
 /* Public site: tokens, base, buttons, forms and inner pages.
-   Header and footer: site-chrome.css. Homepage and product sections: home.css. Sign-in pages: account.css.
+   Header and footer: site-chrome.css. Homepage and product sections: home.css. Sign-in pages: components/auth/auth.css. Onboarding: account.css.
    One file each for top-stocks, walkthrough, pricing, faq and assistant. */
 
 .public-site {
@@ -53,6 +53,8 @@
   --site-muted: #466053;
   --site-accent: #19754b;
   --shadow-panel: 0 1px 2px #13282114, 0 16px 40px -24px #13282140;
+  /* globals.css asks for dark browser controls. On light pages that hides the search clear button and darkens scrollbars. */
+  color-scheme: light;
 }
 
 html:has(.public-site) { scroll-behavior: smooth; }
@@ -90,6 +92,9 @@ html:has(.public-site) { scroll-behavior: smooth; }
   white-space: nowrap;
 }
 .brand-dash { color: #86e9a7; }
+/* Mint is too pale on a light page. The header and the sign-in picture panel stay dark in both themes. */
+[data-site-theme=light] .brand-dash { color: #19754b; }
+[data-site-theme=light] :is(.site-header, .auth-panel) .brand-dash { color: #86e9a7; }
 .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #91ecab; color: #0c261a; }
 .brand-mark svg { width: 28px; }
 
@@ -161,16 +166,33 @@ html:has(.public-site) { scroll-behavior: smooth; }
 .inner-title { margin: 12px 0 14px; font-size: var(--type-h1); font-weight: 700; line-height: 1.08; letter-spacing: var(--track-heading); }
 .inner-lead { max-width: 670px; margin-bottom: 30px; color: var(--site-muted); font-size: var(--type-lead); }
 .inner-page .showcase { margin-top: var(--space-6); }
+.inner-note { display: inline-block; margin: 0 0 var(--space-4); padding: 6px 12px; border: 1px dashed var(--site-muted); border-radius: var(--radius-control); color: var(--site-ink); font-size: var(--type-small); font-weight: 600; }
+.inner-points { display: grid; gap: var(--space-3); max-width: 670px; margin: 0; padding: 0; list-style: none; }
+.inner-points li { padding: var(--space-4) var(--space-5); border: 1px solid var(--site-border); border-left: 3px solid var(--site-accent); border-radius: var(--radius-control); background: var(--site-surface); }
 .inner-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
-.inner-card { min-width: 0; padding: var(--space-5); border: 1px solid var(--site-border); border-radius: var(--radius-panel); background: var(--site-surface); }
+/* One, two, four or eight cards fill their row instead of leaving empty slots. */
+.inner-grid > :only-child { grid-column: 1 / -1; max-width: 570px; }
+@media (min-width: 531px) {
+  .inner-grid:has(> :nth-child(2):last-child),
+  .inner-grid:has(> :nth-child(4n):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1101px) {
+  .inner-grid:has(> :nth-child(4n):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.inner-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: var(--space-5); border: 1px solid var(--site-border); border-radius: var(--radius-panel); background: var(--site-surface); }
 .inner-card :is(h2, h3) { margin: 13px 0 7px; font-size: var(--type-h3); font-weight: 650; letter-spacing: -0.015em; }
 .inner-card p { margin-bottom: 14px; color: var(--site-muted); font-size: var(--type-small); }
-.inner-card a { color: var(--site-accent); font-size: var(--type-small); font-weight: 650; }
+.inner-card a { margin-top: auto; color: var(--site-accent); font-size: var(--type-small); font-weight: 650; }
+.inner-card a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.inner-card > p:last-child { margin-bottom: 0; }
 
 /* A page that opens with a title and continues with full sections, such as /product. */
 .inner-page.page-head { min-height: 0; padding-bottom: var(--space-7); }
 .page-head .inner-lead { margin-bottom: 0; }
 .page-head + .trust-strip { border-top: 1px solid var(--site-border); }
+/* /markets: the price table follows the title closely, then the coverage cards close the page. */
+.inner-page.page-head + .home-section { padding-top: 0; }
+.inner-after { padding-bottom: var(--space-section); }
 
 /* Sections fade and rise once as they scroll into view. reveal.tsx sets the state; without it nothing is hidden. */
 [data-reveal=wait] { opacity: 0; transform: translateY(16px); }
@@ -189,12 +211,22 @@ html:has(.public-site) { scroll-behavior: smooth; }
   padding: 10px;
   border: 1px solid var(--site-border);
   border-radius: 7px;
-  background: var(--site-surface);
+  background-color: var(--site-surface);
   color: var(--site-ink);
 }
-.public-form [type=checkbox] { width: auto; }
+/* Room for the arrow that the forms plugin draws. */
+.public-form select { padding-right: 36px; }
+/* The browser draws the box, so a tick stays visible after the box loses focus. */
+.public-form [type=checkbox] { appearance: auto; flex: none; width: 18px; height: 18px; padding: 0; accent-color: var(--site-accent); }
+.public-form :is(input, textarea):user-invalid { border-color: #ffb4a8; }
+[data-site-theme=light] .public-form :is(input, textarea):user-invalid { border-color: #a3261c; }
 .public-form .inline-field { display: flex; align-items: center; gap: 8px; }
 .public-form p { color: var(--site-muted); font-size: 13px; }
+/* The result of sending: a box in its own colour, so it cannot be mistaken for a hint. */
+.public-form p:is([role=alert], [role=status]) { padding: 10px 12px; border: 1px solid currentColor; border-radius: 7px; font-size: var(--type-small); font-weight: 600; }
+.public-form p[role=alert] { background: #ffb4a814; color: #ffb4a8; }
+[data-site-theme=light] .public-form p[role=alert] { background: #a3261c0d; color: #a3261c; }
+.public-form p[role=status] { background: color-mix(in srgb, var(--site-accent) 8%, transparent); color: var(--site-accent); }
 
 @media (max-width: 1100px) {
   .site-width { width: calc(100% - 60px); }

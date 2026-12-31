@@ -1,101 +1,30 @@
-'use client';
+import type { Metadata } from 'next';
+import { Card, PageHeader, PlannedState, StatusPill } from '@/components/app/kit';
+import '@/components/app-pages/app-pages.css';
 
-import { motion } from 'framer-motion';
-import { useKMI30 } from '@/hooks/useApi';
-import { IntelligenceMemo } from '@/components/memo/intelligence-memo';
-import { useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+export const metadata: Metadata = { title: 'Research memos' };
 
 /**
- * AI Committee - View AI memos for all KMI-30 stocks
+ * /ai-committee: research memos. The page used to list companies with test prices and ask for a memo on each.
+ * Company accounts are not loaded, so every memo came back unavailable. It now says how memos will work.
  */
-export default function AICommitteePage() {
-  const { data: companies, isLoading } = useKMI30();
-  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
-
-  return (
-    <div className="min-h-screen bg-gradient-bloomberg">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 h-screen">
-        {/* Stock List */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="col-span-1 glass-card overflow-y-auto"
-        >
-          <div className="p-6 border-b border-white/5 sticky top-0 bg-gradient-bloomberg">
-            <h2 className="text-xl font-bold text-slate-100">AI Committee</h2>
-            <p className="text-xs text-slate-400 mt-1">AI-written research memos, without buy or sell signals</p>
-          </div>
-
-          {isLoading ? (
-            <div className="p-4 text-center text-slate-400">
-              <p>Loading KMI-30...</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-white/5">
-              {companies?.map((company) => (
-                <motion.button
-                  key={company.symbol}
-                  onClick={() => setSelectedSymbol(company.symbol)}
-                  className={`
-                    w-full p-4 text-left transition-colors duration-200
-                    ${
-                      selectedSymbol === company.symbol
-                        ? 'bg-trust/10 border-l-2 border-trust'
-                        : 'hover:bg-slate-800/20'
-                    }
-                  `}
-                  whileHover={{ x: 4 }}
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-bold text-slate-100">{company.symbol}</p>
-                      <p className="text-xs text-slate-400 line-clamp-1">{company.name}</p>
-                    </div>
-                    <span className={`text-xs font-semibold ${company.change >= 0 ? 'text-bull' : 'text-bear'}`}>
-                      {company.change >= 0 ? '+' : ''}{company.change.toFixed(2)}%
-                    </span>
-                  </div>
-                </motion.button>
-              ))}
-            </div>
-          )}
-        </motion.div>
-
-        {/* Memo Viewer */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="col-span-2 overflow-y-auto"
-        >
-          <AnimatePresence mode="wait">
-            {selectedSymbol ? (
-              <motion.div
-                key={selectedSymbol}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-              >
-                <IntelligenceMemo symbol={selectedSymbol} />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="empty"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="glass-card p-12 flex flex-col items-center justify-center h-full gap-4"
-              >
-                <span className="text-5xl">🤖</span>
-                <h2 className="text-2xl font-bold text-slate-200">AI Committee</h2>
-                <p className="text-slate-400 text-center">
-                  Select a stock to read its memo. If there is not enough evidence for one, this page says so.
-                </p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+export default function ResearchMemosPage() {
+  return <div className="app-stack">
+    <PageHeader title="Research memos" eyebrow={<StatusPill status="Planned"/>}
+      description="A memo is a short written summary of one company’s accounts: what the figures show, what weakens the picture and what to check next."/>
+    <PlannedState title="Memos for PSX companies" text="Company accounts are not loaded yet, so there is nothing to write a memo from. No memo is shown until it can point to the accounts it was written from."/>
+    <Card title="How a memo will be made">
+      <ol className="ap-steps">
+        <li><strong>The figures come first</strong>Code reads the company’s published accounts and does every calculation. The source and date of each figure are kept.</li>
+        <li><strong>An AI model writes the words</strong>It explains the figures it is given. It does not produce any number of its own.</li>
+        <li><strong>The text is checked</strong>A memo that uses a figure we cannot trace, or that reads like advice to trade, is rejected and not shown.</li>
+        <li><strong>A person approves it</strong>Financial content is reviewed by a person before anyone else can read it.</li>
+      </ol>
+    </Card>
+    <Card title="What a memo is not">
+      <div className="ap-prose">
+        <p>A memo is not investment advice. It gives no instruction to trade, no price target and no score. An AI model can be wrong, so always read the company’s own accounts.</p>
       </div>
-    </div>
-  );
+    </Card>
+  </div>;
 }

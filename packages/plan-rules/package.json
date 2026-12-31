@@ -1,0 +1,8 @@
+{
+  "name": "@ns-afia/plan-rules",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The one list of NS-AFIA plans, features and limits. The pricing page, the dashboards and the API all read it.",
+  "main": "index.js",
+  "types": "index.d.ts"
+}

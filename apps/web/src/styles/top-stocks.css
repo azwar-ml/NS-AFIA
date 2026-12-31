@@ -1,55 +1,26 @@
-/* Top 15 stocks: a table from 800px, a sideways row of cards below it, and the chart dialog.
+/* Top 15 stocks: a table from 800px, a compact list below it, and the company facts dialog.
    Import after public-site.css and home.css. */
 
-.top-stocks {
-  /* The card row runs to the screen edge. Keep equal to the .site-width side gap in public-site.css. */
-  --top-stocks-gutter: 20px;
-}
-
-.top-stocks-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-}
-.status-label.top-stocks-badge {
-  border-color: var(--site-accent);
-  background: color-mix(in srgb, var(--site-accent) 8%, transparent);
-  color: var(--site-accent);
-}
-
 .top-stocks-empty {
-  padding: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--site-border);
   border-radius: var(--radius-panel);
   background: var(--site-surface);
-  color: var(--site-muted);
+  color: var(--site-ink);
+  font-weight: 600;
 }
 
-/* Shared pieces: the change figure and the small trend line. */
+/* Shared piece: a change figure with its arrow. Direction is carried by the sign and the arrow, colour only adds to it. */
 .top-stocks-change {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--site-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .top-stocks-change[data-direction=up] { color: var(--site-accent); }
 .top-stocks-change svg { flex: none; }
-
-.top-stocks-spark {
-  display: block;
-  width: 96px;
-  height: 28px;
-  overflow: visible;
-  color: var(--site-accent);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
 /* Table */
 .top-stocks-panel {
@@ -78,7 +49,7 @@
 .top-stocks-table tr { border: 0; }
 .top-stocks-table tr:hover { background: transparent; }
 .top-stocks-table thead th {
-  height: 40px;
+  height: 44px;
   color: var(--site-muted);
   font-size: var(--type-label);
   font-weight: 600;
@@ -87,16 +58,14 @@
 .top-stocks-table tbody tr:hover { background: color-mix(in srgb, var(--site-accent) 6%, transparent); }
 
 .top-stocks-table .top-stocks-number { text-align: end; font-variant-numeric: tabular-nums; }
-.top-stocks-table .top-stocks-col-rank { width: 52px; color: var(--site-muted); font-variant-numeric: tabular-nums; }
-.top-stocks-table .top-stocks-col-symbol { width: 112px; }
-.top-stocks-table .top-stocks-col-name { overflow: hidden; text-overflow: ellipsis; }
-.top-stocks-table tbody .top-stocks-col-name { color: var(--site-muted); }
-.top-stocks-table .top-stocks-col-price { width: 120px; }
+.top-stocks-table .top-stocks-col-rank { width: 52px; padding-inline-end: 0; color: var(--site-muted); font-variant-numeric: tabular-nums; }
+.top-stocks-table .top-stocks-col-symbol { width: 104px; }
+.top-stocks-table .top-stocks-col-price { width: 116px; }
 .top-stocks-table tbody .top-stocks-col-price { font-weight: 600; }
-.top-stocks-table .top-stocks-col-change { width: 184px; }
+.top-stocks-table .top-stocks-col-change { width: 104px; }
+.top-stocks-table .top-stocks-col-percent { width: 108px; }
 .top-stocks-table .top-stocks-col-weight { width: 116px; }
-.top-stocks-table .top-stocks-col-trend { width: 128px; text-align: end; }
-.top-stocks-col-trend .top-stocks-spark { margin-inline-start: auto; }
+.top-stocks-table .top-stocks-col-volume { width: 132px; }
 
 .top-stocks-symbol {
   display: inline-flex;
@@ -114,69 +83,81 @@
 /* Tighter than the site default so the ring stays inside the 52px row. */
 .top-stocks .top-stocks-symbol:focus-visible { outline-offset: 1px; }
 
-/* Cards */
-.top-stocks-cards {
-  /* Keeps the cards' visually hidden text inside the strip; otherwise it widens the whole page. */
-  position: relative;
-  display: flex;
-  gap: var(--space-3);
-  margin-inline: calc(-1 * var(--top-stocks-gutter));
-  /* Room above and below for the focus ring, and after the last card so it does not touch the edge. */
-  padding: 6px var(--top-stocks-gutter) var(--space-3);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scroll-padding-inline: var(--top-stocks-gutter);
-  scrollbar-width: thin;
-  scrollbar-color: var(--site-border) transparent;
+/* The company name links to its PSX page. The name shortens with an ellipsis; the full name is in the facts view. */
+.top-stocks-company {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  color: var(--site-muted);
+  vertical-align: middle;
 }
-.top-stocks-cards li { flex: none; width: min(220px, 70vw); scroll-snap-align: start; }
-.top-stocks-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--space-2);
-  width: 100%;
-  height: 100%;
-  padding: var(--space-4);
+.top-stocks-company-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.top-stocks-company svg { flex: none; opacity: .7; }
+.top-stocks-company:hover { color: var(--site-ink); }
+.top-stocks-company:hover .top-stocks-company-name { text-decoration: underline; text-underline-offset: 4px; }
+.top-stocks .top-stocks-company:focus-visible { outline-offset: -2px; }
+
+/* Compact list for phones: symbol and name on one side, price and change on the other. */
+.top-stocks-list {
+  overflow: hidden;
   border: 1px solid var(--site-border);
   border-radius: var(--radius-panel);
   background: var(--site-surface);
+}
+.top-stocks-list li + li { border-top: 1px solid var(--site-border); }
+.top-stocks-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
   color: var(--site-ink);
   font-size: var(--type-small);
   text-align: start;
 }
-.top-stocks-card:hover { border-color: var(--site-accent); }
-.public-site .top-stocks-card:focus-visible { border-radius: var(--radius-panel); }
-.top-stocks-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-.top-stocks-card-symbol { font-size: var(--type-body); font-weight: 650; }
-.top-stocks-card-rank { color: var(--site-muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
-.top-stocks-card-name {
-  display: -webkit-box;
-  min-height: 2.8em;
-  overflow: hidden;
-  color: var(--site-muted);
-  line-height: 1.4;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+.top-stocks-item:hover { background: color-mix(in srgb, var(--site-accent) 6%, transparent); }
+.public-site .top-stocks-item:focus-visible { outline-offset: -3px; border-radius: var(--radius-panel); }
+.top-stocks-item-company { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.top-stocks-item-symbol { font-size: var(--type-body); font-weight: 650; }
+.top-stocks-item-name { overflow: hidden; color: var(--site-muted); text-overflow: ellipsis; white-space: nowrap; }
+.top-stocks-item-figures { display: grid; flex: none; justify-items: end; gap: 2px; font-variant-numeric: tabular-nums; }
+.top-stocks-item-price { font-size: var(--type-body); font-weight: 650; }
+.top-stocks-item-change { display: inline-flex; gap: var(--space-2); }
+
+/* No checked reading: company names with links to PSX, and no figure of any kind. */
+.top-stocks-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-4);
 }
-.top-stocks-card .top-stocks-spark { width: 100%; height: 36px; margin-block: var(--space-1); }
-.top-stocks-card-label { display: block; color: var(--site-muted); font-size: var(--type-label); font-weight: 500; }
-.top-stocks-card-price { font-size: var(--type-h3); font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.3; }
-.top-stocks-card-weight {
+.top-stocks-names a {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--site-border);
-  font-variant-numeric: tabular-nums;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--site-border);
+  color: var(--site-muted);
+  font-size: var(--type-small);
 }
+.top-stocks-names-symbol { flex: none; min-width: 4.5em; color: var(--site-ink); font-weight: 650; }
+.top-stocks-names-name { flex: 1; min-width: 0; }
+.top-stocks-names a svg { flex: none; }
+.top-stocks-names a:hover { color: var(--site-ink); }
+.top-stocks-names a:hover .top-stocks-names-name { text-decoration: underline; text-underline-offset: 4px; }
 
 .top-stocks-source { max-width: 75ch; margin-top: var(--space-4); color: var(--site-muted); font-size: var(--type-small); }
+.top-stocks-source strong { color: var(--site-ink); font-weight: 600; }
 .top-stocks-source a {
+  /* Tall enough to press without changing the line height. */
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
   color: var(--site-accent);
   font-weight: 600;
   text-decoration: underline;
@@ -186,10 +167,10 @@
 .top-stocks-source a:hover { text-decoration-thickness: 2px; }
 .top-stocks-source a svg { display: inline-block; margin-inline-start: 4px; vertical-align: -1px; }
 
-/* Detail view: a native dialog, so no display rule here (a closed dialog must stay hidden). */
+/* Facts view: a native dialog, so no display rule here (a closed dialog must stay hidden). */
 .top-stocks-dialog {
   width: calc(100% - 32px);
-  max-width: 760px;
+  max-width: 560px;
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   margin: auto;
@@ -207,7 +188,7 @@
 .top-stocks-dialog-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--space-4);
   max-height: calc(100vh - 34px);
   max-height: calc(100dvh - 34px);
   padding: var(--space-5);
@@ -216,9 +197,9 @@
   overscroll-behavior: contain;
 }
 .top-stocks-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
-.top-stocks-dialog-title { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; }
+.top-stocks-dialog-title { min-width: 0; font-size: var(--type-h3); line-height: 1.3; }
 .top-stocks-dialog-symbol { display: block; }
-.top-stocks-dialog-name { display: block; color: var(--site-muted); font-size: var(--type-small); font-weight: 400; letter-spacing: 0; }
+.top-stocks-dialog-name { display: block; margin-top: 2px; color: var(--site-muted); font-size: var(--type-small); font-weight: 400; letter-spacing: 0; }
 .top-stocks-close {
   display: grid;
   place-items: center;
@@ -232,51 +213,39 @@
 .top-stocks-close:hover { border-color: var(--site-muted); color: var(--site-ink); }
 .public-site .top-stocks-close:focus-visible { border-radius: var(--radius-control); }
 
-.top-stocks-facts {
+/* One fact per line: the label on one side, the figure on the other. */
+.top-stocks-facts { border-top: 1px solid var(--site-border); }
+.top-stocks-facts > div {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4) var(--space-7);
-  padding-block: var(--space-4);
-  border-block: 1px solid var(--site-border);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--site-border);
 }
-.top-stocks-facts dt { color: var(--site-muted); font-size: var(--type-label); font-weight: 600; }
-.top-stocks-facts dd { margin: 2px 0 0; font-size: var(--type-lead); font-weight: 650; font-variant-numeric: tabular-nums; }
+.top-stocks-facts dt { color: var(--site-muted); font-size: var(--type-small); }
+.top-stocks-facts dd { margin: 0; margin-inline-start: auto; font-weight: 650; font-variant-numeric: tabular-nums; text-align: end; }
 
-.top-stocks-chart { width: 100%; height: 300px; }
-/* The chart library builds its own table; keep the signed-in app's table padding off it. */
-.top-stocks-chart :is(th, td) { padding: 0; }
-.top-stocks-chart tr { border: 0; }
-.top-stocks-chart tr:hover { background: transparent; }
-.top-stocks-chart-note {
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  border: 1px dashed var(--site-border);
-  border-radius: var(--radius-control);
-  color: var(--site-muted);
-  font-size: var(--type-small);
-  text-align: center;
-}
-
+.top-stocks-dialog-read { color: var(--site-muted); font-size: var(--type-small); }
 .top-stocks-dialog-foot .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
-.top-stocks-dialog-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-5); }
-.top-stocks-credit { color: var(--site-muted); font-size: var(--type-label); }
-.top-stocks-credit a { text-decoration: underline; text-underline-offset: 3px; }
 
-@media (max-width: 999px) {
-  /* Tablets keep symbol, company, price, change and weight. */
-  .top-stocks-table .top-stocks-col-trend { display: none; }
+@media (max-width: 1099px) {
+  /* Narrower screens keep symbol, company, price, both changes and weight. Volume stays in the facts view. */
+  .top-stocks-table :is(.top-stocks-col-rank, .top-stocks-col-volume) { display: none; }
+  .top-stocks-table .top-stocks-col-symbol { width: 96px; }
+  .top-stocks-table .top-stocks-col-price { width: 108px; }
+  .top-stocks-table .top-stocks-col-change { width: 96px; }
+  .top-stocks-table .top-stocks-col-percent { width: 104px; }
+  .top-stocks-table .top-stocks-col-weight { width: 112px; }
 }
 @media (min-width: 800px) {
-  .top-stocks-cards { display: none; }
+  .top-stocks-list { display: none; }
 }
-/* .98 so a fractional width between 799 and 800 (browser zoom) does not show the table and the cards together. */
+/* .98 so a fractional width between 799 and 800 (browser zoom) does not show the table and the list together. */
 @media (max-width: 799.98px) {
   .top-stocks-panel { display: none; }
 }
 @media (max-width: 530px) {
-  .top-stocks { --top-stocks-gutter: 16px; }
-  .top-stocks-dialog-body { gap: var(--space-4); padding: var(--space-4); }
-  .top-stocks-facts { gap: var(--space-3) var(--space-6); }
-  .top-stocks-chart { height: 240px; }
+  .top-stocks-dialog-body { padding: var(--space-4); }
 }

@@ -1,192 +1,58 @@
-'use client';
+import type { ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
+import '@/components/app-pages/app-pages.css';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, ExternalLink } from 'lucide-react';
+export interface FAQItem { id: string; question: string; answer: ReactNode }
 
-interface FAQItem {
-  id: string;
-  question: string;
-  answer: string;
-  reference?: {
-    label: string;
-    url: string;
-  };
+/** Questions and answers for the signed-in app. Plain <details>, so it works by keyboard and without JavaScript. */
+export function FAQAccordion({ items = DEFAULT_FAQ_ITEMS }: { items?: FAQItem[] }) {
+  return <div className="ap-faq">{items.map(item => <details key={item.id}>
+    <summary>{item.question}<ChevronDown size={18} aria-hidden="true"/></summary>
+    <div>{item.answer}</div>
+  </details>)}</div>;
 }
 
-interface FAQAccordionProps {
-  items?: FAQItem[];
-  title?: string;
-  defaultOpen?: string;
-}
-
-/**
- * FAQ Accordion Component
- * - Smooth open/close animations
- * - Reference links for credibility
- * - Customizable items and styling
- */
-export function FAQAccordion({
-  items = DEFAULT_FAQ_ITEMS,
-  title = 'People Also Ask',
-  defaultOpen,
-}: FAQAccordionProps) {
-  const [openId, setOpenId] = useState<string | null>(defaultOpen || null);
-
-  const toggleItem = (id: string) => {
-    setOpenId(openId === id ? null : id);
-  };
-
-  return (
-    <div className="w-full space-y-4">
-      {title && (
-        <h3 className="text-xl font-semibold text-slate-100 mb-6">{title}</h3>
-      )}
-
-      <div className="space-y-3">
-        {items.map((item, index) => (
-          <motion.div
-            key={item.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="glass rounded-lg border border-white/5 overflow-hidden hover:border-white/10 transition-colors"
-          >
-            {/* Question Header */}
-            <button
-              onClick={() => toggleItem(item.id)}
-              className="w-full px-6 py-4 flex items-start justify-between gap-4 hover:bg-white/5 transition-colors text-left group"
-            >
-              <span className="font-semibold text-slate-100 group-hover:text-slate-50 transition-colors">
-                {item.question}
-              </span>
-              <motion.div
-                animate={{ rotate: openId === item.id ? 180 : 0 }}
-                transition={{ duration: 0.3 }}
-                className="flex-shrink-0 mt-1"
-              >
-                <ChevronDown
-                  size={20}
-                  className="text-trust group-hover:text-emerald-300 transition-colors"
-                />
-              </motion.div>
-            </button>
-
-            {/* Answer Content */}
-            <AnimatePresence mode="wait">
-              {openId === item.id && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="overflow-hidden"
-                >
-                  <div className="px-6 py-4 border-t border-white/5 bg-white/2">
-                    <p className="text-slate-300 leading-relaxed mb-4">
-                      {item.answer}
-                    </p>
-
-                    {/* Reference Link */}
-                    {item.reference && (
-                      <motion.a
-                        href={item.reference.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        whileHover={{ x: 4 }}
-                        className="inline-flex items-center gap-2 text-sm font-medium text-trust hover:text-emerald-300 transition-colors"
-                      >
-                        {item.reference.label}
-                        <ExternalLink size={14} />
-                      </motion.a>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Default FAQ items for KMI-30
 const DEFAULT_FAQ_ITEMS: FAQItem[] = [
   {
-    id: 'what-is-kmi30',
-    question: '📊 What is the KMI-30 Index?',
-    answer:
-      'The KMI-30 is a curated Shariah-compliant index of the 30 most liquid stocks on the Pakistan Stock Exchange (PSX). It represents the Islamic financial principles while providing exposure to Pakistan\'s leading blue-chip companies across diverse sectors.',
-    reference: {
-      label: 'Learn more about KMI-30',
-      url: 'https://en.wikipedia.org/wiki/KMI-30',
-    },
+    id: 'what-it-covers',
+    question: 'What does NS-AFIA cover?',
+    answer: <p>Companies listed on the Pakistan Stock Exchange (PSX). It is a research and learning tool. It does not place trades and it is not connected to any broker.</p>,
   },
   {
-    id: 'shariah-compliance',
-    question: '✓ What does Shariah compliance mean?',
-    answer:
-      'Shariah compliance ensures that investments adhere to Islamic financial principles. This includes avoiding companies in prohibited sectors (alcohol, gambling, conventional banking), maintaining healthy financial ratios, and ensuring profit comes from halal business activities. NS-AFIA applies the six tests in the PSX KMI-30 brochure of September 2026. A company with a missing figure is reported as insufficient evidence, never as a pass.',
-    reference: {
-      label: 'PSX KMI-30 brochure, September 2026',
-      url: 'https://www.psx.com.pk/psx/themes/psx/uploads/brochure-kmi-30-index-September-2026.pdf',
-    },
+    id: 'prices',
+    question: 'Where do the prices come from, and how fresh are they?',
+    answer: <><p>The market table is read from the PSX website once every trading day. The time of that reading is written next to the table, in Pakistan time.</p>
+      <p>Prices do not move during the day here. If a reading fails, the table says so and shows no price in its place.</p></>,
   },
   {
-    id: 'dcf-valuation',
-    question: '💰 How is Intrinsic Value calculated using DCF?',
-    answer:
-      'Discounted Cash Flow (DCF) analysis projects a company\'s future cash flows and discounts them to present value using the Weighted Average Cost of Capital (WACC). This method provides an intrinsic value estimate independent of market sentiment. Our DCF model includes free cash flow forecasts, terminal value calculations, and margin of safety margins.',
-    reference: {
-      label: 'DCF Analysis Guide',
-      url: 'https://www.investopedia.com/terms/d/dcf.asp',
-    },
+    id: 'shariah-screening',
+    question: 'What is Shariah screening?',
+    answer: <><p>It checks a company against six tests: what the business does, its debt, its investments, its non-compliant income, its illiquid assets and its share price against net liquid assets. All six must be met.</p>
+      <p>If one figure is missing, the result is “Insufficient evidence”. It is never counted as a pass. The result is a summary of the tests, not a religious ruling.</p></>,
   },
   {
-    id: 'ai-memo',
-    question: '🤖 How are AI research memos written?',
-    answer:
-      'A Google Gemini model describes the company accounts stored here: what supports the case, what weakens it and what to check next. It gives no buy, sell or hold signals and no price targets. If the accounts are missing or have no source, the memo is shown as unavailable.',
+    id: 'kmi-30',
+    question: 'What is the KMI-30?',
+    answer: <p>It is a PSX index of 30 companies that pass Shariah screening. The six tests used here follow the method PSX publishes for that index.</p>,
   },
   {
-    id: 'price-change',
-    question: '📈 What does the percentage change represent?',
-    answer:
-      'The percentage change (%) shows the daily price movement of a stock compared to the previous trading day\'s closing price. Green indicates price gains, while red indicates losses. This metric helps investors quickly assess daily volatility and market sentiment.',
-    reference: {
-      label: 'Stock Price Change Explained',
-      url: 'https://www.investopedia.com/terms/p/price-appreciation.asp',
-    },
+    id: 'memos',
+    question: 'How are research memos written?',
+    answer: <p>Code will do every calculation from a company’s published accounts, and an AI model will explain the figures in words. A person approves each memo before it is shown. Memos are not available yet, because company accounts are not loaded.</p>,
   },
   {
-    id: 'market-data-freshness',
-    question: '🔄 How fresh is the market data?',
-    answer:
-      'Prices are updated once every trading day. The data freshness indicator in the top ticker shows when the last update occurred. All timestamps are in Pakistan Standard Time (PST).',
-    reference: {
-      label: 'PSX Market Hours',
-      url: 'https://www.psx.com.pk/pages/timing-information',
-    },
+    id: 'advice',
+    question: 'Does NS-AFIA tell me what to do with a share?',
+    answer: <p>No. It gives no trading signals, no price targets and no ratings. It shows figures and where they came from, so you can check them and decide for yourself.</p>,
   },
   {
-    id: 'sector-analysis',
-    question: '🏭 How are sectors classified?',
-    answer:
-      'Stocks are classified into sectors based on their primary business activities: Banking, Oil & Gas, Cement, Telecommunications, Automobiles, and more. Sector analysis helps identify diversification opportunities and understand market exposure across different industries.',
-    reference: {
-      label: 'PSX Sector Classification',
-      url: 'https://www.psx.com.pk/',
-    },
+    id: 'plans',
+    question: 'How do I change my plan?',
+    answer: <p>Paid plans cannot be bought yet. The pricing page shows what each plan is meant to include and lets you ask for early access.</p>,
   },
   {
-    id: 'ratings-explained',
-    question: '⭐ What do the Shariah Compliance ratings mean?',
-    answer:
-      'The rating runs from 0 to 5. Five means all six screening tests are met, each failed test lowers it, and 0 means a figure is missing. It is NS-AFIA’s own summary, not a religious ruling or a PSX rating.',
-    reference: {
-      label: 'PSX KMI-30 brochure, September 2026',
-      url: 'https://www.psx.com.pk/psx/themes/psx/uploads/brochure-kmi-30-index-September-2026.pdf',
-    },
+    id: 'delete-account',
+    question: 'How do I delete my account?',
+    answer: <p>Send us a message through the contact form from the email address on your account. We remove the account and confirm by email.</p>,
   },
 ];

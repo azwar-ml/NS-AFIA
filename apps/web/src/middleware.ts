@@ -12,5 +12,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/portfolio', '/dashboard', '/terminal', '/market-overview', '/news', '/shariah', '/health', '/support', '/ai-committee', '/onboarding', '/account', '/settings', '/admin/:path*'],
+  matcher: ['/portfolio', '/dashboard', '/terminal', '/market-overview', '/news', '/shariah', '/valuation', '/health', '/support', '/ai-committee', '/onboarding', '/account', '/settings', '/admin/:path*'],
 };

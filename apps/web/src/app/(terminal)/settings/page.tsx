@@ -1,2 +1,6 @@
 import { redirect } from 'next/navigation';
-export default function Page(){redirect('/account');}
+
+/** Settings live on the account page. The old address still works. */
+export default function SettingsPage() {
+  redirect('/account');
+}

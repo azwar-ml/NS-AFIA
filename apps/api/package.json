@@ -1,7 +1,7 @@
 {
   "name": "kmi-30-backend",
   "version": "1.0.0",
-  "description": "KMI-30 Alpha v4.0 - High-performance SaaS platform for Top 30 PSX stocks",
+  "description": "NS-AFIA API",
   "main": "dist/main.js",
   "scripts": {
     "build": "nest build",
@@ -37,6 +37,7 @@
     "@nestjs/platform-express": "^10.3.0",
     "@nestjs/schedule": "^4.1.0",
     "@nestjs/throttler": "^5.1.0",
+    "@ns-afia/plan-rules": "workspace:*",
     "@prisma/client": "^5.22.0",
     "@types/bcrypt": "^6.0.0",
     "axios": "^1.22.0",
@@ -48,12 +49,10 @@
     "dotenv": "^16.4.5",
     "helmet": "^7.1.0",
     "jszip": "^3.10.1",
-    "jwt-decode": "^4.0.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.1.14",
-    "rxjs": "^7.8.1",
-    "uuid": "^9.0.1"
+    "rxjs": "^7.8.1"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.3.2",

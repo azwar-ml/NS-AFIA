@@ -3,9 +3,13 @@
 import { authDestination, useAuth } from '@/context/AuthContext';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { siteFont } from '@/components/public-site/font';
+import { ThemeScript } from '@/components/public-site/theme-script';
+import { LoadingBlock } from '@/components/app/kit';
 
 /**
- * ProtectedRoute Guard - Redirects unauthenticated users to login
+ * Sends a visitor without a session to the sign-in page. This is for comfort only:
+ * the API checks the session on every request.
  */
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -22,16 +26,10 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }, [isLoading, isAuthenticated, needsOnboarding, pathname, router, user]);
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-bloomberg flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block animate-spin mb-4">
-            <div className="w-12 h-12 border-4 border-slate-700 border-t-trust rounded-full" />
-          </div>
-          <p className="text-slate-400">Authenticating...</p>
-        </div>
-      </div>
-    );
+    return <div className={`public-site app-gate ${siteFont.variable}`}>
+      <ThemeScript/>
+      <div><p className="app-small app-muted" style={{ marginBottom: 'var(--space-3)' }}>Checking your sign-in</p><LoadingBlock label="Checking your sign-in" lines={3}/></div>
+    </div>;
   }
 
   if (!isAuthenticated || needsOnboarding) {

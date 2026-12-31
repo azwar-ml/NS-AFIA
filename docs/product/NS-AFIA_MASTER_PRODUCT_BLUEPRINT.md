@@ -5,6 +5,8 @@ Version: 1.0 | Date: 2026-12-01 | Status: Proposed architecture
 
 > Product development only. This is a target specification, not a claim of implemented functionality. Existing KMi-30 code has not been independently audited.
 
+> **Read with the owner's later decisions** in the [build plan](../BUILD_PLAN.md#owner-decisions). Where this text describes buy, sell or hold signals, automatic decisions or a KMI-30-only product, the decisions win: NS-AFIA covers the whole PSX, gives no signals, and a human approves financial and Shariah content. Status and next steps are only in the build plan.
+
 ## I. Product vision and scope
 
 ### 01. Core objectives
@@ -16,7 +18,7 @@ Version: 1.0 | Date: 2026-12-01 | Status: Proposed architecture
 
 ### 02. Target users
 - Beginners, retail investors, value investors, active traders, analysts, equity researchers, portfolio managers, asset managers, brokerages, research organizations, institutional investors and FinTech companies.
-- Equity Mechanism is a potential pilot customer, not a confirmed buyer.
+- A named pilot customer is possible but not confirmed.
 
 ## II. Master system architecture
 

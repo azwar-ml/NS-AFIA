@@ -1,0 +1,374 @@
+/* Sign-in pages: /login, /register, /verify-email, /forgot-password, /reset-password, /passwordless.
+   Colours come from the --site-* tokens in styles/public-site.css. The one addition is --auth-danger:
+   the design system's #ffaaa4 is for dark forms only, so the light theme uses a dark red that can be read. */
+
+.auth-page {
+  --auth-danger: #ffaaa4;
+  --auth-field-border: color-mix(in srgb, var(--site-muted) 55%, var(--site-surface));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+}
+[data-site-theme=light] .auth-page {
+  --auth-danger: #a3261c;
+  --auth-field-border: color-mix(in srgb, var(--site-muted) 80%, var(--site-surface));
+}
+
+.auth-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Left panel: wide screens only. Dark in both themes, so its heading is always readable. */
+.auth-panel { display: none; }
+
+/* Right column */
+.auth-column { display: flex; flex-direction: column; min-width: 0; min-height: 100svh; }
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--site-border);
+}
+.auth-icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--site-muted);
+}
+.auth-icon-button:hover { border-color: var(--auth-field-border); color: var(--site-ink); }
+
+.auth-main {
+  flex: 1;
+  width: min(100%, 29.5rem);
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4) var(--space-7);
+}
+.auth-main h1 {
+  margin-bottom: var(--space-2);
+  font-size: min(var(--type-h2), 2.125rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: var(--track-heading);
+}
+.auth-lead { margin-bottom: var(--space-6); color: var(--site-muted); font-size: var(--type-body); }
+
+/* Form */
+.auth-form { display: grid; gap: var(--space-5); }
+.auth-field { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.auth-field > label,
+.auth-field > legend {
+  padding: 0;
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.auth-field > legend { margin-bottom: var(--space-2); }
+.auth-field input:not([type=checkbox]) {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--auth-field-border);
+  border-radius: var(--radius-control);
+  background: var(--site-surface);
+  color: var(--site-ink);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.auth-field input:hover { border-color: var(--site-muted); }
+.auth-field input:focus-visible { border-color: var(--site-accent); outline-offset: 1px; }
+/* Keeps a browser-filled field in the page's colours. */
+.auth-field input:autofill {
+  -webkit-text-fill-color: var(--site-ink);
+  box-shadow: 0 0 0 100px var(--site-surface) inset;
+  caret-color: var(--site-ink);
+}
+
+/* Password: the label and "Forgot password?" share a row; the link comes after the field for the keyboard. */
+.auth-field-password { grid-template-columns: minmax(0, 1fr) auto; }
+.auth-field-password > label { grid-area: 1 / 1; align-self: center; }
+.auth-field-password > .auth-field-aside { grid-area: 1 / 2; }
+.auth-field-password > .auth-password { grid-area: 2 / 1 / auto / -1; }
+.auth-field-password > :is(.auth-rules, .auth-rule) { grid-area: 3 / 1 / auto / -1; }
+.auth-field-aside {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  margin-block: -12px -8px;
+  color: var(--site-accent);
+  font-size: var(--type-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.auth-field-aside:hover { text-decoration-thickness: 2px; }
+.auth-password { position: relative; }
+.auth-password input:not([type=checkbox]) { padding-inline-end: 3.25rem; }
+.auth-reveal {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  color: var(--site-muted);
+}
+.auth-reveal:hover { color: var(--site-ink); }
+.auth-reveal[aria-pressed=true] { color: var(--site-accent); }
+
+/* Password rules: an icon and words for each rule, never colour alone. */
+.auth-rules { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.auth-rule {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+  line-height: 1.45;
+}
+.auth-rule svg { margin-top: 0.15rem; }
+.auth-rule[data-met=true] { color: var(--site-ink); }
+.auth-rule[data-met=true] svg { color: var(--site-accent); }
+.auth-rule[data-met=wrong] { color: var(--auth-danger); }
+
+/* Six-digit code */
+.auth-otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); }
+.auth-otp input:not([type=checkbox]) {
+  min-height: 3.5rem;
+  padding: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.auth-text-button {
+  justify-self: start;
+  min-height: 44px;
+  margin-block: calc(var(--space-3) * -1);
+  color: var(--site-accent);
+  font-size: var(--type-small);
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.auth-text-button:disabled { color: var(--site-muted); text-decoration: none; cursor: not-allowed; }
+
+/* Terms */
+.auth-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+/* The forms plugin draws the box itself: it fills a ticked box with the text colour and adds a white tick. */
+.auth-check input {
+  --tw-ring-color: var(--site-accent);
+  --tw-ring-offset-color: var(--site-bg);
+  width: 1.25rem;
+  height: 1.25rem;
+  border-color: var(--auth-field-border);
+  border-radius: 4px;
+  background-color: var(--site-surface);
+  color: #19754b;
+}
+.auth-check input:hover { border-color: var(--site-muted); }
+.auth-check input:checked { border-color: var(--site-accent); }
+.auth-check a,
+.auth-links a,
+.auth-foot a {
+  color: var(--site-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.auth-check a:hover,
+.auth-links a:hover,
+.auth-foot a:hover { text-decoration-thickness: 2px; }
+
+/* Main button */
+.site-button.auth-submit { width: 100%; font-size: 1rem; }
+[data-site-theme=light] .site-button.auth-submit { background: var(--site-accent); color: var(--site-surface); }
+[data-site-theme=light] .site-button.auth-submit:hover:not(:disabled) { background: color-mix(in srgb, var(--site-accent) 82%, var(--site-ink)); }
+.auth-spinner {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: auth-spin .8s linear infinite;
+}
+@keyframes auth-spin { to { rotate: 1turn; } }
+
+/* "Accounts are opening soon" sits under the lead text. It keeps its room while the check runs, so the form never jumps.
+   Where the account service answered last time (set before the first paint), the room is not kept. */
+.auth-soon { margin-block: calc(var(--space-3) * -1) var(--space-5); }
+.auth-soon[aria-hidden=true] { visibility: hidden; }
+[data-auth-accounts=open] .auth-soon[aria-hidden=true] { display: none; }
+
+/* Messages sit under the main button, so nothing above them moves when one appears. */
+.auth-messages { display: grid; gap: var(--space-3); scroll-margin-block: var(--space-5); }
+.auth-messages:empty { display: none; }
+.auth-note {
+  --note-colour: var(--site-accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--site-border);
+  border-inline-start: 3px solid var(--note-colour);
+  border-radius: var(--radius-control);
+  background: var(--site-surface);
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  line-height: 1.5;
+}
+.auth-note[data-tone=error] { --note-colour: var(--auth-danger); }
+.auth-note svg { margin-top: 0.125rem; color: var(--note-colour); }
+.auth-note strong { display: block; font-weight: 650; }
+
+/* Other ways in */
+.auth-other { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+.auth-divider::before,
+.auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--site-border); }
+.auth-alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--auth-field-border);
+  border-radius: var(--radius-control);
+  background: var(--site-surface);
+  color: var(--site-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  transition: border-color .2s;
+}
+.auth-alt:hover { border-color: var(--site-accent); }
+.auth-alt svg { flex: none; }
+.auth-alt[aria-disabled=true] { opacity: .6; cursor: not-allowed; }
+.auth-alt[aria-disabled=true]:hover { border-color: var(--auth-field-border); }
+.auth-hint { color: var(--site-muted); font-size: var(--type-small); }
+
+.auth-links {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-5);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+.auth-links p { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); }
+.auth-links a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.auth-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--site-border);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+.auth-foot ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); margin: 0; padding: 0; list-style: none; }
+.auth-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--site-muted); font-weight: 500; }
+.auth-foot a:hover { color: var(--site-ink); }
+
+@media (min-width: 960px) {
+  .auth-page { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+
+  .auth-panel {
+    /* The dark values, whatever the theme. */
+    --site-ink: #f3f7ec;
+    --site-muted: #a3b4aa;
+    --site-accent: #8ef0aa;
+    --site-border: #253a32;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-6);
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding: var(--space-6) clamp(2rem, 4vw, 3.5rem);
+    overflow: hidden;
+    isolation: isolate;
+    border-inline-end: 1px solid var(--site-border);
+    background: #081412;
+    color: var(--site-ink);
+  }
+  .auth-panel > img { z-index: -2; object-fit: cover; }
+  .auth-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, #081412eb 0%, #081412d6 45%, #081412f5 100%);
+  }
+  .auth-panel-body { display: grid; gap: var(--space-6); max-width: 30rem; }
+  .auth-panel-title {
+    color: #f3f7ec;
+    font-size: clamp(1.875rem, 2.9vw, 2.625rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: var(--track-heading);
+    text-wrap: balance;
+  }
+  .auth-points { display: grid; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+  .auth-points li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); }
+  .auth-points svg { margin-top: 0.2rem; color: var(--site-accent); }
+  .auth-points strong { display: block; color: var(--site-ink); font-size: var(--type-body); font-weight: 650; }
+  .auth-points span { color: var(--site-muted); font-size: var(--type-small); }
+  .auth-panel-foot { max-width: 30rem; color: var(--site-muted); font-size: var(--type-small); }
+
+  .auth-top { justify-content: flex-end; padding: var(--space-4) var(--space-5) 0; border-bottom: 0; }
+  .auth-top .brand-lockup { display: none; }
+  .auth-main { padding-top: clamp(var(--space-5), 7vh, 5rem); }
+  /* Short forms start lower, level with the panel's text. A fixed start, so a message never moves the form. */
+  .auth-main:has(> .auth-form:is([data-mode=forgot-password], [data-mode=passwordless], [data-mode=verify-email])) { padding-top: clamp(var(--space-5), 17vh, 10rem); }
+  .auth-foot { padding-inline: var(--space-6); }
+}
+/* A wide but very short window: let the panel scroll with the page instead of cutting its text. */
+@media (min-width: 960px) and (max-height: 560px) {
+  .auth-panel { position: static; height: auto; min-height: 100svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-spinner { border-inline-end-color: currentColor; opacity: .6; }
+}

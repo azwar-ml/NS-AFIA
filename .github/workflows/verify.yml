@@ -33,6 +33,8 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/ns_afia_ci
       JWT_SECRET: synthetic-ci-only-secret
       NEXT_TELEMETRY_DISABLED: '1'
+      # Nothing listens here, so a CI build never loads PSX. The build must still pass: the table falls back to names.
+      PSX_KSE100_URL: http://127.0.0.1:1/kse100
       PRISMA_HIDE_UPDATE_MESSAGE: '1'
     steps:
       - uses: actions/checkout@v4

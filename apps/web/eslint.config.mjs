@@ -1,7 +1,8 @@
 import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
 
 const config = [
-  { ignores: ['.next/**', 'build/**', 'next-env.d.ts'] },
+  // .next-* covers a second output folder chosen with NEXT_DIST_DIR.
+  { ignores: ['.next/**', '.next-*/**', 'build/**', 'next-env.d.ts'] },
   ...nextCoreWebVitals,
   {
     // New in eslint-config-next 16. Five existing effects trip it, two of them in sign-in code.

@@ -1,0 +1,230 @@
+/* Research: code-drawn covers, article cards, the index, category pages and the homepage section.
+   Colours come from the --site-* tokens in styles/public-site.css, so both themes follow. */
+
+.research-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Cover */
+.research-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: color-mix(in srgb, var(--site-accent) 7%, var(--site-surface));
+  color: var(--site-accent);
+}
+
+/* Card */
+.research-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+  transition: border-color .2s;
+}
+.research-card:hover { border-color: var(--site-accent); }
+.research-card .research-card-cover { flex: none; border-bottom: 1px solid var(--site-border); }
+.research-card-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-5); }
+.research-card-category {
+  color: var(--site-accent);
+  font-size: var(--type-label);
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.research-card .research-card-title {
+  font-size: var(--type-h3);
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+/* The one link covers the whole card. */
+.research-card-title a::after { content: ''; position: absolute; inset: 0; }
+.research-card:hover .research-card-title a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.research-card-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--site-muted);
+  font-size: 0.9375rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+.research-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+@supports selector(:has(a)) {
+  .research-card:has(.research-card-title a:focus-visible) { outline: 2px solid var(--site-accent); outline-offset: 3px; }
+  .research-card .research-card-title a:focus-visible { outline: none; }
+}
+
+/* The newest article, wide, at the top of /research. */
+.research-card.is-featured { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); box-shadow: var(--shadow-panel); }
+.research-card.is-featured .research-card-cover { height: 100%; min-height: 300px; aspect-ratio: auto; border-right: 1px solid var(--site-border); border-bottom: 0; }
+.research-card.is-featured .research-card-body { justify-content: center; gap: var(--space-4); padding: var(--space-7) var(--space-6); }
+.research-card.is-featured .research-card-title { font-size: clamp(1.5rem, 2.3vw, 2rem); font-weight: 680; line-height: 1.18; letter-spacing: var(--track-heading); }
+.research-card.is-featured .research-card-summary { display: block; font-size: var(--type-body); }
+.research-card.is-featured .research-card-meta { margin-top: 0; }
+
+/* Lists of cards */
+.research-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); }
+.research-grid > li { display: grid; min-width: 0; }
+/* In a list the cover is a low band, so the titles sit near the top and the list is quick to scan.
+   The newest article and the homepage row keep the tall cover. */
+.research-grid:not(.is-row) .research-card-cover, .ra-related-grid .research-card-cover { aspect-ratio: 3 / 1; }
+
+/* Index page head */
+.research-index .inner-lead { margin-bottom: var(--space-2); }
+.research-method { margin-bottom: var(--space-6); }
+.research-method .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.research-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--site-muted); font-size: var(--type-small); }
+.research-crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--site-accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.research-crumbs a:hover { text-decoration-thickness: 2px; }
+.research-index .research-crumbs + .inner-title { margin-top: 0; }
+
+/* Search and filters */
+.research-tools { display: grid; gap: var(--space-4); margin-block: var(--space-7) var(--space-5); }
+.research-search { position: relative; max-width: 560px; }
+.research-search svg { position: absolute; inset-block-start: 50%; inset-inline-start: 14px; translate: 0 -50%; color: var(--site-muted); pointer-events: none; }
+.research-search input {
+  width: 100%;
+  min-height: 48px;
+  padding-block: 10px;
+  padding-inline: 44px 14px;
+  border: 1px solid color-mix(in srgb, var(--site-muted) 60%, var(--site-border));
+  border-radius: var(--radius-control);
+  background: var(--site-surface);
+  color: var(--site-ink);
+  font-size: var(--type-body);
+}
+.research-search input::placeholder { color: var(--site-muted); opacity: 1; }
+.research-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.research-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--site-muted) 45%, var(--site-border));
+  border-radius: 22px;
+  background: var(--site-surface);
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  font-weight: 550;
+  line-height: 1.3;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.research-filters button:hover { border-color: var(--site-accent); }
+.research-filters button[aria-pressed=true] {
+  border-color: var(--site-accent);
+  background: color-mix(in srgb, var(--site-accent) 13%, var(--site-surface));
+  color: var(--site-accent);
+  font-weight: 650;
+}
+.research-filters .research-filter-count { color: var(--site-muted); font-variant-numeric: tabular-nums; font-weight: 500; }
+.research-filters button:focus-visible { border-radius: 22px; }
+
+.research-status { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-5); color: var(--site-muted); font-size: var(--type-small); }
+.research-status strong { color: var(--site-ink); font-size: var(--type-body); font-weight: 650; }
+.research-results > .research-card.is-featured { margin-bottom: var(--space-5); }
+
+.research-empty { padding: var(--space-7) var(--space-5); border: 1px dashed var(--site-muted); border-radius: var(--radius-panel); text-align: center; }
+.research-empty h2 { font-size: var(--type-h3); font-weight: 650; overflow-wrap: anywhere; }
+.research-empty p { max-width: 52ch; margin: var(--space-2) auto var(--space-5); color: var(--site-muted); }
+.research-empty .site-button.secondary { border-color: var(--site-muted); background: transparent; color: var(--site-ink); }
+.research-empty .site-button.secondary:hover { border-color: var(--site-accent); color: var(--site-accent); }
+
+/* Category directory under the list, and the links between category pages. */
+.research-categories { margin-top: var(--space-section); }
+.research-categories > h2 { margin-bottom: var(--space-5); font-size: var(--type-h2); font-weight: 680; line-height: 1.14; letter-spacing: var(--track-heading); }
+.research-category-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.research-category-list > li { display: grid; min-width: 0; }
+.research-category-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--site-border);
+  border-radius: var(--radius-panel);
+  background: var(--site-surface);
+  transition: border-color .2s;
+}
+.research-category-link:hover { border-color: var(--site-accent); }
+.research-category-link:focus-visible { border-radius: var(--radius-panel); }
+.research-category-link h3 { font-size: var(--type-h3); font-weight: 650; line-height: 1.3; letter-spacing: -0.015em; }
+.research-category-link p { color: var(--site-muted); font-size: 0.9375rem; }
+.research-category-link .research-category-count { margin-top: auto; padding-top: var(--space-2); color: var(--site-accent); font-size: var(--type-small); font-weight: 600; }
+
+.research-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--site-border); }
+.research-more h2 { width: 100%; font-size: var(--type-body); font-weight: 650; }
+.research-more a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--site-muted) 45%, var(--site-border));
+  border-radius: 22px;
+  background: var(--site-surface);
+  font-size: var(--type-small);
+  font-weight: 550;
+  transition: border-color .2s, color .2s;
+}
+.research-more a:hover { border-color: var(--site-accent); color: var(--site-accent); }
+.research-more a:focus-visible { border-radius: 22px; }
+.research-more a span { color: var(--site-muted); font-variant-numeric: tabular-nums; }
+
+/* Shown in place of the cards when the articles cannot be read. */
+.research-problem { padding: var(--space-5); border: 1px dashed var(--site-muted); border-radius: var(--radius-panel); color: var(--site-muted); }
+
+@media (max-width: 1000px) {
+  .research-grid, .research-category-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .research-card.is-featured .research-card-body { padding: var(--space-6) var(--space-5); }
+  /* Three cards in two columns leave a gap, so the homepage row sets the third beside its cover. */
+  .research-grid.is-row > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .research-grid.is-row > li:last-child:nth-child(odd) .research-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .research-grid.is-row > li:last-child:nth-child(odd) .research-card-cover { height: 100%; aspect-ratio: auto; border-right: 1px solid var(--site-border); border-bottom: 0; }
+}
+@media (max-width: 760px) {
+  .research-card.is-featured { display: flex; }
+  .research-card.is-featured .research-card-cover { height: auto; min-height: 0; aspect-ratio: 16 / 9; border-right: 0; border-bottom: 1px solid var(--site-border); }
+  .research-card.is-featured .research-card-body { padding: var(--space-5); }
+  .research-tools { margin-top: var(--space-6); }
+}
+@media (max-width: 620px) {
+  .research-grid, .research-category-list { grid-template-columns: 1fr; }
+  .research-grid.is-row > li:last-child:nth-child(odd) .research-card { display: flex; }
+  .research-grid.is-row > li:last-child:nth-child(odd) .research-card-cover { height: auto; aspect-ratio: 16 / 9; border-right: 0; border-bottom: 1px solid var(--site-border); }
+  .research-search { max-width: none; }
+
+  /* Long lists on a phone: a small cover beside the title, so 37 articles stay quick to scan. */
+  .research-grid:not(.is-row) { gap: var(--space-3); }
+  .research-grid:not(.is-row) .research-card { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-4); padding: var(--space-4); }
+  .research-grid:not(.is-row) .research-card-cover { grid-row: 1 / span 2; width: 72px; height: 72px; aspect-ratio: auto; border: 1px solid var(--site-border); border-radius: var(--radius-control); }
+  .research-grid:not(.is-row) .research-card-body { display: contents; }
+  .research-grid:not(.is-row) :is(.research-card-category, .research-card-title) { grid-column: 2; }
+  .research-grid:not(.is-row) .research-card-category { align-self: end; }
+  .research-grid:not(.is-row) .research-card-title { font-size: 1.0625rem; }
+  .research-grid:not(.is-row) :is(.research-card-summary, .research-card-meta) { grid-column: 1 / -1; }
+  .research-grid:not(.is-row) .research-card-summary { -webkit-line-clamp: 3; line-clamp: 3; }
+  .research-grid:not(.is-row) .research-card-meta { padding-top: 0; }
+}

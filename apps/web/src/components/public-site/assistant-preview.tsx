@@ -19,7 +19,7 @@ const preparedAnswers = [
   {
     question: 'Where do the prices come from?',
     answer:
-      'Prices in NS-AFIA today are sample data, so do not rely on them. Once daily updates start, each price will carry its source and date.',
+      'Prices in the homepage table come from the Pakistan Stock Exchange (PSX) website. They are read once every trading day and checked before they are shown. The table gives the date and time of the reading and links to PSX.',
   },
   {
     question: 'Will NS-AFIA tell me what to buy?',
@@ -31,8 +31,9 @@ const preparedAnswers = [
 /** The research assistant is not built. This section only shows answers that were written in advance. */
 export function AssistantPreview() {
   const headingId = useId();
-  const [chosenIndex, setChosenIndex] = useState<number | null>(null);
-  const chosen = chosenIndex === null ? null : preparedAnswers[chosenIndex];
+  // The first question starts chosen, so the panel never opens as an empty box.
+  const [chosenIndex, setChosenIndex] = useState(0);
+  const chosen = preparedAnswers[chosenIndex];
 
   // data-reveal has an empty value on purpose: written bare, React renders "true", which reveal.tsx reads as already shown.
   return (
@@ -64,21 +65,17 @@ export function AssistantPreview() {
           </p>
 
           <div className="assistant-thread" aria-live="polite">
-            {chosen ? (
-              // The key restarts the short fade when another question is chosen.
-              <div className="assistant-exchange" key={chosen.question}>
-                <p className="assistant-bubble is-visitor">
-                  <span className="sr-only">Your question: </span>
-                  {chosen.question}
-                </p>
-                <div className="assistant-bubble">
-                  <p className="assistant-bubble-label">Prepared answer</p>
-                  <p>{chosen.answer}</p>
-                </div>
+            {/* The key restarts the short fade when another question is chosen. */}
+            <div className="assistant-exchange" key={chosen.question}>
+              <p className="assistant-bubble is-visitor">
+                <span className="sr-only">Your question: </span>
+                {chosen.question}
+              </p>
+              <div className="assistant-bubble">
+                <p className="assistant-bubble-label">Prepared answer</p>
+                <p>{chosen.answer}</p>
               </div>
-            ) : (
-              <p className="assistant-bubble">Choose a question below to see a prepared answer.</p>
-            )}
+            </div>
           </div>
 
           <div className="assistant-questions" role="group" aria-label="Example questions">

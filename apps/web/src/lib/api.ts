@@ -1,12 +1,10 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
+import type { AdminAccount, AdminAccountChange, AdminAccountsPage, AdminAccountsQuery, ContactInquiry } from '@/types/api';
 
 // Same address as the site: next.config.js forwards /api to API_ORIGIN, so the sign-in cookie always applies.
 export const BASE_API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
-/**
- * Create Axios instance with JWT interceptor
- * Automatically injects Authorization header from localStorage
- */
+/** One Axios instance. The sign-in cookie travels with every request; nothing is read from localStorage. */
 const api: AxiosInstance = axios.create({
   baseURL: BASE_API_URL,
   timeout: 30000,
@@ -65,8 +63,39 @@ export const adminAPI = {
   getLatencyLogs: () => api.get('/stocks/admin/logs/latency'),
 };
 
+// Administration: people and contact messages. The API checks the role on every call.
+export const adminAccountsAPI = {
+  list: (query: AdminAccountsQuery = {}) => {
+    const params: Record<string, string | number> = {};
+    if (query.search) params.search = query.search;
+    if (query.plan) params.plan = query.plan;
+    if (query.role) params.role = query.role;
+    params.page = query.page ?? 1;
+    params.pageSize = query.pageSize ?? 20;
+    return api.get<AdminAccountsPage>('/admin/accounts', { params });
+  },
+  update: (id: string, change: AdminAccountChange) =>
+    api.patch<AdminAccount>(`/admin/accounts/${encodeURIComponent(id)}`, change),
+  inquiries: () => api.get<ContactInquiry[]>('/admin/inquiries'),
+};
+
 // Health endpoints
 export const healthAPI = {
   getHealth: () => api.get('/health'),
   pingGemini: () => api.get('/health/gemini-ping'),
 };
+
+/** The message the API sent with a refusal, or the fallback when there is none. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const message = (error.response?.data as { message?: string | string[] } | undefined)?.message;
+    if (Array.isArray(message) && message.length) return message.join(' ');
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+  return fallback;
+}
+
+/** The HTTP status of a failed request, or null when the API could not be reached. */
+export function apiErrorStatus(error: unknown): number | null {
+  return axios.isAxiosError(error) ? error.response?.status ?? null : null;
+}

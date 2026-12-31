@@ -15,11 +15,7 @@ const config = {
         mono: ['JetBrains Mono', ...defaultTheme.fontFamily.mono],
       },
       colors: {
-        // Bloomberg Glassmorphic Palette
-        slate: {
-          950: '#030712',
-          900: '#0f172a',
-        },
+        // Older inner pages still use these names. New work uses the --site-* tokens in plain CSS.
         // Semantic Colors
         trust: '#0ea5e9',      // Sky Blue - Trust/Information
         bull: '#10b981',       // Emerald - Bull/Buy/Long
@@ -41,25 +37,6 @@ const config = {
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
-        // Bloomberg gradient
-        'gradient-bloomberg': 'linear-gradient(135deg, #030712 0%, #0f172a 100%)',
-        // Glassmorphic effect
-        'glass': 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)',
-      },
-      boxShadow: {
-        // Glassmorphic shadows
-        'glass-sm': '0 8px 32px 0 rgba(31, 38, 135, 0.37)',
-        'glass-md': '0 8px 32px 0 rgba(31, 38, 135, 0.37)',
-        'glass-lg': '0 8px 32px 0 rgba(31, 38, 135, 0.37)',
-        // Glow effects
-        'glow-trust': '0 0 20px rgba(14, 165, 233, 0.3)',
-        'glow-bull': '0 0 20px rgba(16, 185, 129, 0.3)',
-        'glow-bear': '0 0 20px rgba(239, 68, 68, 0.3)',
-        'glow-caution': '0 0 20px rgba(245, 158, 11, 0.3)',
-        // Neon glow
-        'neon-trust': '0 0 10px rgba(14, 165, 233, 0.5), 0 0 20px rgba(14, 165, 233, 0.3)',
-        'neon-bull': '0 0 10px rgba(16, 185, 129, 0.5), 0 0 20px rgba(16, 185, 129, 0.3)',
-        'neon-bear': '0 0 10px rgba(239, 68, 68, 0.5), 0 0 20px rgba(239, 68, 68, 0.3)',
       },
       keyframes: {
         fadeIn: {
@@ -77,10 +54,6 @@ const config = {
         pulse: {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '.5' },
-        },
-        glow: {
-          '0%, 100%': { boxShadow: '0 0 20px rgba(239, 68, 68, 0.3)' },
-          '50%': { boxShadow: '0 0 30px rgba(239, 68, 68, 0.5)' },
         },
         countUp: {
           '0%': { '--num': '0' },
@@ -100,7 +73,6 @@ const config = {
         slideUp: 'slideUp 0.5s ease-out',
         slideDown: 'slideDown 0.5s ease-out',
         pulse: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        glow: 'glow 2s ease-in-out infinite',
         countUp: 'countUp 2s ease-out forwards',
         marquee: 'marquee 30s linear infinite',
         shimmer: 'shimmer 2s infinite',
@@ -113,31 +85,6 @@ const config = {
   },
   plugins: [
     require('@tailwindcss/forms'),
-    // Custom utilities
-    function ({ addUtilities }: any) {
-      addUtilities({
-        '.glass': {
-          'background': 'rgba(15, 23, 42, 0.5)',
-          'backdrop-filter': 'blur(16px)',
-          'border': '1px solid rgba(255, 255, 255, 0.05)',
-        },
-        '.glass-sm': {
-          'background': 'rgba(15, 23, 42, 0.4)',
-          'backdrop-filter': 'blur(8px)',
-          'border': '1px solid rgba(255, 255, 255, 0.05)',
-        },
-        '.glass-border': {
-          'border': '1px solid rgba(255, 255, 255, 0.1)',
-          'background': 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)',
-        },
-        '.text-gradient': {
-          'background': 'linear-gradient(135deg, #0ea5e9 0%, #10b981 100%)',
-          '-webkit-background-clip': 'text',
-          '-webkit-text-fill-color': 'transparent',
-          'background-clip': 'text',
-        },
-      });
-    },
   ],
 } satisfies Config;
 

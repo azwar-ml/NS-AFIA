@@ -1,10 +1,14 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsInt, Min, Max, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
+import { Type } from 'class-transformer';
+import type { Role, SubscriptionTier } from '@prisma/client';
+import { PLAN_IDS } from '@ns-afia/plan-rules';
 import type { Request, Response } from 'express';
 import { PrismaService } from '../../integrations/prisma/prisma.service';
 import { AccountFlows, requireAccountFlows, accountFlowsEnabled, type Purpose } from './account-flows.service';
 import { AuthService } from './auth.service';
+import { AdminAccountsService, ROLES } from './admin-accounts.service';
 import { clearAuthCookie, setAuthCookie } from './auth-cookie';
 import { Roles, RolesGuard } from './roles.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -48,11 +52,19 @@ class InquiryBody {
  @IsBoolean() consent!: boolean;
  @IsOptional() @IsString() @MaxLength(200) website?: string;
 }
+class AccountsQuery {
+ @IsOptional() @IsString() @MaxLength(100) search?: string;
+ @IsOptional() @IsIn(PLAN_IDS) plan?: SubscriptionTier;
+ @IsOptional() @IsIn(ROLES) role?: Role;
+ @IsOptional() @Type(()=>Number) @IsInt() @Min(1) @Max(100_000) page:number=1;
+ @IsOptional() @Type(()=>Number) @IsInt() @Min(10) @Max(100) pageSize:number=25;
+}
 type AuthRequest = Request & { user: JwtPayload };
 
 @Controller()
 export class AccountController {
- constructor(private readonly accounts:AccountFlows,private readonly auth:AuthService,private readonly prisma:PrismaService) {}
+ constructor(private readonly accounts:AccountFlows,private readonly auth:AuthService,private readonly prisma:PrismaService,
+  private readonly adminAccounts:AdminAccountsService) {}
 
  @Post('auth/challenge/request')
  @HttpCode(202)
@@ -106,11 +118,9 @@ export class AccountController {
  @Get('admin/accounts')
  @UseGuards(JwtAuthGuard,RolesGuard)
  @Roles(['ADMIN','SUPERADMIN'])
- async accountsForReview() {
+ async accountsForReview(@Query() query:AccountsQuery) {
   requireAccountFlows();
-  return this.prisma.user.findMany({take:100,orderBy:{createdAt:'desc'},select:{
-   id:true,name:true,email:true,role:true,tier:true,createdAt:true,authProfile:{select:{emailVerifiedAt:true,googleSubject:true}},
-  }}).then(rows=>rows.map(({authProfile,...user})=>({...user,emailVerifiedAt:authProfile?.emailVerifiedAt??null,googleConnected:Boolean(authProfile?.googleSubject)})));
+  return this.adminAccounts.list(query);
  }
 
  @Patch('auth/preferences')

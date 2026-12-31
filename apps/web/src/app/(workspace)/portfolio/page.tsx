@@ -1,21 +1,12 @@
-'use client';
+import type { Metadata } from 'next';
+import { PortfolioForUser } from '@/components/app-pages/portfolio-for-user';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { authDestination, useAuth } from '@/context/AuthContext';
+export const metadata: Metadata = { title: 'Portfolio' };
 
-function PortfolioDestination() {
-  const { user } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (user) router.replace(authDestination('/portfolio', user));
-  }, [router, user]);
-
-  return <p className="p-6" role="status">Opening your workspace…</p>;
-}
-
+/**
+ * /portfolio. It used to send everyone to the dashboard. It now says honestly what the feature is and whether the
+ * person's plan includes it. The signed-in frame comes from the (workspace) layout.
+ */
 export default function PortfolioPage() {
-  return <ProtectedRoute><PortfolioDestination /></ProtectedRoute>;
+  return <PortfolioForUser/>;
 }

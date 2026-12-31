@@ -137,6 +137,8 @@
 .plan-features ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .plan-features li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); }
 .plan-features li > svg { margin-block-start: 3px; color: var(--site-accent); }
+/* Not built yet: no green tick. */
+.plan-features li[data-status=Planned] > svg { color: var(--site-muted); }
 .plan-features .status-label { margin-inline-start: 2px; padding-block: 1px; vertical-align: 1px; }
 
 .plan-card .plan-action { align-self: end; margin-block-start: var(--space-6); }
@@ -197,7 +199,9 @@
 .pricing-feature { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-3); }
 .pricing-table td svg { display: inline-block; vertical-align: middle; }
 .pricing-yes { color: var(--site-accent); }
-.pricing-no { color: var(--site-muted); }
+.pricing-no, .pricing-planned { color: var(--site-muted); }
+/* Only where the table is wider than the screen. */
+.pricing-scroll-hint { display: none; margin: 0 0 var(--space-3); color: var(--site-muted); font-size: var(--type-small); }
 
 .pricing-note { max-inline-size: 75ch; margin: var(--space-5) 0 0; color: var(--site-muted); font-size: var(--type-small); }
 
@@ -212,5 +216,9 @@
   .pricing-table { inline-size: max-content; min-inline-size: 100%; }
   .pricing-table thead th:not(:first-child) { inline-size: auto; min-inline-size: 84px; }
   .pricing-table :is(th, td) { padding-inline: var(--space-3); }
-  .pricing-table :is(th, td):first-child { inline-size: 156px; min-inline-size: 156px; padding-inline-start: var(--space-4); }
+  .pricing-table :is(th, td):first-child { inline-size: 124px; min-inline-size: 124px; padding-inline-start: var(--space-3); }
+  .pricing-scroll-hint { display: block; }
 }
+
+/* A limit in words, for example "5 companies". */
+.pricing-limit { display: inline-block; color: var(--site-ink); font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -1,5 +1,6 @@
 import { AccountFlows } from './account-flows.service';
 import { AccountController } from './account.controller';
+import { AdminAccountsService } from './admin-accounts.service';
 import { MailService } from './mail.service';
 import { GoogleController } from './google.controller';
 import { Module } from '@nestjs/common';
@@ -25,7 +26,7 @@ import { PrismaModule } from '../../integrations/prisma/prisma.module';
     }),
   ],
   controllers: [AuthController, AccountController, GoogleController],
-  providers: [AuthService, AccountFlows, MailService, JwtStrategy, RolesGuard],
-  exports: [AuthService, JwtStrategy, RolesGuard],
+  providers: [AuthService, AccountFlows, AdminAccountsService, MailService, JwtStrategy, RolesGuard],
+  exports: [AuthService, AdminAccountsService, JwtStrategy, RolesGuard],
 })
 export class AuthModule {}

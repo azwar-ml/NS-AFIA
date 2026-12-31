@@ -1,7 +1,7 @@
 {
   "name": "ns-afia",
   "version": "1.0.0",
-  "description": "KMI-30 Alpha v4.0 - High-performance SaaS platform for Top 30 PSX stocks",
+  "description": "NS-AFIA - research platform for the Pakistan Stock Exchange",
   "private": true,
   "scripts": {
     "dev": "powershell.exe -NoProfile -File scripts/start-dev.ps1",
@@ -22,8 +22,7 @@
     "dev:services": "concurrently --kill-others-on-fail --names api,web \"npm run dev:backend\" \"npm run dev:frontend\""
   },
   "devDependencies": {
-    "concurrently": "^8.2.2",
-    "turbo": "^2.5.0"
+    "concurrently": "^8.2.2"
   },
   "engines": {
     "node": ">=22"

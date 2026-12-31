@@ -1,106 +1,160 @@
 # NS-AFIA build plan
 
-The single build order. It replaces the different phase, stage and track numbers in the other documents, which remain the source for detail.
+The only plan. It says what is done, what is next and what each phase needs from the owner. Other documents hold detail; if one disagrees with this file, this file wins. [docs/README.md](README.md) lists the other documents.
 
-**Current step: 2** · Last updated: 2026-12-27
+**Last updated:** 2026-12-31 · **Working branch:** `update/night-1` · The owner merges into `main`.
 
-**Goal:** a professional public website first, then the real product behind it, one working step at a time. The logo and colours stay as they are.
+**Goal:** a professional public website first, then the real product behind it, one working step at a time. The logo, the Inter font and the site colours stay as they are.
 
-| Step | Work | Status | Needs from the owner |
-| --- | --- | --- | --- |
-| 1 | Next.js 16 upgrade and browser tests | **Done** | — |
-| 2 | Site frame and homepage | **Built, awaiting approval** | Approve the homepage, including its Shariah text (D4) |
-| 3 | Inner pages and pricing | Not started | Plan contents confirmed |
-| 4 | Videos | Not started | Footage choice, script approval |
-| 5 | Public chatbot | Not started | AI account, content reviewer, migration approval |
-| 6 | Website launch | Not started | Hosting, domain, email, legal review |
-| 7 | Accounts and the signed-in app | Not started | — |
-| 8 | Market data | Blocked | **Signed data licence** |
-| 9 | Verified research | Blocked | **Step 8 and a lawyer's advice** |
-| 10 | Portfolio, alerts, payments | Not started | Legal entity, payment provider |
-| 11 | Agents and expansion | Not started | Step 9 results |
+## Owner decisions
 
-**Update phases.** On 2026-12-30 the owner set eight update phases, 0 to 7. Where they differ from the steps above, the phases win.
+Newest first. A newer line wins over an older one.
 
-| Phase | Work | Status |
+| Date | Decision | Effect |
 | --- | --- | --- |
-| 0 | Safe to deploy: dependencies, one address for site and API, correct KMI-30 list, honest memos, six Shariah tests, API limits | **Built on `update/phase-0`.** Waiting for the owner: run the migration, approve the Shariah text (D4) |
-| 1 | Homepage and hero video | **Built on `update/phase-1`.** Lighthouse mobile on 2026-12-30: performance 93, accessibility 100. Open: the owner's approval of the Shariah wording (D4); the stock table (15 KSE-100 companies) shows sample data until phase 4 |
-| 2 | Sign-in | Not started |
-| 3 | Test deployment | Not started |
-| 4 | Top 15 stocks | Not started |
-| 5 | Research assistant | Not started |
-| 6 | Dashboards | Not started |
-| 7 | Walkthrough video | Not started |
+| 2026-12-31 | NS-AFIA covers the whole Pakistan Stock Exchange (PSX). Shariah screening is one service among others | No religious wording for the brand. Shariah screening appears in the feature list and the questions, not in headlines |
+| 2026-12-31 | The owner confirms his PSX licence covers automatic collection and public display | PSX prices may appear on public pages. This replaces the block in D1 |
+| 2026-12-31 | PSX is read once per trading day, soon after the market opens | Everyone sees the same saved result with its date and a link to PSX. Never write "Live" |
+| 2026-12-31 | 37 articles are published under the name "NS-AFIA Research" | No other author, team or photo is shown |
+| 2026-12-31 | Work happens on branches. The owner merges | Tonight's branch is `update/night-1` |
+| 2026-12-31 | Later, not now: real payments, the AI assistant, putting the API online, Google sign-in keys | Pages must work calmly while the API is not reachable |
+| 2026-12-30 | Eight update phases, 0 to 7, replace the earlier step numbers | See "Earlier step numbers" below |
+| 2026-12-27 | **D1** PSX only at first | Still true for the market. Its ban on public PSX figures ended on 2026-12-31 |
+| 2026-12-27 | **D2** Research and education. No automated buy, sell or hold signals | Still true |
+| 2026-12-27 | **D3** English first, ready for Urdu | Still true: no text in images, no fixed-width text boxes |
+| 2026-12-27 | **D4** A human approves financial and Shariah content before it is published | Still true |
 
-Start now, because waiting time is outside our control: ask PSX and vendors for licence quotes, and find a Pakistani securities lawyer.
+Also still true: label every feature Available, Preview or Planned, and enforce access in the API.
 
-## Website steps
+## Phases
 
-"Blueprint" is the [website blueprint](product/NS_AFIA_PUBLIC_WEBSITE_IMPLEMENTATION_BLUEPRINT.md). "Architecture" is [architecture v2](NS_AFIA_UPDATED_PRODUCT_ARCHITECTURE.md).
+| Phase | Result | Status | Needs from the owner |
+| --- | --- | --- | --- |
+| 0 | Safe to deploy | **Done** 2026-12-30, commit `938e4f8`, on `main` | Apply migration `20261230000000_six_test_screening_and_memo_evidence`. Approve the Shariah text (D4) |
+| 1 | Homepage and hero video | **Done** 2026-12-30, commits `f8004c6` and `194d321`, on `main`. Lighthouse mobile: performance 93, accessibility 100 | Approve the homepage text |
+| 2 | Sign-in | **Pages built 2026-12-31, waiting for review.** The work behind the pages is next | Review the pages. Later: email account and sending domain, Google sign-in keys, approval of the accounts migration |
+| 3 | Test deployment | Not started (later) | Hosting accounts for the website, the API and the database. One fixed test address |
+| 4 | Top 15 stocks, read once per trading day | **Built 2026-12-31, waiting for review.** Price history comes later | Review the table. Keep the PSX licence document on file |
+| 5 | Research assistant | Not started (later) | An AI account and a spending cap. Review of the saved answers, 50 at a time |
+| 6 | Dashboards | **Built 2026-12-31, waiting for review** | Review the three previews. Approve and apply migration `20261231000000_watchlist_and_notes`. Confirm the plan limits |
+| 7 | Walkthrough video | Not started | Phase 6 approved first, so the video shows the real product |
 
-### Step 1: Next.js 16 upgrade and browser tests
+The research section (articles) was added on 2026-12-31. It is not the research assistant of phase 5 and needs no AI.
 
-- Add Playwright tests for the public pages, theme switch, mobile menu and signed-out redirect on version 14, then upgrade.
-- No design or feature changes.
-- Detail: Architecture section 19.
-- **Done when:** the same tests pass before and after, all code checks and the build pass, and pages look unchanged in both themes.
+## Built on 2026-12-31, waiting for the owner's review
 
-### Step 2: Site frame and homepage
+All on branch `update/night-1`. Nothing here is merged. Setup commit: `3d3e09e`.
 
-- Header, footer, type scale, Inter font, spacing, buttons, status labels, public 404 and error pages.
-- Homepage in the Blueprint section 3 order. Leave out the video and article sections until they have content.
-- Replace "Portfolio" in the navigation with "Demo", and the empty market strip with a trust strip.
-- Replace the hand-drawn charts with real screenshots only where the screen is honest; otherwise keep a labelled illustration.
-- Public pages stop waiting for the API session check.
-- **Done when:** it meets the quality bar in `apps/web/CLAUDE.md`, works with the API off, and every claim matches the product.
+| # | Work | Look at |
+| --- | --- | --- |
+| 1 | Sign-in pages redesigned: sign in, register, verify email, forgot and reset password, email code | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/passwordless` |
+| 2 | Research section: 37 articles in six categories, a methodology page, and the latest research on the homepage | `/research`, `/research/methodology` |
+| 3 | The top 15 KSE-100 table shows real PSX numbers. Server code reads PSX once per trading day, checks the result and falls back calmly. The invented chart and the sample prices are removed | Homepage |
+| 4 | Dashboards: one app shell in the site colours; Free, paid and admin homes; one shared list of plans, features and limits in `packages/plan-rules`, used by the pricing page, the dashboards and the API; the API reads role and plan from the database; watchlist and notes endpoints; admin overview, user search, and plan or role change for super admins | `/preview/free`, `/preview/investor`, `/preview/admin` |
+| 5 | Documents: this plan and [docs/README.md](README.md). Old documents were removed from the repository and stay in the git history | This file |
+| 6 | Clean-up of unused files. Also removed: the empty packages, the Python `services` scaffold, the empty infrastructure, test and migration folders, the placeholder files and Turbo | The commit list |
+| 7 | Rounds of polish on public pages, sign-in pages and previews | The pages |
 
-### Step 3: Inner pages and pricing
+Not done by this work: the watchlist and notes migration is written but not applied; the API is not online, so sign-in and dashboards cannot be used on a public address yet.
 
-- Product, features, technology, solutions, markets, demo, about, resources, FAQ and contact, each with its own purpose instead of the same card grid.
-- Pricing: a clear selected state on Monthly/Annual (both buttons look the same today), equal cards, features on each card, and a real comparison table instead of "Capability 1, 2, 3".
-- Plan data in one shared file. Paid plans stay "early access".
-- New: `/data-sources` and `/methodology/shariah-screening`.
-- **Done when:** no page is filler, each plan lists only real or clearly planned features, and page titles, sharing images and sitemap are complete.
+## Next, in order
 
-### Step 4: Videos
+Each item needs no paid service unless it says so.
 
-- Hero: licensed footage graded to the current look, poster first, pause control, small mobile version.
-- Overview video, 60–90 seconds. The app walkthrough waits until the app has a complete real workflow.
-- Record each licence in `design/MEDIA_ASSET_REGISTRY.md`. Detail: Blueprint section 5.
-- **Done when:** licences are on file, captions and transcript exist, and the page still loads fast on mobile.
+| Order | Phase | Work | Blocked by |
+| --- | --- | --- | --- |
+| 1 | — | Owner reviews `update/night-1` and merges what is approved | Owner |
+| 2 | 0, 6 | Apply the two waiting migrations to the local database, after a backup | Owner approval |
+| 3 | 2 | Finish sign-in behind the pages: sign-up hardening, sessions that renew, a privacy check of the registration and recovery messages, tests for every admin route | — |
+| 4 | 2 | Account page: change password, linked accounts, sign out everywhere, delete account | — |
+| 5 | 6 | Company page: figures with source and date, each Shariah test with its input, limit, result and source | Fundamental data with a known source |
+| 6 | 4 | Price history: save one closing price per stock per trading day, and show a graph after five points | A place to store one small file (free tiers exist) |
+| 7 | 3 | Prepare the test deployment: container build, a health address that does not touch the database, a smoke-test script, security headers, migrations as a release step | Hosting accounts |
+| 8 | 2 | Turn on email codes and Google sign-in on the test address | Email account, Google keys |
+| 9 | 5 | Research assistant: reviewed answers first, keyword search first, refuses advice and predictions, 200 test questions | AI account, reviewer time |
+| 10 | 7 | Walkthrough video with captions and a transcript | Phase 6 approved |
 
-### Step 5: Public chatbot
+## Ideas kept from the older documents
 
-- Answers only from approved entries about the product and general finance, shows its sources, and refuses advice, price predictions and live prices.
-- Start with keyword search; add semantic search after hosting with pgvector is chosen.
-- Rate limits, daily spending cap, off switch, and a test set of at least 200 questions.
-- Detail: Blueprint section 8, Architecture sections 6 to 8.
-- **Done when:** it refuses every advice question in the test set, never cites a source it was not given, and stops at the cap.
+Chosen because they are true, useful to a customer and need no paid service. Everything else in the old documents is either done, replaced by a decision above, or parked under "After the phases".
 
-### Step 6: Website launch
+| Phase | Idea | From |
+| --- | --- | --- |
+| 2 | Password rules shown while typing; resend timer and "Use a different email" on the code screen; links to terms and privacy under the form | Build prompts, phase 2 |
+| 2 | A session version of its own, so a plan or profile change does not sign the customer out | Architecture v2, sections 0 and 12 |
+| 2 | Branded emails in HTML and plain text: code, welcome, password changed, new sign-in | Build prompts, phase 2 |
+| 2 | Second sign-in step for admin accounts | Architecture v2, section 13 |
+| 3 | Browser tests run in CI; restore from a backup is tested once before launch | Architecture v2, section 22 |
+| 3 | Legal pages reviewed by a lawyer before launch. They are drafts today | Website blueprint, section 14 |
+| 4 | An amber "Not updated since [date]" line when the saved result is more than five days old | Build prompts, phase 4 |
+| 4 | `/data-sources`: one public page that says where each figure comes from and when it is read | Earlier step 3 |
+| 4 | Text links to PSX, opened in a new tab, never the PSX logo | Design system |
+| 4 | Refresh the KMI-30 member list from PSX with its date; sector names and weights there were filled in by hand | Known issues |
+| 5 | Start with keyword search; add meaning-based search only after database hosting is chosen | Architecture v2, section 20 |
+| 5 | The assistant never calls a company Shariah compliant by itself; it points to the screening page and its date | Build prompts, phase 5 |
+| 5 | `/methodology/shariah-screening`: the six tests in plain words, with the method version and date | Earlier step 3 |
+| 6 | Every screen has loading, empty, error, out-of-date and "not on your plan" states. No number without a date and a source | Build prompts, phase 6 |
+| 6 | Replace the illustrative cash-flow and macro risk panels with sourced figures, or remove them | Known issues |
+| 6 | Admin actions on plans and roles are written to a record that admins cannot edit | Architecture v2, section 13 |
+| 6 | Admins cannot read a customer's private notes or portfolio unless support access is switched on and recorded | Architecture v2, section 5 |
+| 7 | Record the real product only; captions on by default; the hero video pauses while the walkthrough plays | Build prompts, phase 7 |
 
-- Fix the sign-up takeover flaw; enable accounts, email and the contact form in staging.
-- Remove invented content from the signed-in app: canned memos, false FAQ claims, the fixed score and risk panel, wrong company names. Require sign-in for stored prices.
-- Limits on all endpoints, monitoring, backups with a tested restore, approved legal pages.
-- **Done when:** a new visitor can register, verify, sign in, reset a password and send a message on the live site.
+## After the phases
 
-## Product steps
+These need a decision, a lawyer's answer or a paid service, so they wait.
 
-Split each into smaller steps when it becomes current.
+| Work | Waits for |
+| --- | --- |
+| Company reports, valuations and ratings shown to customers | A Pakistani securities lawyer's written answer. They stay internal until then |
+| Financial statements and full price history from a licensed feed | A provider choice and its cost |
+| Real payments | A legal entity and a payment provider that accepts Pakistani businesses |
+| A separate Python service for calculations and document reading | A phase that needs it |
+| Urdu and Roman Urdu | An Urdu font choice and a translator |
+| Supervised research agents, backtesting, other markets | Real data and results from the steps above |
 
-- **7 Accounts and app:** NS-AFIA brand throughout, one dashboard, plan limits enforced in the API, longer sessions, knowledge assistant. Architecture sections 4, 5 and 12.
-- **8 Market data:** licensed feed, sources and dates on every value, company pages, charts, watchlists. Architecture section 9.
-- **9 Verified research:** Python calculations, full Shariah rules, checked claims, internal reports until legally cleared. Architecture sections 10 and 21.
-- **10 Portfolio, alerts, payments:** Architecture sections 4 and 12.
-- **11 Agents and expansion:** supervised agents, backtesting, Urdu, then other markets. Architecture section 10.
+## What the owner must do or decide
 
-## Handing over between windows
+| # | Item | Needed for |
+| --- | --- | --- |
+| 1 | Review and merge `update/night-1` | Everything built on 2026-12-31 |
+| 2 | Approve and apply the two migrations named in the phase table | Phases 0 and 6 |
+| 3 | Approve the Shariah text and confirm the 37 articles are approved for publication (D4) | Phases 0 and 1, research section |
+| 4 | Confirm the plan limits chosen in `packages/plan-rules` | Phase 6, pricing page |
+| 5 | Find a Pakistani securities lawyer: company reports, the published articles, legal pages | After the phases, launch |
+| 6 | Choose hosting for the website, the API and the database, and a domain | Phase 3 |
+| 7 | Create the email account with a verified sending domain, and the Google sign-in keys | Phase 2, second part |
+| 8 | Name one finance reviewer and one Shariah reviewer | Phase 5, company pages |
+| 9 | Choose the AI provider and a daily spending cap | Phase 5 |
+| 10 | Update the links in `README.md`: some point to documents and folders that were removed on 2026-12-31 | Tidy documents |
 
-At the end of a step, update the table and add one line below: date, step, what works, what is not verified.
+## Earlier step numbers
+
+The plan of 2026-12-27 used steps 1 to 11. They map to the phases like this.
+
+| Earlier step | Outcome |
+| --- | --- |
+| 1 Next.js 16 upgrade and browser tests | **Done** 2026-12-27, commit `f4a931f` |
+| 2 Site frame and homepage | Built 2026-12-27, saved in commit `2ddebd8`, then replaced by phase 1 |
+| 3 Inner pages and pricing | Partly done in phases 1 and 6 (pricing, shared plan list). `/data-sources` and `/methodology/shariah-screening` are kept as ideas above |
+| 4 Videos | Hero video done in phase 1. Walkthrough is phase 7 |
+| 5 Public chatbot | Phase 5 |
+| 6 Website launch | Phases 2 and 3 |
+| 7 Accounts and the signed-in app | Phases 2 and 6 |
+| 8 Market data | Phase 4. No longer blocked: see the decisions of 2026-12-31 |
+| 9 Verified research | "After the phases". Still needs a lawyer's answer |
+| 10 Portfolio, alerts, payments | Phase 6 marks them Planned. Payments are "After the phases" |
+| 11 Agents and expansion | "After the phases" |
+
+## Handing over
+
+At the end of a piece of work, update the tables above and add one line to the log: date, phase, what works, what is not verified.
 
 ### Log
 
-- 2026-12-27: plan created. No step started.
-- 2026-12-27: **Step 1 done** on branch `chore/next-16-upgrade`. Next 16.5.3, React 19.3.1, installed with pnpm. Works: 44 browser tests on 14 and 16 (`npm --prefix apps/web run test:e2e`), 47 API tests, type checks, lint, both builds. Sign-in, reload and sign-out work on both versions against the real API code with an in-memory user. Only visual change: `lucide-react` redrew two small homepage icons, so the four homepage baselines are from 16; the other eight are from 14. Not verified: a successful sign-in with a real account, signed-in pages compared visually, Docker images, hosted CI. Left for later: `middleware.ts` is deprecated in favour of `proxy.ts`; 5 lint warnings from a new React rule; CI does not run the browser tests, and the baselines are Windows only. Correction to Architecture section 19: version 16 does not change the host on the signed-out redirect.
-- 2026-12-27: **Step 2 built, awaiting the owner's approval**, on branch `feat/public-website-redesign`, not committed. Header, footer, homepage, Inter, type and spacing tokens, status labels, 404 and public error page. Fixed first: the sign-in, sign-up, reset and contact forms put what was typed, including passwords, into the address if scripts had not loaded. Public pages are now all static and never call the API; the session check moved to the sign-in and signed-in layouts. The preview stays a labelled illustration because every app screen shows sample prices or invented scores. Works: 68 browser tests, the 7 code checks, sign-in journey against the real API code with an in-memory user. Not verified: a real account, real phones, a screen reader, Safari and Firefox. For step 3: pricing table headings are almost invisible in light theme; `/features` still says "Available" where the homepage says "Preview"; sign-up and contact lead to forms the API has switched off; form errors are too pale in light theme.
+- 2026-12-27: plan created (commit `90c4001`). No step started.
+- 2026-12-27: **Step 1 done** on branch `chore/next-16-upgrade`. Next 16.5.3, React 19.3.1, installed with pnpm. Works: 44 browser tests on 14 and 16, 47 API tests, type checks, lint, both builds. Sign-in, reload and sign-out work on both versions against the real API code with an in-memory user. Only visual change: `lucide-react` redrew two small homepage icons. Not verified: a successful sign-in with a real account, signed-in pages compared visually, Docker images, hosted CI. Left for later: `middleware.ts` is deprecated in favour of `proxy.ts`; CI does not run the browser tests, and the saved screenshots are Windows only.
+- 2026-12-27: **Step 2 built** on branch `feat/public-website-redesign`. Header, footer, homepage, Inter, type and spacing tokens, status labels, 404 and public error page. Public pages became static and stopped calling the API; the session check moved to the sign-in and signed-in layouts. Works: 68 browser tests, the 7 code checks. Not verified: a real account, real phones, a screen reader, Safari and Firefox.
+- 2026-12-30: the owner set update phases 0 to 7. **Phase 0 built** (commit `938e4f8`): dependencies updated, one address for site and API, correct KMI-30 list, honest "memo unavailable" state, six Shariah tests, API limits. Not verified: the migration on the owner's database, a real memo from the AI provider.
+- 2026-12-30: **Phase 1 built** (commits `f8004c6`, `194d321`): new homepage with the hero video, top 15 table with sample data under a visible label, pricing, questions. Lighthouse mobile: performance 93, accessibility 100.
+- 2026-12-31: **Night job on `update/night-1`**: the seven items in "Built on 2026-12-31" above. Waiting for the owner's review. The integrator's report holds the check results.
+- 2026-12-31: **Structure cleaned** on `update/night-1`: old documents, empty packages, the Python scaffold, empty folders, placeholder files and Turbo removed. Works: 10 of 10 code checks, 166 API tests, 218 browser tests, both builds. Not verified: the container builds, which were edited but not run.

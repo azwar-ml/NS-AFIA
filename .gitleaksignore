@@ -3,3 +3,5 @@ a51531c43eb9c3cb0594b6aba6c7175bbe716387:.env.example:gcp-api-key:25
 a51531c43eb9c3cb0594b6aba6c7175bbe716387:API_REFERENCE.md:generic-api-key:475
 a51531c43eb9c3cb0594b6aba6c7175bbe716387:QUICK_STATUS.md:curl-auth-header:65
 a51531c43eb9c3cb0594b6aba6c7175bbe716387:QUICK_STATUS.md:curl-auth-header:81
+# Reviewed on 2026-12-31: a shortened sample token (39 characters ending in "...") copied with the old API reference into the archive. Not a secret.
+3317ea3aa62bb437c9e7e93f68a327ee9255b98d:docs/archive/api/API_REFERENCE_LEGACY.md:generic-api-key:481

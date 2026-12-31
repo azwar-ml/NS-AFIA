@@ -5,6 +5,8 @@ const nextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   ...(process.env.NEXT_DIST_DIR && { distDir: process.env.NEXT_DIST_DIR }),
+  // Pages rendered on request (dashboards, previews) read the research articles from disk, so ship them with the server.
+  outputFileTracingIncludes: { '/*': ['./content/research/**/*'], '/**/*': ['./content/research/**/*'] },
   images: {
     remotePatterns: [
       {
@@ -17,6 +19,11 @@ const nextConfig = {
   rewrites: async () => process.env.API_ORIGIN
     ? [{ source: '/api/:path*', destination: `${process.env.API_ORIGIN}/:path*` }]
     : [],
+  // Old addresses. These run before the middleware, so a signed-out visitor is then asked to sign in for the new page.
+  redirects: async () => [
+    { source: '/terminal', destination: '/dashboard', permanent: true },
+    { source: '/health', destination: '/admin/system', permanent: true },
+  ],
   headers: async () => [
     {
       source: '/:path*',

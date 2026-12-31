@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { stocksAPI, adminAPI, healthAPI } from '@/lib/api';
+import { stocksAPI, adminAPI, adminAccountsAPI, healthAPI } from '@/lib/api';
 import type {
   KMI30Company,
   StockDetails,
@@ -13,6 +13,8 @@ import type {
   GeminiPingResponse,
   ScraperLog,
   APILog,
+  AdminAccountChange,
+  AdminAccountsQuery,
 } from '@/types/api';
 
 // ============================================================================
@@ -161,6 +163,43 @@ export const useLatencyLogs = (enabled = false) => {
     },
     enabled,
     staleTime: 30000,
+  });
+};
+
+// ============================================================================
+// Admin: people and contact messages
+// ============================================================================
+
+/** One page of people. The previous page stays on screen while the next one loads. */
+export const useAdminAccounts = (query: AdminAccountsQuery, enabled = true) => {
+  return useQuery({
+    queryKey: ['admin', 'accounts', query.search ?? '', query.plan ?? '', query.role ?? '', query.page ?? 1, query.pageSize ?? 20],
+    queryFn: async () => (await adminAccountsAPI.list(query)).data,
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: 15000,
+    retry: false,
+  });
+};
+
+/** Changes a person's plan or role. Only a super admin may; the API refuses everyone else. */
+export const useUpdateAdminAccount = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, change }: { id: string; change: AdminAccountChange }) =>
+      (await adminAccountsAPI.update(id, change)).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'accounts'] });
+    },
+  });
+};
+
+export const useAdminInquiries = () => {
+  return useQuery({
+    queryKey: ['admin', 'inquiries'],
+    queryFn: async () => (await adminAccountsAPI.inquiries()).data,
+    staleTime: 30000,
+    retry: false,
   });
 };
 

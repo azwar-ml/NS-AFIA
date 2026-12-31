@@ -1,9 +1,10 @@
 # NS-AFIA: Updated Product Architecture and Technical Reassessment
 
-- **Version:** 2, updated 2026-12-27. Version 1 is preserved as `NS_AFIA_UPDATED_PRODUCT_ARCHITECTURE_v1_2026-12-27.md`.
+- **Read first:** this is a design reference of 2026-12-27, not a status report. Much of sections 14, 15 and 22 is done or re-ordered since. Status, next steps and the owner's newest decisions are only in the [build plan](BUILD_PLAN.md#owner-decisions). On 2026-12-31 the owner confirmed that his PSX licence covers automatic collection and public display, so decision D1 no longer blocks PSX prices on public pages; prices are read once per trading day and never called "Live"; NS-AFIA covers the whole PSX, with Shariah screening as one service among others.
+- **Version:** 2, updated 2026-12-27. Version 1 is in the git history.
 - **Changed in version 2:** four approved decisions (section 0), content governance and languages (sections 7 and 8), three investigations (sections 19 to 21), a detailed roadmap (section 22) and the remaining approvals (section 17)
 - **Repository state assessed:** `d:\KMI-30`, commit `2fad664`, plus two uncommitted changes
-- **Companion document:** `NS-AFIA_PROJECT_DISCOVERY_AUDIT.md` (unchanged)
+- **Companion document:** the project discovery audit of 2026-12-27 (removed from the repository on 2026-12-31, kept in the git history)
 - **Nature of this document:** architecture only. No source, schema, dependency, environment or deployment change was made. The Next.js trial in section 19 used a disposable copy outside the repository.
 - **Related proposal:** `docs/product/NS_AFIA_PUBLIC_WEBSITE_IMPLEMENTATION_BLUEPRINT.md`, which covers website design, tools and costs and is awaiting approval
 
@@ -928,7 +929,7 @@ Redis serves both cache and queues. Use separate instances or settings in produc
 ### API standards
 
 - Version new endpoints under `/v1`.
-- Generate an OpenAPI description and a typed web client into `packages/contracts`, which is empty today.
+- Generate an OpenAPI description and a typed web client into a new `packages/contracts` package.
 - Use typed request bodies, bounded page sizes and one error format.
 - Return long work as a run ID, with progress by server-sent events.
 
@@ -939,7 +940,7 @@ Redis serves both cache and queues. Use separate instances or settings in produc
 | Framework | **Upgrade Next.js 14 to 16 before the redesign** |
 | Public pages | Server-rendered; market snapshot revalidated on a schedule |
 | Application | Keep client data fetching with TanStack Query |
-| Design system | One token set in `packages/ui`, with public and application themes |
+| Design system | One token set in a new `packages/ui` package, with public and application themes |
 | Brand | Replace "KMI-30 Alpha v4.0" with NS-AFIA |
 | Forms | `react-hook-form` and `zod` are installed but unused; adopt or remove them |
 | Access | Hide or preview locked features, but always enforce on the server |

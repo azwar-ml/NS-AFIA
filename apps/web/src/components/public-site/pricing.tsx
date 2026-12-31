@@ -2,14 +2,12 @@
 
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import { Check, Minus } from 'lucide-react';
+import { Check, Circle, Minus } from 'lucide-react';
 import { formatPrice, planFeatures, plans, type Plan } from './plans';
 import { StatusLabel } from './status-label';
 
 const billingPeriods = ['Monthly', 'Annual'] as const;
 type BillingPeriod = (typeof billingPeriods)[number];
-
-const featureStatus = new Map(planFeatures.map(({ name, status }) => [name, status]));
 
 function shownPrice(plan: Plan, billing: BillingPeriod) {
   if (plan.price === null) return formatPrice(null);
@@ -78,17 +76,15 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
               <div className="plan-features">
                 {previousPlan && <p className="plan-features-lead">Everything in {previousPlan.name}, plus:</p>}
                 <ul>
-                  {plan.features.map((feature) => {
-                    const status = featureStatus.get(feature);
-                    return (
-                      <li key={feature}>
-                        <Check size={16} aria-hidden="true" />
-                        <span>
-                          {feature} {status && <StatusLabel status={status} />}
-                        </span>
-                      </li>
-                    );
-                  })}
+                  {plan.features.map((feature) => (
+                    // A tick only for what works today. A planned line gets a hollow, muted marker.
+                    <li key={feature.name} data-status={feature.status}>
+                      {feature.status === 'Planned' ? <Circle size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+                      <span>
+                        {feature.name} <StatusLabel status={feature.status} />
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <Link
@@ -107,6 +103,7 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
           <Heading className="pricing-compare-title" id={compareTitleId}>
             Compare plans
           </Heading>
+          <p className="pricing-scroll-hint">Scroll sideways to see all plans.</p>
           {/* Wide tables scroll inside this region, so it must be reachable by keyboard. */}
           <div className="pricing-table-wrap" role="region" aria-label="Plan comparison" tabIndex={0}>
             <table className="pricing-table" aria-labelledby={compareTitleId}>
@@ -128,16 +125,22 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
                         {feature.name} <StatusLabel status={feature.status} />
                       </span>
                     </th>
-                    {plans.map((plan) => {
-                      const included = feature.plans.includes(plan.name);
+                    {plans.map((plan, index) => {
+                      const cell = feature.cells[index];
+                      // A limit is shown as words. A plain yes or no is an icon with the words for screen readers.
+                      if (cell !== 'Included' && cell !== 'Not included') return <td key={plan.name}><span className="pricing-limit">{cell}</span></td>;
                       return (
                         <td key={plan.name}>
-                          {included ? (
-                            <Check className="pricing-yes" size={18} aria-hidden="true" />
+                          {cell === 'Included' ? (
+                            feature.status === 'Planned' ? (
+                              <Circle className="pricing-planned" size={16} aria-hidden="true" />
+                            ) : (
+                              <Check className="pricing-yes" size={18} aria-hidden="true" />
+                            )
                           ) : (
                             <Minus className="pricing-no" size={18} aria-hidden="true" />
                           )}
-                          <span className="sr-only">{included ? 'Included' : 'Not included'}</span>
+                          <span className="sr-only">{cell}</span>
                         </td>
                       );
                     })}
