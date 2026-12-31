@@ -20,6 +20,10 @@ COPY --from=build /app/node_modules /app/node_modules
 COPY --from=build /app/apps/api/node_modules ./node_modules
 COPY --from=build /app/packages/plan-rules /app/packages/plan-rules
 COPY --from=build /app/apps/api/dist ./dist
+# For the release step only: `npm run release:migrate` applies the migrations before a new version starts.
+# Starting the API (CMD below) never runs a migration.
+COPY --from=build /app/apps/api/package.json ./package.json
+COPY database/prisma /app/database/prisma
 USER node
 EXPOSE 8000
 CMD ["node", "dist/main.js"]
