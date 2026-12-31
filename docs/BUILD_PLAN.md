@@ -51,8 +51,8 @@ All on branch `update/night-1`. Nothing here is merged. Setup commit: `3d3e09e`.
 | 2 | Research section: 37 articles in six categories, a methodology page, and the latest research on the homepage | `/research`, `/research/methodology` |
 | 3 | The top 15 KSE-100 table shows real PSX numbers. Server code reads PSX once per trading day, checks the result and falls back calmly. The invented chart and the sample prices are removed | Homepage |
 | 4 | Dashboards: one app shell in the site colours; Free, paid and admin homes; one shared list of plans, features and limits in `packages/plan-rules`, used by the pricing page, the dashboards and the API; the API reads role and plan from the database; watchlist and notes endpoints; admin overview, user search, and plan or role change for super admins | `/preview/free`, `/preview/investor`, `/preview/admin` |
-| 5 | Documents: this plan, [docs/README.md](README.md), and old documents moved to [docs/archive](archive/README.md) | This file |
-| 6 | Clean-up of unused files | The commit list |
+| 5 | Documents: this plan and [docs/README.md](README.md). Old documents were removed from the repository and stay in the git history | This file |
+| 6 | Clean-up of unused files. Also removed: the empty packages, the Python `services` scaffold, the empty infrastructure, test and migration folders, the placeholder files and Turbo | The commit list |
 | 7 | Rounds of polish on public pages, sign-in pages and previews | The pages |
 
 Not done by this work: the watchlist and notes migration is written but not applied; the API is not online, so sign-in and dashboards cannot be used on a public address yet.
@@ -125,7 +125,7 @@ These need a decision, a lawyer's answer or a paid service, so they wait.
 | 7 | Create the email account with a verified sending domain, and the Google sign-in keys | Phase 2, second part |
 | 8 | Name one finance reviewer and one Shariah reviewer | Phase 5, company pages |
 | 9 | Choose the AI provider and a daily spending cap | Phase 5 |
-| 10 | Update the links in `README.md`: some point to documents now in [docs/archive](archive/README.md) | Tidy documents |
+| 10 | Update the links in `README.md`: some point to documents and folders that were removed on 2026-12-31 | Tidy documents |
 
 ## Earlier step numbers
 
@@ -157,3 +157,4 @@ At the end of a piece of work, update the tables above and add one line to the l
 - 2026-12-30: the owner set update phases 0 to 7. **Phase 0 built** (commit `938e4f8`): dependencies updated, one address for site and API, correct KMI-30 list, honest "memo unavailable" state, six Shariah tests, API limits. Not verified: the migration on the owner's database, a real memo from the AI provider.
 - 2026-12-30: **Phase 1 built** (commits `f8004c6`, `194d321`): new homepage with the hero video, top 15 table with sample data under a visible label, pricing, questions. Lighthouse mobile: performance 93, accessibility 100.
 - 2026-12-31: **Night job on `update/night-1`**: the seven items in "Built on 2026-12-31" above. Waiting for the owner's review. The integrator's report holds the check results.
+- 2026-12-31: **Structure cleaned** on `update/night-1`: old documents, empty packages, the Python scaffold, empty folders, placeholder files and Turbo removed. Works: 10 of 10 code checks, 166 API tests, 218 browser tests, both builds. Not verified: the container builds, which were edited but not run.

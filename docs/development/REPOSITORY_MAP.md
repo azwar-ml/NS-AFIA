@@ -41,17 +41,14 @@ Which folder holds what. Paths are from the repository root. The map stops at fo
 | [apps/api/src/modules/watchlist](../../apps/api/src/modules/watchlist) and [notes](../../apps/api/src/modules/notes) | Watchlist and private notes, scoped to the signed-in person (2026-12-31, waiting for review) |
 | [apps/api/src/modules/admin](../../apps/api/src/modules/admin) | Admin overview, plan and role changes (2026-12-31, waiting for review) |
 | [apps/api/src/integrations](../../apps/api/src/integrations) | Database connection (Prisma) and cache |
-| Other folders in [apps/api/src/modules](../../apps/api/src/modules) | Empty placeholders for planned modules |
 
 ## Shared packages, data and tooling
 
 | Folder or file | Holds |
 | --- | --- |
 | [packages/plan-rules](../../packages/plan-rules) | The one list of plans, features and limits, used by the pricing page, the dashboards and the API |
-| [packages](../../packages) (others) | Empty scaffolds |
 | [database/prisma](../../database/prisma) | Schema and migrations |
 | [database/seeds](../../database/seeds) | Seeds, and the KMI-30 member list with its date |
-| [services](../../services) | Python scaffolds. Nothing runs |
 | [scripts](../../scripts) | Start both apps, local admin account, Prisma wrapper, account-flow test |
 | [infrastructure/docker](../../infrastructure/docker) | Container files for the API and the web app |
 | [docker-compose.yml](../../docker-compose.yml) | Local containers |

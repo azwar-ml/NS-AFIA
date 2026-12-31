@@ -24,23 +24,15 @@ Start with the [build plan](BUILD_PLAN.md). It is the only plan and it wins when
 | [development/EMAIL_PROVIDER_SETUP.md](development/EMAIL_PROVIDER_SETUP.md) | Email codes: local outbox and the sending service (phase 2) |
 | [development/GOOGLE_OAUTH_SETUP.md](development/GOOGLE_OAUTH_SETUP.md) | Google sign-in keys (phase 2) |
 
-Instructions for coding agents are outside this folder: `CLAUDE.md` and `AGENTS.md` at the root, and one `CLAUDE.md` each in `apps/web`, `apps/api`, `database` and `services`.
+Instructions for coding agents are outside this folder: `CLAUDE.md` and `AGENTS.md` at the root, and one `CLAUDE.md` each in `apps/web`, `apps/api` and `database`.
 
-`development/MyTXT.txt` holds the owner's early notes. It is not a current document.
 
-## Archive
+## Old documents
 
-Old documents are in [archive/](archive/README.md). They describe the project as it was on their date. Do not use them as current fact.
-
-| Folder | Holds |
-| --- | --- |
-| [archive/audit/](archive/audit/) | The discovery audit of 2026-12-27 and the Phase 00 repository audit (`phase-00/`) |
-| [archive/architecture/](archive/architecture/) | Architecture v1, the long master architecture, and two early backend summaries |
-| [archive/development/](archive/development/) | Phase 01B, 01C and 02A reports, the old development log, and KMI-30 Alpha status reports |
-| [archive/api/](archive/api/) | The KMI-30 Alpha API reference |
+Old audits, phase reports, architecture v1 and the KMI-30 Alpha documents were removed from the repository on 2026-12-31. They stay in the git history. They describe the project as it was on their date: do not use them as current fact.
 
 ## Rules for documents
 
 - One plan only. Put status and next steps in the build plan, not in a new file.
-- When a document stops being true, move it to the archive. Do not leave it beside current ones.
+- When a document stops being true, correct it or delete it. Do not leave it beside current ones.
 - This repository is public: no keys, no passwords, no real prices, and no description of an open security problem.

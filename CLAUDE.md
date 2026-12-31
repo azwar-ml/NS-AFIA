@@ -25,7 +25,7 @@ Work on a branch, never on `main`: the owner merges. Never print secrets. Do not
 
 ## Where things are
 
-Each area has its own CLAUDE.md, loaded when you work there: [apps/web](apps/web/CLAUDE.md), [apps/api](apps/api/CLAUDE.md), [database](database/CLAUDE.md), [services](services/CLAUDE.md).
+Each area has its own CLAUDE.md, loaded when you work there: [apps/web](apps/web/CLAUDE.md), [apps/api](apps/api/CLAUDE.md) and [database](database/CLAUDE.md).
 
 Plans, features and limits live in one place, `packages/plan-rules`. The pricing page, the dashboards and the API read it: never repeat a plan name or limit elsewhere.
 
@@ -40,7 +40,7 @@ Read only the section you need. These files are long:
 
 If they conflict: owner's latest instruction, then BUILD_PLAN, then architecture v2, then the website blueprint, then older documents.
 
-**Historical, do not use as current fact:** everything in [docs/archive/](docs/archive/README.md), including the discovery audit of 2026-12-27 (`archive/audit/`), architecture v1 and the KMI-30 Alpha reports. Also `docs/development/MyTXT.txt`.
+**Old documents are not in the repository.** The discovery audit of 2026-12-27, architecture v1 and the KMI-30 Alpha reports were removed on 2026-12-31. They stay in the git history and are not current fact.
 
 ## Run and check
 

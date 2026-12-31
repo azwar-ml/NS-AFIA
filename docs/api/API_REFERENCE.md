@@ -1,6 +1,6 @@
 # API reference
 
-The NestJS API in `apps/api`. The source is the truth: this page is a map, checked against the controllers on 2026-12-31. The old KMI-30 Alpha reference is in the [archive](../archive/api/API_REFERENCE_LEGACY.md).
+The NestJS API in `apps/api`. The source is the truth: this page is a map, checked against the controllers on 2026-12-31.
 
 ## Rules for every route
 

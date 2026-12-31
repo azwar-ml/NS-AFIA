@@ -29,7 +29,7 @@ Use the [launcher](../../scripts/start-dev.ps1) for paired runs on Windows. Its 
 3. For a new disposable database, run `npm run prisma:migrate -- --name init` to create the initial schema. Review generated migration files before committing.
 4. Run `npm run prisma:seed` only when sample records are needed. It replaces the KMI-30 member list and corrects company names, and adds no prices. `database/seeds/seed-with-data.ts` writes synthetic data to a separate `ns_afia_fixtures` database only, and deletes what is there first.
 
-Prisma 5 writes its migration history beside the schema in `database/prisma/migrations`. The sibling `database/migrations` directory is reserved for database-wide SQL and tooling.
+Prisma 5 writes its migration history beside the schema in `database/prisma/migrations`.
 
 ## Docker Compose
 
@@ -39,7 +39,7 @@ Compose requires Docker, registry access, and an initialized database schema. Se
 
 ## Validation
 
-The [README command table](../../README.md#commands-and-local-routes) lists app-specific build, type-check, lint, and test commands. Run every check at once with `node .claude/skills/validate/scripts/check-code.cjs`. Use `uv lock --offline --check --project services/intelligence` to validate the Python scaffold lockfile. Old reports and audits are in the [archive](../archive/README.md).
+The [README command table](../../README.md#commands-and-local-routes) lists app-specific build, type-check, lint, and test commands. Run every check at once with `node .claude/skills/validate/scripts/check-code.cjs`.
 
 ## Existing databases and admin access
 

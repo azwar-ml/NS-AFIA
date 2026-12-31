@@ -4,10 +4,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
-COPY packages/ui/package.json packages/ui/package.json
-COPY packages/config/package.json packages/config/package.json
-COPY packages/contracts/package.json packages/contracts/package.json
-COPY packages/types/package.json packages/types/package.json
 # The shared plan rules are plain JavaScript that the API loads at run time.
 COPY packages/plan-rules packages/plan-rules
 RUN corepack enable && pnpm --filter ./apps/api... install --frozen-lockfile

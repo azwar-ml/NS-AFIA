@@ -1,6 +1,6 @@
 # API (NestJS)
 
-Modules with real code: `auth`, `market`, `health`, and, built on 2026-12-31 and waiting for the owner's review, `subscriptions` (plans, limits and the feature guard), `watchlist`, `notes` and `admin`. The other folders in `src/modules/` are empty placeholders for planned modules.
+Modules with real code: `auth`, `market`, `health`, and, built on 2026-12-31 and waiting for the owner's review, `subscriptions` (plans, limits and the feature guard), `watchlist`, `notes` and `admin`.
 
 ## Conventions
 

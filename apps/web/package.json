@@ -1,7 +1,7 @@
 {
   "name": "kmi-30-frontend",
   "version": "1.0.0",
-  "description": "KMI-30 Alpha v4.0 - Bloomberg-style Institutional Investment Terminal",
+  "description": "NS-AFIA website and signed-in app",
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",

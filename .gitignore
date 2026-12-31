@@ -13,6 +13,7 @@ package-lock.json
 dist/
 build/
 .next/
+.next-*/
 out/
 
 # IDE
@@ -51,15 +52,12 @@ Thumbs.db
 tmp/
 temp/
 
-# Local service data and generated artifacts
+# Local data
 data/*
 !data/.gitignore
-artifacts/*
-!artifacts/.gitkeep
 .venv/
 __pycache__/
 .pytest_cache/
-.turbo/
 !logs/
 logs/*
 !logs/.gitignore

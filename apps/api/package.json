@@ -1,7 +1,7 @@
 {
   "name": "kmi-30-backend",
   "version": "1.0.0",
-  "description": "KMI-30 Alpha v4.0 - High-performance SaaS platform for Top 30 PSX stocks",
+  "description": "NS-AFIA API",
   "main": "dist/main.js",
   "scripts": {
     "build": "nest build",
