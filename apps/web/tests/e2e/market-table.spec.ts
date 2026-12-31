@@ -61,7 +61,9 @@ test('the table shows the 15 largest companies from the page that was read', asy
     const sign = company.change > 0 ? '+' : company.change < 0 ? '−' : '';
     await expect(row.locator('.top-stocks-col-change')).toHaveText(`${word}: ${sign}${twoDecimals.format(Math.abs(company.change))}`);
     await expect(row.locator('.top-stocks-col-percent')).toHaveText(`${sign}${twoDecimals.format(Math.abs(company.changePercent))}%`);
-    const link = row.getByRole('link');
+    // The name opens the company page on this site. The icon after it opens the company on PSX.
+    await expect(row.getByRole('link', { name: company.name, exact: true })).toHaveAttribute('href', `/markets/${company.symbol}`);
+    const link = row.getByRole('link', { name: `${company.symbol} on PSX (opens in a new tab)` });
     await expect(link).toHaveAttribute('href', `https://dps.psx.com.pk/company/${company.symbol}`);
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', /noopener/);
@@ -101,6 +103,7 @@ test('a company opens its facts with a link to the chart on PSX', async ({ page 
     await expect(fact.locator('dd'), label).toContainText(value);
   }
   await expect(dialog).toContainText(/Source: PSX\. Read on .+ PKT\./);
+  await expect(dialog.getByRole('link', { name: `Open the ${company.symbol} page` })).toHaveAttribute('href', `/markets/${company.symbol}`);
   const link = dialog.getByRole('link', { name: /See the chart on PSX/ });
   await expect(link).toHaveAttribute('href', `https://dps.psx.com.pk/company/${company.symbol}`);
   await expect(link).toHaveAttribute('target', '_blank');

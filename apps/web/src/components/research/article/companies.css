@@ -1,0 +1,9 @@
+/* The line of company symbols under an article's dates. Colours come from the --site-* tokens.
+   A symbol with a company page is underlined and takes the accent colour; one without is plain text. */
+.ra-companies { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-top: var(--space-2); color: var(--site-muted); font-size: var(--type-small); }
+.ra-companies ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
+/* 44px tall to press; the pill inside is smaller. */
+.ra-companies li > * { display: inline-flex; align-items: center; min-height: 44px; }
+.ra-companies-symbol { padding: 3px 10px; border: 1px solid var(--site-border); border-radius: 20px; color: var(--site-ink); font-size: var(--type-label); font-weight: 650; line-height: 1.4; letter-spacing: 0.02em; }
+.ra-companies a .ra-companies-symbol { border-color: var(--site-accent); color: var(--site-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.ra-companies a:hover .ra-companies-symbol { background: color-mix(in srgb, var(--site-accent) 8%, transparent); text-decoration-thickness: 2px; }

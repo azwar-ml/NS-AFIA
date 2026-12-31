@@ -15,6 +15,8 @@ export interface MarketRow {
   indexWeight: number;
   /** Shares traded. */
   volume: number;
+  /** Free float in million shares: the PSX column FREEFLOAT (M). */
+  freeFloatMillions: number;
   /** Market value in million rupees. */
   marketCapMillions: number;
   /** https://dps.psx.com.pk/company/SYMBOL */

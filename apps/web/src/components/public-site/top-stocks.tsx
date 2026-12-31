@@ -1,12 +1,11 @@
+import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
+import { NewTabNote } from '@/components/market-table/figures';
 import { MarketTable } from '@/components/market-table/market-table';
 import { getMarketSnapshot } from '@/lib/market';
+import { companyPath } from '@/lib/market/paths';
 
 const INTRO = 'The 15 largest KSE-100 companies by index weight.';
-
-function NewTabNote() {
-  return <span className="sr-only"> (opens in a new tab)</span>;
-}
 
 /**
  * The homepage stock table. The figures are the one PSX reading saved for the trading day, see lib/market.
@@ -53,17 +52,18 @@ export async function TopStocks() {
           <ul className="top-stocks-names" role="list">
             {snapshot.names.map((company) => (
               <li key={company.symbol}>
-                <a href={company.psxUrl} target="_blank" rel="noopener noreferrer">
+                <Link className="top-stocks-names-company" href={companyPath(company.symbol)}>
                   <span className="top-stocks-names-symbol">{company.symbol}</span>
                   <span className="top-stocks-names-name">{company.name}</span>
+                </Link>
+                <a className="top-stocks-names-psx" href={company.psxUrl} target="_blank" rel="noopener noreferrer" aria-label={`${company.symbol} on PSX (opens in a new tab)`}>
                   <ExternalLink size={12} aria-hidden="true" />
-                  <NewTabNote />
                 </a>
               </li>
             ))}
           </ul>
           <p className="top-stocks-source">
-            Source: {sourceLink}. Follow a company to see its price on PSX.
+            Source: {sourceLink}. Each name opens the company’s page here. The icon beside it opens the company on PSX, where its price is.
           </p>
         </>
       )}
