@@ -70,6 +70,8 @@ All on branch `update/day-1`. Nothing here is merged or deployed.
 | 5 | Company pages from the saved PSX reading, linked from the table and from articles | `/markets/<symbol>` |
 | 6 | Homepage question box: prepared answers from published pages, no AI, fixed reply to advice questions | Homepage, "Ask a question" |
 | 7 | Go-live preparation: health addresses, headers, smoke script, step-by-step guide | [GO_LIVE.md](deployment/GO_LIVE.md), `scripts/smoke.mjs` |
+| 8 | `/data-sources`: where each figure comes from and when it is read | `/data-sources` |
+| 9 | Two review rounds: the password is set with the email code, a session never lives past 90 days, an old refresh token ends its session, 10 wrong codes in an hour pause codes for that person; the watchlist and private notes are labelled Available | `apps/api/CLAUDE.md` |
 
 Not done by this work: nothing is deployed; no migration was applied to the owner's database `kmi_30_dev`; real email and Google sign-in were not tried; the container image was not built.
 
@@ -103,7 +105,6 @@ Chosen because they are true, useful to a customer and need no paid service. Eve
 | 3 | Browser tests run in CI; restore from a backup is tested once before launch | Architecture v2, section 22 |
 | 3 | Legal pages reviewed by a lawyer before launch. They are drafts today | Website blueprint, section 14 |
 | 4 | An amber "Not updated since [date]" line when the saved result is more than five days old | Build prompts, phase 4 |
-| 4 | `/data-sources`: one public page that says where each figure comes from and when it is read | Earlier step 3 |
 | 4 | Text links to PSX, opened in a new tab, never the PSX logo | Design system |
 | 4 | Refresh the KMI-30 member list from PSX with its date; sector names and weights there were filled in by hand | Known issues |
 | 5 | Start with keyword search; add meaning-based search only after database hosting is chosen | Architecture v2, section 20 |
@@ -175,3 +176,4 @@ At the end of a piece of work, update the tables above and add one line to the l
 - 2026-12-31: **Night job on `update/night-1`**: the seven items in "Built on 2026-12-31" above. Waiting for the owner's review. The integrator's report holds the check results.
 - 2026-12-31: **Structure cleaned** on `update/night-1`: old documents, empty packages, the Python scaffold, empty folders, placeholder files and Turbo removed. Works: 10 of 10 code checks, 166 API tests, 218 browser tests, both builds. Not verified: the container builds, which were edited but not run.
 - 2026-12-31: **Went live** from `update/night-1`. On the first build the PSX reading failed on the hosting service, so the public table showed names without prices. **Round 2**: the page now records which step of a failed reading failed, the empty table says what happens next, the research list shows twelve articles at a time, Resources and the FAQ link to the research pages, and the Investor preview has the valuation tool. Works: 10 of 10 code checks, 219 browser tests, Lighthouse mobile 91, 94 and 90 for performance with accessibility 100. The failed reading was a closed connection during the build (`UND_ERR_SOCKET`); the running site read PSX about 20 minutes later and the table filled in. A dropped connection now gets one second try. Handover: [CONTINUE.md](CONTINUE.md).
+- 2026-12-31: **Day job on `update/day-1`**: the nine items in "Built on 2026-12-31 in the day job" above. Works: 11 of 11 code checks, 212 API tests, 255 browser tests, both builds, and 15 browser tests that register, sign in and use the dashboards against the test database `ns_afia_test`. Not verified: anything on a hosting service, real email, Google sign-in with real keys, the container image (Docker is not installed on this computer).

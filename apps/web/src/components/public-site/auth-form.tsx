@@ -26,8 +26,11 @@ const SOON_TITLE = 'Accounts are opening soon.';
  * The password typed on the registration page, kept in memory only until the email code is entered.
  * The API sets the password in the same request that carries the code, so it must be sent again then.
  * A reload forgets it, and the code page then asks for a password itself.
+ * It belongs to one address and is dropped after 10 minutes, the life of a code: another address typed on the code page never gets it.
  */
-let carriedPassword = '';
+let carriedPassword: { email: string; password: string; at: number } | null = null;
+const CARRIED_MS = 10 * 60_000;
+const sameAddress = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** A mistake found in the browser, with wording that is safe to show. */
 class FormProblem extends Error {}
 
@@ -158,7 +161,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   // On a phone the message can be below the screen edge. Bring it into view without moving anything else.
   useEffect(() => { if (problem || message) notes.current?.scrollIntoView({ block: 'nearest' }); }, [problem, message]);
   // The code page asks for a password only when none came along from the registration page.
-  const [carried] = useState(() => (mode === 'verify-email' ? carriedPassword : ''));
+  const [kept] = useState(() => (mode === 'verify-email' && carriedPassword && Date.now() - carriedPassword.at < CARRIED_MS ? carriedPassword : null));
+  const carried = kept && sameAddress(kept.email, email) ? kept.password : '';
   const isNew = mode === 'register' || mode === 'reset-password' || (mode === 'verify-email' && !carried);
   const purpose = mode === 'verify-email' ? 'VERIFY' : mode === 'passwordless' ? 'SIGN_IN' : 'RESET';
   const hasOtp = mode === 'verify-email' || mode === 'reset-password' || (mode === 'passwordless' && sent);
@@ -184,14 +188,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (mode === 'register') {
         await register(email, String(data.get('password')), String(data.get('name')), terms);
         sessionStorage.setItem('nsafia-challenge-email', email);
-        carriedPassword = String(data.get('password'));
+        carriedPassword = { email, password: String(data.get('password')), at: Date.now() };
         router.push('/verify-email'); return;
       }
       if (!/^\d{6}$/.test(code)) throw new FormProblem('Enter all six digits of the code.');
       const chosen = mode === 'reset-password' ? data.get('password') : mode === 'verify-email' ? carried || data.get('password') : null;
       const result = await api.post<{ user?: User }>('/auth/challenge/verify', { email, purpose, code, ...(chosen ? { password: chosen } : {}) });
       sessionStorage.removeItem('nsafia-challenge-email');
-      carriedPassword = '';
+      carriedPassword = null;
       if (result.data.user) { acceptSession(result.data.user); go(result.data.user); }
       else { router.push('/login?reset=done'); }
     } catch (error) { setProblem(describe(error, mode)); } finally { setBusy(''); }

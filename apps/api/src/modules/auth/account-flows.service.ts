@@ -52,6 +52,21 @@ export class AccountFlows {
     return Boolean(entry && entry.count >= MAX_WRONG_CODES);
   }
 
+  /**
+   * Counts a try before the code is looked at, so tries sent at the same moment cannot all slip under the limit.
+   * False when codes are paused. A try that turns out not to be a wrong guess is given back with releaseTry.
+   */
+  private reserveTry(userId: string) {
+    if (this.codesPaused(userId)) return false;
+    this.recordWrongCode(userId);
+    return true;
+  }
+
+  private releaseTry(userId: string) {
+    const entry = this.wrongCodes.get(userId);
+    if (entry && entry.count > 0) entry.count -= 1;
+  }
+
   private recordWrongCode(userId: string) {
     const now = Date.now();
     if (this.wrongCodes.size > 10_000) for (const [id, entry] of this.wrongCodes) if (entry.resetAt <= now) this.wrongCodes.delete(id);
@@ -191,11 +206,13 @@ export class AccountFlows {
     if (!user || (purpose==='VERIFY' ? !user.authProfile?.pendingPassword : !user.authProfile?.emailVerifiedAt)) {
       throw new BadRequestException('Code invalid or expired');
     }
-    if (this.codesPaused(user.id)) throw new BadRequestException('Code invalid or expired');
+    if (!this.reserveTry(user.id)) throw new BadRequestException('Code invalid or expired');
     const key={userId:user.id,purpose};
     const challenge=await this.prisma.verificationChallenge.findUnique({where:{userId_purpose:key}});
     const now=new Date();
     if (!challenge || challenge.consumedAt || challenge.expiresAt<=now || challenge.attempts>=CODE_MAX_TRIES) {
+      // No code was open, so nothing was guessed: this does not count as a wrong code.
+      this.releaseTry(user.id);
       throw new BadRequestException('Code invalid or expired');
     }
     const correct=timingSafeEqual(Buffer.from(challenge.digest,'hex'),Buffer.from(this.digest(user.id,purpose,code),'hex'));
@@ -215,7 +232,8 @@ export class AccountFlows {
       return true;
     });
     if (!accepted) {
-      if (!correct) this.recordWrongCode(user.id);
+      // A right code that lost a race is not a wrong guess. A wrong code stays counted.
+      if (correct) this.releaseTry(user.id);
       throw new BadRequestException('Code invalid or expired');
     }
     this.wrongCodes.delete(user.id);

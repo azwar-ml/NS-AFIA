@@ -11,9 +11,10 @@ Written on 2026-12-31. The [build plan](BUILD_PLAN.md) stays the only plan: this
 ## Done
 
 - Public site: sign-in pages, research section, top 15 KSE-100 table read once per trading day, pricing from `packages/plan-rules`.
-- **Sign-in works end to end on a test database** (`update/day-1`): register, email code, onboarding, dashboard, reload after the access token has run out, sign out, reset password, sign in again. Sessions use a 15 minute access token and a 30 day refresh token that changes at each use.
+- **Sign-in works end to end on a test database** (`update/day-1`): register, email code, onboarding, dashboard, reload after the access token has run out, sign out, reset password, sign in again. Sessions use a 15 minute access token and a 30 day refresh token that changes at each use; no session lives past 90 days. The password is set in the same step as the email code, so only a person who can read the mailbox chooses it.
 - Account page: name, password, active sessions with "Sign out", sign out everywhere, delete account with a confirm step.
-- Watchlist and notes pages, admin pages and a read-only record of plan and role changes, tried as five test people.
+- Watchlist and notes pages, admin pages and a read-only record of plan and role changes, tried as five test people. The watchlist and private notes are labelled Available in `packages/plan-rules`; the public pages still say that accounts are opening soon.
+- A page `/data-sources` that says where each figure comes from.
 - Company pages `/markets/<symbol>` from the saved PSX reading. Homepage question box with prepared answers, no AI.
 - Go-live preparation: health addresses, security headers, smoke script, [deployment/GO_LIVE.md](deployment/GO_LIVE.md).
 
@@ -82,7 +83,7 @@ Run from the repository root. `pnpm` is used through `corepack`.
 
 Use `localhost`, not `127.0.0.1`. Browser tests use invented companies from `apps/web/tests/e2e/fixtures`, never PSX.
 
-Last results, 2026-12-31: 10 of 10 code checks, 166 API tests, 219 browser tests, both builds. Lighthouse mobile: homepage 91, article 94, research list 90 for performance; accessibility 100 on all three.
+Last results, 2026-12-31, day job: 11 of 11 code checks, 212 API tests, 255 browser tests, both builds, and 15 browser tests with a real sign-in against the test database (`live-journey` 4, `live-access` 7, `live-dashboards` 4). Lighthouse mobile: homepage 92, one article 93, one company page 97 for performance; accessibility 100 on all three.
 
 ## The owner must decide
 
