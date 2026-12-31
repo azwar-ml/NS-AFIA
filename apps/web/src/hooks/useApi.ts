@@ -182,6 +182,17 @@ export const useAdminAccounts = (query: AdminAccountsQuery, enabled = true) => {
   });
 };
 
+/** The record of plan and role changes, newest first. Admins may read it; nobody can edit it. */
+export const useAdminChanges = (page: number, pageSize = 20) => {
+  return useQuery({
+    queryKey: ['admin', 'changes', page, pageSize],
+    queryFn: async () => (await adminAccountsAPI.changes(page, pageSize)).data,
+    placeholderData: keepPreviousData,
+    staleTime: 15000,
+    retry: false,
+  });
+};
+
 /** Changes a person's plan or role. Only a super admin may; the API refuses everyone else. */
 export const useUpdateAdminAccount = () => {
   const queryClient = useQueryClient();
@@ -190,6 +201,7 @@ export const useUpdateAdminAccount = () => {
       (await adminAccountsAPI.update(id, change)).data,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'changes'] });
     },
   });
 };

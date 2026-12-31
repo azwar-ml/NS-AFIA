@@ -274,6 +274,27 @@ export interface AdminAccountsPage {
   pageSize: number;
 }
 
+/** One row of GET /api/admin/changes: a plan or role change that a super admin made. */
+export interface AdminChangeRecord {
+  id: string;
+  actorId: string;
+  actorEmail: string;
+  targetId: string;
+  targetEmail: string;
+  /** "role" or "tier". */
+  field: string;
+  oldValue: string;
+  newValue: string;
+  createdAt: string;
+}
+
+export interface AdminChangesPage {
+  items: AdminChangeRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 /** PATCH /api/admin/accounts/:id. Super admin only; the API decides. */
 export interface AdminAccountChange {
   role?: User['role'];

@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { SIGNED_IN_KEY } from '@/lib/site-preferences';
-import type { AdminAccount, AdminAccountChange, AdminAccountsPage, AdminAccountsQuery, ContactInquiry } from '@/types/api';
+import { SIGNED_IN_KEY } from '@/lib/signed-in-key';
+import type { AdminAccount, AdminAccountChange, AdminAccountsPage, AdminAccountsQuery, AdminChangesPage, ContactInquiry } from '@/types/api';
 
 // Same address as the site: next.config.js forwards /api to API_ORIGIN, so the sign-in cookie always applies.
 export const BASE_API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
@@ -100,6 +100,7 @@ export const adminAccountsAPI = {
   update: (id: string, change: AdminAccountChange) =>
     api.patch<AdminAccount>(`/admin/accounts/${encodeURIComponent(id)}`, change),
   inquiries: () => api.get<ContactInquiry[]>('/admin/inquiries'),
+  changes: (page = 1, pageSize = 20) => api.get<AdminChangesPage>('/admin/changes', { params: { page, pageSize } }),
 };
 
 // Health endpoints
