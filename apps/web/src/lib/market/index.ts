@@ -15,6 +15,7 @@ import type { MarketRow, MarketSnapshot } from './types';
  * How the one reading is kept:
  *  1. `savedReading` holds a checked reading for its trading day and never expires. Once it exists, PSX is not asked again that day.
  *  2. `attemptReading` asks PSX and remembers the outcome for 30 minutes, good or bad, so a failure is not retried sooner.
+ *     Inside one attempt a dropped connection is tried a second time after two seconds, and no more.
  *  3. If today has no good reading, the newest saved reading from an earlier trading day is shown, marked stale.
  * The two caches are called one after the other, never one inside the other: Next.js skips the cache of an inner
  * unstable_cache call, so nesting them would ask PSX again every time the outer one expires.
@@ -25,6 +26,8 @@ import type { MarketRow, MarketSnapshot } from './types';
 const TIMEOUT_MS = 10_000;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const RETRY_AFTER_SECONDS = 30 * 60;
+/** A dropped connection is tried once more after this pause. Seen on 2026-12-31: PSX closed the socket during a build and answered minutes later. */
+const SECOND_TRY_PAUSE_MS = 2_000;
 /** How many earlier trading days to look through for a reading to show when today's failed. */
 const EARLIER_DAYS = 5;
 
@@ -165,6 +168,13 @@ function readPsx(dayKey: string): Promise<Reading> {
   const startedAt = Date.now();
   const host = hostOf(sourceAddress);
   const reading = requestAndCheck(dayKey)
+    .catch(async (error: unknown) => {
+      // Only a network failure earns the second try. A page that fails the checks would fail them again.
+      if (!(error instanceof ReadError) || error.check !== 'request') throw error;
+      logAttempt({ outcome: 'second-try', check: error.check, detail: error.detail, tradingDay: dayKey, host });
+      await new Promise((resolve) => setTimeout(resolve, SECOND_TRY_PAUSE_MS));
+      return requestAndCheck(dayKey);
+    })
     .then((result) => {
       remember(result);
       logAttempt({ outcome: 'ok', tradingDay: dayKey, host, rows: result.rows.length, ms: Date.now() - startedAt });

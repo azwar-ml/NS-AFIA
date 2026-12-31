@@ -7,6 +7,7 @@ Start with the [build plan](BUILD_PLAN.md). It is the only plan and it wins when
 | Document | Use it for |
 | --- | --- |
 | [BUILD_PLAN.md](BUILD_PLAN.md) | What is done, what is next, the owner's decisions, and what each phase needs from the owner |
+| [CONTINUE.md](CONTINUE.md) | Where the work stopped on 2026-12-31: what is live, what is not tested, next steps, commands, and what the owner must decide |
 | [CHANGELOG.md](CHANGELOG.md) | Short list of what changed, newest first |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to work in this repository: branches, checks, where rules live |
 | [NS_AFIA_UPDATED_PRODUCT_ARCHITECTURE.md](NS_AFIA_UPDATED_PRODUCT_ARCHITECTURE.md) | Product architecture v2: modules, plan matrix (section 5), data, AI, billing, regulation. A design reference, not a status report |
