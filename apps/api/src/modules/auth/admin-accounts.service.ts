@@ -17,6 +17,8 @@ export interface AdminAccount {
   createdAt: Date;
   emailVerifiedAt: Date | null;
   googleConnected: boolean;
+  /** When the paid plan ends or ended. Null when it has no end date. A plan that has ended works as Free. */
+  planEndsAt: Date | null;
 }
 
 export interface AdminAccountsPage {
@@ -39,6 +41,26 @@ export interface AdminOverview {
   generatedAt: string;
 }
 
+export interface AdminChangeRecord {
+  id: string;
+  actorId: string;
+  actorEmail: string;
+  targetId: string;
+  targetEmail: string;
+  /** "role" or "tier". */
+  field: string;
+  oldValue: string;
+  newValue: string;
+  createdAt: Date;
+}
+
+export interface AdminChangesPage {
+  items: AdminChangeRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
 export interface AccountsFilter {
   search?: string;
   plan?: SubscriptionTier;
@@ -47,11 +69,12 @@ export interface AccountsFilter {
   pageSize: number;
 }
 
-const accountFields = { id: true, name: true, email: true, role: true, tier: true, createdAt: true } as const;
+const accountFields = { id: true, name: true, email: true, role: true, tier: true, createdAt: true, subscription: { select: { endDate: true } } } as const;
 const withProfile = { ...accountFields, authProfile: { select: { emailVerifiedAt: true, googleSubject: true } } } as const;
 type ProfileRow = Prisma.UserGetPayload<{ select: typeof withProfile }>;
-const withSignIn = ({ authProfile, ...user }: ProfileRow): AdminAccount => ({
+const withSignIn = ({ authProfile, subscription, ...user }: ProfileRow): AdminAccount => ({
   ...user,
+  planEndsAt: subscription?.endDate ?? null,
   emailVerifiedAt: authProfile?.emailVerifiedAt ?? null,
   googleConnected: Boolean(authProfile?.googleSubject),
 });
@@ -113,7 +136,8 @@ export class AdminAccountsService {
   /**
    * Change a person's role, plan or both. The caller must already be a SUPERADMIN (the route checks).
    * Sending a tier always renews it: the subscription row is written with no end date, even when the tier is unchanged.
-   * Changing a User row ends that person's sessions, so the new role or plan applies from their next sign-in.
+   * The new role or plan applies at the person's next request, because both are read from the database every time.
+   * Each changed value is also written to AdminChange in the same transaction: who, whose, old value, new value, when.
    */
   async update(actorId: string, targetId: string, change: { role?: Role; tier?: SubscriptionTier }): Promise<AdminAccount> {
     if (change.role === undefined && change.tier === undefined) throw new BadRequestException('Send a role, a tier or both');
@@ -121,8 +145,10 @@ export class AdminAccountsService {
     try {
       result = await this.prisma.$transaction(
         async tx => {
-          const before = await tx.user.findUnique({ where: { id: targetId }, select: { role: true, tier: true } });
+          const before = await tx.user.findUnique({ where: { id: targetId }, select: { role: true, tier: true, email: true } });
           if (!before) throw new NotFoundException('Account not found');
+          const actor = await tx.user.findUnique({ where: { id: actorId }, select: { email: true } });
+          if (!actor) throw new ForbiddenException('Your account was not found');
           const data: { role?: Role; tier?: SubscriptionTier } = {};
           if (change.role !== undefined && change.role !== before.role) {
             const lowering = RANK[change.role] < RANK[before.role];
@@ -140,11 +166,16 @@ export class AdminAccountsService {
               update: { tier: change.tier, endDate: null },
             });
           }
+          // The record is part of the same transaction: a change is never saved without it.
+          const records = (Object.keys(data) as ('role' | 'tier')[]).map(field => ({
+            actorId, actorEmail: actor.email, targetId, targetEmail: before.email, field, oldValue: before[field], newValue: data[field]!,
+          }));
+          if (records.length) await tx.adminChange.createMany({ data: records });
           const select = accountFlowsEnabled() ? withProfile : accountFields;
           const row = Object.keys(data).length
             ? await tx.user.update({ where: { id: targetId }, data, select })
             : await tx.user.findUniqueOrThrow({ where: { id: targetId }, select });
-          return { before, account: withSignIn({ authProfile: null, ...row }) };
+          return { before: { role: before.role, tier: before.tier }, account: withSignIn({ authProfile: null, ...row }) };
         },
         // Serializable: the count of super admins and the change are one step, so two changes at once cannot remove the last one.
         { isolationLevel: 'Serializable' },
@@ -165,5 +196,14 @@ export class AdminAccountsService {
       subscriptionRenewed: change.tier !== undefined,
     }));
     return result.account;
+  }
+
+  /** The record of role and plan changes, newest first. There is no method that changes or deletes a record. */
+  async changes(page: number, pageSize: number): Promise<AdminChangesPage> {
+    const [items, total] = await Promise.all([
+      this.prisma.adminChange.findMany({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
+      this.prisma.adminChange.count(),
+    ]);
+    return { items, total, page, pageSize };
   }
 }

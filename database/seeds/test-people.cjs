@@ -9,7 +9,7 @@
  * a folder that is never committed. Nothing secret is printed.
  */
 const { randomBytes } = require('node:crypto');
-const { mkdirSync, writeFileSync } = require('node:fs');
+const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 
 const root = resolve(__dirname, '..', '..');
@@ -54,13 +54,16 @@ async function seed() {
     const [{ name }] = await prisma.$queryRaw`SELECT current_database() AS name`;
     if (!TEST_NAME.test(name)) throw new Error('Refused: the connected database is not a test database.');
 
-    const password = randomBytes(9).toString('base64url') + 'a1';
+    // The password of the last run is kept, so a running test session is not cut off. --new-password makes a new one.
+    const file = join(root, 'update', 'day', 'TEST_SIGN_IN.txt');
+    const earlier = !process.argv.includes('--new-password') && existsSync(file) ? /^Password for all five: (\S+)$/m.exec(readFileSync(file, 'utf8'))?.[1] : null;
+    const password = earlier ?? randomBytes(9).toString('base64url') + 'a1';
     const hash = await bcrypt.hash(password, 10);
     const now = new Date();
     for (const person of PEOPLE) {
       const user = await prisma.user.upsert({
         where: { email: person.email },
-        update: { name: person.name, role: person.role, tier: person.tier, password: hash, sessionVersion: { increment: 1 } },
+        update: { name: person.name, role: person.role, tier: person.tier, password: hash },
         create: { email: person.email, name: person.name, role: person.role, tier: person.tier, password: hash },
       });
       await prisma.authProfile.upsert({
@@ -68,7 +71,6 @@ async function seed() {
         update: { emailVerifiedAt: now, onboardingCompletedAt: now, pendingPassword: null },
         create: { userId: user.id, emailVerifiedAt: now, termsAcceptedAt: now, onboardingCompletedAt: now },
       });
-      await prisma.session.deleteMany({ where: { userId: user.id } });
       if (person.plan) {
         await prisma.subscription.upsert({
           where: { userId: user.id },
@@ -78,11 +80,13 @@ async function seed() {
       } else {
         await prisma.subscription.deleteMany({ where: { userId: user.id } });
       }
+      // The person whose plan ended wrote one note while the plan was active. It must stay readable and deletable.
+      if (person.plan?.endDate && !(await prisma.note.count({ where: { userId: user.id } }))) {
+        await prisma.note.create({ data: { userId: user.id, title: 'Written before the plan ended', body: 'Test note. It can still be read, downloaded and deleted.', symbol: null } });
+      }
     }
 
-    const folder = join(root, 'update', 'day');
-    mkdirSync(folder, { recursive: true });
-    const file = join(folder, 'TEST_SIGN_IN.txt');
+    mkdirSync(join(root, 'update', 'day'), { recursive: true });
     writeFileSync(file, [
       'Test people for the local test database (ns_afia_test). Not real accounts. Made on ' + now.toISOString(),
       '',
@@ -90,7 +94,7 @@ async function seed() {
       '',
       ...PEOPLE.map(person => `${person.email}  (${person.name}: role ${person.role}, plan ${person.tier}${person.plan?.endDate ? ', ended' : ''})`),
       '',
-      'Run the seed again to get a new password.',
+      'The password stays the same when the seed runs again. Add --new-password to the seed command for a new one.',
     ].join('\n'), { mode: 0o600 });
     console.log(`Seeded ${PEOPLE.length} test people in ${name}. Sign-in details: update/day/TEST_SIGN_IN.txt`);
   } finally {

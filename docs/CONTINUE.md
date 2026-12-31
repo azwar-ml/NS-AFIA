@@ -4,24 +4,25 @@ Written on 2026-12-31. The [build plan](BUILD_PLAN.md) stays the only plan: this
 
 ## What is live
 
-- Site: <https://ns-afia.vercel.app>. Branch `main` holds the same files as branch `update/night-1`.
-- Public pages, the research section (37 articles), the daily PSX table, the pricing page and the sign-in pages.
+- Site: <https://ns-afia.vercel.app>, from branch `main`. Public pages, the research section (37 articles), the daily PSX table, the pricing page and the sign-in pages.
+- The work of the day job of 2026-12-31 is on branch `update/day-1`. It is not merged and not deployed.
 - `/preview/...` pages answer 404 on the live site. They open on a local computer only.
 
 ## Done
 
-- Sign-in pages redesigned. Research section with six categories and a methodology page.
-- Top 15 KSE-100 table: the server reads PSX once per trading day, checks the page, saves the result and shows its date and a link to PSX. A dropped connection gets one second try. When no checked reading exists, the table shows names only and says so.
-- One app shell with Free, paid and admin homes. Plans, features and limits come from `packages/plan-rules`, and the API enforces them.
-- Watchlist, notes and admin endpoints in the API, with tests.
-- Two rounds of page fixes on public pages, sign-in pages and previews.
-- Structure cleaned: old documents, empty packages, the Python scaffold, empty folders, placeholder files and Turbo are gone. Old documents stay in the git history.
+- Public site: sign-in pages, research section, top 15 KSE-100 table read once per trading day, pricing from `packages/plan-rules`.
+- **Sign-in works end to end on a test database** (`update/day-1`): register, email code, onboarding, dashboard, reload after the access token has run out, sign out, reset password, sign in again. Sessions use a 15 minute access token and a 30 day refresh token that changes at each use.
+- Account page: name, password, active sessions with "Sign out", sign out everywhere, delete account with a confirm step.
+- Watchlist and notes pages, admin pages and a read-only record of plan and role changes, tried as five test people.
+- Company pages `/markets/<symbol>` from the saved PSX reading. Homepage question box with prepared answers, no AI.
+- Go-live preparation: health addresses, security headers, smoke script, [deployment/GO_LIVE.md](deployment/GO_LIVE.md).
 
 ## Not done
 
 - The API is not online, so nobody can sign in on the live site. The sign-in pages say "Accounts are opening soon".
-- The watchlist and notes migration is written but not applied. Those endpoints answer 503 until it is.
-- Payments, the AI assistant, company pages, portfolios and alerts are not built. The pages mark them "Planned".
+- No migration was applied to the owner's database `kmi_30_dev`. Three wait for approval (see [database/CLAUDE.md](../database/CLAUDE.md)).
+- Payments, the AI assistant, portfolios, alerts, company accounts and ratios, and price history are not built. The pages mark them "Planned".
+- There is no safe command yet that makes the first super admin on a live database. GO_LIVE.md describes the manual step.
 - The About page says little: it needs facts from the owner.
 - Privacy, terms and risk disclosure are drafts that wait for a lawyer.
 - `README.md` has links to documents that were removed. It is the owner's file and was not edited.
@@ -29,10 +30,10 @@ Written on 2026-12-31. The [build plan](BUILD_PLAN.md) stays the only plan: this
 
 ## Not tested
 
-- Signed-in pages with a real session against a real database. Tests use mocks, and previews use sample people.
-- The two waiting migrations on any database.
-- The container files in `infrastructure/docker`: edited, not built.
-- Real email codes and Google sign-in.
+- Anything on a hosting service: the API, the database and the release step have only run on this computer.
+- Real email through the sending service, and Google sign-in with real keys (tests use files and a fake Google).
+- The container files in `infrastructure/docker`: Docker is not installed on this computer.
+- The web content security policy is in report-only mode and was not checked page by page.
 - The article figures in dark theme use light panels: looked at, not redrawn.
 
 ## Known behaviour of the price table
@@ -41,13 +42,29 @@ During a build on the hosting service, PSX closed the connection on 2026-12-31 (
 
 ## Next steps, in order
 
-1. Owner reviews the live site and this branch.
-2. Back up the local database, then apply the two waiting migrations (owner approval).
-3. Choose hosting for the API and the database, and a domain. Set `NEXT_PUBLIC_SITE_URL` on the website host.
-4. Put the API online, then finish sign-in: sessions that renew, account page, tests for every admin route.
-5. Company page with sourced figures, then the Shariah screening page with each test's input, limit and source.
+1. Owner tries the test version (see below), reviews `update/day-1` and merges what is approved.
+2. Back up the local database, then apply the three waiting migrations (owner approval).
+3. Choose hosting for the API and the database, and a domain. Follow [deployment/GO_LIVE.md](deployment/GO_LIVE.md) and run `scripts/smoke.mjs`.
+4. Write the one-time command for the first super admin.
+5. Company pages, second part: accounts and ratios with their source, then the Shariah screening page with each test's input, limit and source.
 6. Lawyer review of the legal pages and of anything that looks like a rating or valuation of a real company.
 7. Payments and the AI assistant, after the points above.
+
+## The test version
+
+It runs on one computer, against the local database `ns_afia_test`. It never opens `kmi_30_dev`, sends no email and calls no outside service. Prices are invented example companies unless `-RealPrices` is given.
+
+| Task | Command |
+| --- | --- |
+| First start: create the database, apply migrations, make five test people, start | `.\scripts\start-test.ps1 -Prepare` |
+| Later starts | `.\scripts\start-test.ps1` |
+| Website and API | <http://localhost:3110> and <http://localhost:8110> |
+| Sign-in details of the test people | `update\day\TEST_SIGN_IN.txt` on this computer (never committed) |
+| Emails with the codes | files in `update\day\outbox` |
+| Check the test database against the schema | `node --env-file=.env scripts/test-db.cjs diff` |
+| Smoke check of a running site | `node scripts/smoke.mjs http://localhost:3110 --outbox update/day/outbox` |
+
+The browser tests `live-journey`, `live-access` and `live-dashboards` in `apps/web/tests/e2e` run against this test version. Each file says at its top which settings it needs. They are skipped in the normal run.
 
 ## Start and test
 
@@ -71,9 +88,11 @@ Last results, 2026-12-31: 10 of 10 code checks, 166 API tests, 219 browser tests
 
 1. Hosting for the API and the database, and the domain name.
 2. The public address, so search engines may index the site (`NEXT_PUBLIC_SITE_URL`).
-3. When to apply the two migrations, and when to switch on `AUTH_V2_ENABLED`.
+3. When to apply the three migrations, and when to switch on `AUTH_V2_ENABLED`.
 4. The plan limits in `packages/plan-rules`, and the prices of the paid plans.
 5. What the About page says: who is behind NS-AFIA, where, and at what stage.
 6. A lawyer for the legal pages and the licence question; one finance reviewer and one Shariah reviewer.
 7. The email sending account, the Google sign-in keys, the AI provider and its daily spending cap.
 8. Whether to update the links in `README.md`.
+9. Whether the 60 question and answer drafts (kept outside the repository, in `update/day/QA_DRAFTS.md`) may be published.
+10. Whether "Free float (million shares)" is the right label for the PSX column `FREEFLOAT (M)` on the company pages.

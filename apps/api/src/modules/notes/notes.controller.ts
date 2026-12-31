@@ -20,6 +20,8 @@ class NotesQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100_000) page: number = 1;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize: number = 50;
   @IsOptional() @Transform(upperTrimmed) @IsString() @Matches(SYMBOL_PATTERN, SYMBOL_MESSAGE) symbol?: string;
+  /** Words to look for in the title and the text. */
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(100) q?: string;
 }
 
 class CreateNoteBody {
@@ -45,7 +47,7 @@ function noteId(id: string): string {
 
 /**
  * The signed-in customer's own notes. Reading needs only a session, so notes stay readable when a plan ends.
- * Writing needs the 'notes' feature. There is no route that reads another person's notes, for any role.
+ * Writing and changing need the 'notes' feature. Reading, downloading and deleting do not. There is no route that reads another person's notes, for any role.
  */
 @Controller('notes')
 @UseGuards(JwtAuthGuard, FeatureGuard)
@@ -54,7 +56,14 @@ export class NotesController {
 
   @Get()
   list(@Req() request: AuthRequest, @Query() query: NotesQuery) {
-    return this.notes.list(request.user, query.page, query.pageSize, query.symbol);
+    return this.notes.list(request.user, query.page, query.pageSize, query.symbol, query.q);
+  }
+
+  /** All of the caller's own notes, for a download. Declared before ':id', so "export" is never read as a note id. */
+  @Get('export')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  export(@Req() request: AuthRequest) {
+    return this.notes.exportAll(request.user);
   }
 
   @Get(':id')
@@ -79,8 +88,8 @@ export class NotesController {
     return this.notes.update(request.user, noteId(id), body);
   }
 
+  // No plan check: a person whose plan ended can still delete what they wrote.
   @Delete(':id')
-  @RequiresFeature('notes')
   @HttpCode(204)
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   async remove(@Req() request: AuthRequest, @Param('id') id: string) {

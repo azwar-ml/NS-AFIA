@@ -21,7 +21,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType|undefined>(undefined);
 
 export function authDestination(next:string|null|undefined,user:User) {
- const allowed=new Set(['/dashboard','/portfolio','/terminal','/market-overview','/news','/shariah','/health','/support','/ai-committee','/account','/settings','/admin','/admin/inquiries','/admin/users','/admin/system','/valuation']);
+ const allowed=new Set(['/dashboard','/portfolio','/terminal','/market-overview','/news','/shariah','/health','/support','/ai-committee','/account','/settings','/admin','/admin/inquiries','/admin/users','/admin/system','/admin/changes','/valuation','/watchlist','/notes']);
  const fallback = user.role === 'USER' ? '/dashboard' : '/admin';
  const destination = next && allowed.has(next) && !(next.startsWith('/admin') && user.role === 'USER') ? next : fallback;
  if(user.onboardingRequired) return `/onboarding?next=${encodeURIComponent(destination)}`;

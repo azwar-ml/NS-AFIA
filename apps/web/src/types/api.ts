@@ -256,6 +256,8 @@ export interface AdminAccount {
   createdAt: string;
   emailVerifiedAt: string | null;
   googleConnected: boolean;
+  /** When the paid plan ends or ended. Null or missing when it has no end date. */
+  planEndsAt?: string | null;
 }
 
 export interface AdminAccountsQuery {

@@ -21,13 +21,13 @@ const panels: Panel[] = [
     limits: 'Prices are read from PSX once every trading day. Only the largest KSE-100 companies are covered so far.',
   },
   {
-    label: 'Company research', title: 'Company page', icon: BarChart3, status: 'Planned', chart: true,
+    label: 'Company research', title: 'Company page', icon: BarChart3, status: 'Preview', chart: true,
     rows: [
       { name: 'Price history', detail: 'Daily readings saved over time', state: 'Not collected yet' },
       { name: 'Financial statements', detail: 'Needed for ratios and screening', state: 'Not loaded' },
     ],
     check: 'What evidence exists for the company before you read anything into a chart.',
-    limits: 'Not built yet. Company accounts are not loaded, so ratios cannot be calculated.',
+    limits: 'A first version shows the price figures of the daily reading and our research on the company. Accounts, ratios and price history are not loaded yet, and no chart is drawn.',
   },
   {
     label: 'Portfolio', title: 'Portfolio view', icon: Layers3, status: 'Planned',

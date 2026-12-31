@@ -22,6 +22,7 @@ Start with the [build plan](BUILD_PLAN.md). It is the only plan and it wins when
 | [development/REPOSITORY_MAP.md](development/REPOSITORY_MAP.md) | Which folder holds what |
 | [development/TROUBLESHOOTING.md](development/TROUBLESHOOTING.md) | Start-up, port, Prisma and admin account problems |
 | [development/KNOWN_ISSUES.md](development/KNOWN_ISSUES.md) | Limits that are still true today |
+| [deployment/GO_LIVE.md](deployment/GO_LIVE.md) | Putting the site, the API and the database online, step by step, with every variable and how to go back |
 | [development/EMAIL_PROVIDER_SETUP.md](development/EMAIL_PROVIDER_SETUP.md) | Email codes: local outbox and the sending service (phase 2) |
 | [development/GOOGLE_OAUTH_SETUP.md](development/GOOGLE_OAUTH_SETUP.md) | Google sign-in keys (phase 2) |
 

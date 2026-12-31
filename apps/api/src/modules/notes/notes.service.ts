@@ -29,6 +29,15 @@ export interface NotesPage {
   canWrite: boolean;
 }
 
+export interface NotesExport {
+  exportedAt: string;
+  count: number;
+  notes: NoteView[];
+}
+
+// More than the largest plan allows, so an export is always complete.
+const EXPORT_MAX = 2000;
+
 export interface NoteInput {
   title?: string;
   body?: string;
@@ -48,9 +57,15 @@ export class NotesService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Reading never depends on the plan, so notes stay readable after a plan ends. */
-  async list(user: AuthUser, page: number, pageSize: number, symbol?: string): Promise<NotesPage> {
+  async list(user: AuthUser, page: number, pageSize: number, symbol?: string, search?: string): Promise<NotesPage> {
     const mine = { userId: user.id };
-    const where = symbol ? { ...mine, symbol } : mine;
+    const text = search?.trim();
+    // The owner stays the first condition, so a search can only ever look inside the caller's own notes.
+    const where: Prisma.NoteWhereInput = {
+      ...mine,
+      ...(symbol && { symbol }),
+      ...(text && { OR: [{ title: { contains: text, mode: 'insensitive' } }, { body: { contains: text, mode: 'insensitive' } }] }),
+    };
     try {
       const [items, total, used] = await Promise.all([
         this.prisma.note.findMany({ where, orderBy: { updatedAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize, select: fields }),
@@ -59,6 +74,16 @@ export class NotesService {
       ]);
       const granted = access(user.plan, 'notes');
       return { items, total, page, pageSize, limit: granted.limit, used, canWrite: granted.allowed };
+    } catch (error) {
+      return storageNotReady(error, 'Notes');
+    }
+  }
+
+  /** Every note of the caller, for a download. It works on every plan, so a person can always take their notes with them. */
+  async exportAll(user: AuthUser, now = new Date()): Promise<NotesExport> {
+    try {
+      const notes = await this.prisma.note.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'asc' }, take: EXPORT_MAX, select: fields });
+      return { exportedAt: now.toISOString(), count: notes.length, notes };
     } catch (error) {
       return storageNotReady(error, 'Notes');
     }
@@ -114,8 +139,8 @@ export class NotesService {
     }
   }
 
+  /** Deleting is always allowed for the owner, also after a plan ends: people keep control of what they wrote. */
   async remove(user: AuthUser, id: string): Promise<void> {
-    allowedLimit(user.plan, 'notes');
     try {
       const { count } = await this.prisma.note.deleteMany({ where: { id, userId: user.id } });
       if (!count) throw missing();

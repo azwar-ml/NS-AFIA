@@ -20,7 +20,7 @@ const INVESTOR_NOTES = rules.access('PRO', 'notes').limit;
 // ---------------------------------------------------------------------------------------------------------------
 // In-memory database. It honours `select`, so a field the code does not ask for cannot reach a response by accident.
 // ---------------------------------------------------------------------------------------------------------------
-const db = { users: [], subscriptions: [], profiles: [], watch: [], notes: [], inquiries: [] };
+const db = { users: [], subscriptions: [], profiles: [], watch: [], notes: [], inquiries: [], changes: [] };
 let sequence = 0;
 const nextId = prefix => prefix + (++sequence);
 
@@ -46,7 +46,10 @@ function userMatches(user, where = {}) {
   if (where.OR && !where.OR.some(option => Object.entries(option).every(([field, filter]) => contains(user[field], filter)))) return false;
   return true;
 }
-const owned = (rows, where = {}) => rows.filter(row => Object.entries(where).every(([field, value]) => row[field] === value));
+const fieldMatches = (row, field, value) => (value && typeof value === 'object' && 'contains' in value
+  ? String(row[field] ?? '').toLowerCase().includes(value.contains.toLowerCase()) : row[field] === value);
+const owned = (rows, where = {}) => rows.filter(row => Object.entries(where).every(([field, value]) => (field === 'OR'
+  ? value.some(option => Object.entries(option).every(([name, filter]) => fieldMatches(row, name, filter))) : fieldMatches(row, field, value))));
 const groupUsers = field => Object.entries(db.users.reduce((counts, user) => ({ ...counts, [user[field]]: (counts[user[field]] ?? 0) + 1 }), {}))
   .map(([value, count]) => ({ [field]: value, _count: { _all: count } }));
 
@@ -121,6 +124,11 @@ const prisma = {
 };
 
 prisma.session = sessionTable(id => db.users.find(user => user.id === id));
+prisma.adminChange = {
+  createMany: async ({ data }) => { for (const row of data) db.changes.push({ id: nextId('change'), createdAt: new Date(), ...row }); return { count: data.length }; },
+  findMany: async ({ skip = 0, take }) => [...db.changes].reverse().slice(skip, skip + take),
+  count: async () => db.changes.length,
+};
 
 function person(id, role = 'USER', tier = 'FREE', extra = {}) {
   const { endDate, ...fields } = extra;
@@ -388,12 +396,12 @@ describe('watchlist', () => {
 });
 
 describe('notes', () => {
-  test('Free cannot write notes: create, change and delete are refused with the plan that includes them', async () => {
+  test('Free cannot write notes: create and change are refused with the plan that includes them', async () => {
     person('free');
     const note = seedNote('free');
     const expected = { code: 'PLAN_FEATURE', feature: 'notes', requiredPlan: rules.firstPlanWith('notes') };
     for (const [method, path, data] of [
-      ['POST', '/notes', { title: 'New', body: 'Text' }], ['PATCH', '/notes/' + note.id, { title: 'Changed' }], ['DELETE', '/notes/' + note.id],
+      ['POST', '/notes', { title: 'New', body: 'Text' }], ['PATCH', '/notes/' + note.id, { title: 'Changed' }],
     ]) {
       const refused = await call('free', method, path, data);
       expect(refused.status).toBe(403);
@@ -401,6 +409,37 @@ describe('notes', () => {
     }
     expect(db.notes).toEqual([note]);
     expect(note.title).toBe('A private note');
+  });
+
+  test('after a plan ends its owner can still read, search, download and delete notes, but not add or change them', async () => {
+    person('lapsed', 'USER', 'PRO', { endDate: ago(1) });
+    person('other', 'USER', 'PRO');
+    const kept = seedNote('lapsed', 'Cement results', { symbol: 'ABC' });
+    const second = seedNote('lapsed', 'Banks', { body: 'Deposit growth and CEMENT lending.' });
+    seedNote('other', 'Cement, someone else');
+
+    const list = (await call('lapsed', 'GET', '/notes')).body;
+    expect(list).toMatchObject({ total: 2, used: 2, canWrite: false });
+    // Search looks in the title and the text, without regard to capitals, and only in the caller's own notes.
+    const found = (await call('lapsed', 'GET', '/notes?q=cement')).body;
+    expect(found.items.map(note => note.title).sort()).toEqual(['Banks', 'Cement results']);
+    expect((await call('lapsed', 'GET', '/notes?q=results')).body.items.map(note => note.id)).toEqual([kept.id]);
+    expect((await call('lapsed', 'GET', '/notes?q=nothing-like-this')).body).toMatchObject({ items: [], total: 0, used: 2 });
+    expect((await call('lapsed', 'GET', '/notes?q=' + 'x'.repeat(101))).status).toBe(400);
+
+    const download = await call('lapsed', 'GET', '/notes/export');
+    expect(download.status).toBe(200);
+    expect(download.body).toMatchObject({ count: 2, exportedAt: expect.any(String) });
+    expect(download.body.notes.map(note => note.title).sort()).toEqual(['Banks', 'Cement results']);
+    expect(download.text).not.toMatch(/someone else|userId/);
+    expect((await call(null, 'GET', '/notes/export')).status).toBe(401);
+
+    expect((await call('lapsed', 'POST', '/notes', { title: 'New', body: 'Text' })).body).toMatchObject({ code: 'PLAN_FEATURE' });
+    expect((await call('lapsed', 'PATCH', '/notes/' + kept.id, { title: 'Changed' })).body).toMatchObject({ code: 'PLAN_FEATURE' });
+    expect((await call('lapsed', 'DELETE', '/notes/' + second.id)).status).toBe(204);
+    expect(db.notes.filter(note => note.userId === 'lapsed')).toEqual([kept]);
+    expect(kept.title).toBe('Cement results');
+    expect(db.notes.filter(note => note.userId === 'other')).toHaveLength(1);
   });
 
   test('an Investor creates, reads, changes and deletes their own note', async () => {
@@ -593,7 +632,7 @@ describe('administration', () => {
     expect(all.status).toBe(200);
     expect(all.body).toMatchObject({ total: 4, page: 1, pageSize: 25 });
     expect(all.body.items.map(item => item.id)).toEqual(['admin', 'amna', 'bilal', 'unnamed']);
-    expect(Object.keys(all.body.items[1]).sort()).toEqual(['createdAt', 'email', 'emailVerifiedAt', 'googleConnected', 'id', 'name', 'role', 'tier']);
+    expect(Object.keys(all.body.items[1]).sort()).toEqual(['createdAt', 'email', 'emailVerifiedAt', 'googleConnected', 'id', 'name', 'planEndsAt', 'role', 'tier']);
     expect(all.body.items[1]).toMatchObject({ googleConnected: true, emailVerifiedAt: expect.any(String) });
     expect(all.body.items[2]).toMatchObject({ googleConnected: false, emailVerifiedAt: null });
     expect(all.text).not.toContain('stored-hash');
@@ -627,7 +666,7 @@ describe('administration', () => {
     expect(upgraded.status).toBe(200);
     expect(upgraded.body).toEqual({
       id: 'target', name: 'Person target', email: 'target@example.invalid', role: 'USER', tier: 'PRO', createdAt: expect.any(String),
-      emailVerifiedAt: null, googleConnected: false,
+      emailVerifiedAt: null, googleConnected: false, planEndsAt: null,
     });
     expect(db.users[1].tier).toBe('PRO');
     expect(db.subscriptions.find(row => row.userId === 'target')).toMatchObject({ tier: 'PRO', endDate: null });
@@ -648,6 +687,32 @@ describe('administration', () => {
       before: { role: 'USER', tier: 'FREE' }, after: { role: 'USER', tier: 'PRO' }, subscriptionRenewed: true,
     });
     for (const line of lines) expect(line).not.toMatch(/@|example\.invalid|Person|stored-hash|Bearer|eyJ/);
+  });
+
+  test('every role and plan change is recorded: who, whose, old and new value, and when', async () => {
+    person('root', 'SUPERADMIN');
+    person('helper', 'ADMIN');
+    person('target');
+    expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'ADMIN', tier: 'PRO' })).status).toBe(200);
+    expect((await call('root', 'PATCH', '/admin/accounts/target', { tier: 'PRO' })).status).toBe(200);   // renewed, nothing changed: no record
+    expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'USER' })).status).toBe(200);
+    expect((await call('helper', 'PATCH', '/admin/accounts/target', { role: 'ADMIN' })).status).toBe(403); // refused: no record
+    const seen = await call('helper', 'GET', '/admin/changes');
+    expect(seen.status).toBe(200);
+    expect(seen.body).toMatchObject({ total: 3, page: 1, pageSize: 20 });
+    expect(seen.body.items.map(row => [row.field, row.oldValue, row.newValue])).toEqual([['role', 'ADMIN', 'USER'], ['tier', 'FREE', 'PRO'], ['role', 'USER', 'ADMIN']]);
+    for (const row of seen.body.items) {
+      expect(row).toMatchObject({ actorId: 'root', actorEmail: 'root@example.invalid', targetId: 'target', targetEmail: 'target@example.invalid', createdAt: expect.any(String) });
+    }
+    // Readable by admins only, and there is no way to change or delete a record.
+    expect((await call('target', 'GET', '/admin/changes')).status).toBe(403);
+    expect((await call(null, 'GET', '/admin/changes')).status).toBe(401);
+    for (const method of ['POST', 'PATCH', 'PUT', 'DELETE']) {
+      expect((await call('root', method, '/admin/changes', method === 'DELETE' ? undefined : {})).status).toBe(404);
+      expect((await call('root', method, '/admin/changes/' + seen.body.items[0].id, method === 'DELETE' ? undefined : {})).status).toBe(404);
+    }
+    expect(db.changes).toHaveLength(3);
+    expect((await call('root', 'GET', '/admin/changes?pageSize=101')).status).toBe(400);
   });
 
   test('a role change applies from the database at once, with the token the person already has', async () => {

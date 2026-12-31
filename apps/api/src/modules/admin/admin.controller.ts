@@ -1,6 +1,7 @@
-import { Body, Controller, Get, NotFoundException, Param, Patch, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IsIn, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import type { Role, SubscriptionTier } from '@prisma/client';
 import { PLAN_IDS } from '@ns-afia/plan-rules';
 import { AdminAccountsService, ROLES } from '../auth/admin-accounts.service';
@@ -11,6 +12,11 @@ import { Roles, RolesGuard } from '../auth/roles.guard';
 class AccountChangeBody {
   @IsOptional() @IsIn(ROLES) role?: Role;
   @IsOptional() @IsIn(PLAN_IDS) tier?: SubscriptionTier;
+}
+
+class ChangesQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100_000) page: number = 1;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize: number = 20;
 }
 
 /**
@@ -27,6 +33,13 @@ export class AdminController {
   @Roles(['ADMIN', 'SUPERADMIN'])
   overview() {
     return this.accounts.overview();
+  }
+
+  /** The record of role and plan changes. Read only: this controller has no route that edits or deletes it. */
+  @Get('changes')
+  @Roles(['ADMIN', 'SUPERADMIN'])
+  changes(@Query() query: ChangesQuery) {
+    return this.accounts.changes(query.page, query.pageSize);
   }
 
   @Patch('accounts/:id')

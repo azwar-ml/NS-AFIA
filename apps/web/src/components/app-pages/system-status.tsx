@@ -46,13 +46,13 @@ export function systemChecks(answer: SystemHealth | null, healthState: SystemSta
   const api: [CheckState, string] = example ? none : health ? ['working', 'Working'] : waiting ? ['checking', 'Checking'] : ['problem', 'No answer'];
   const database: [CheckState, string] = !health ? none : health.database === 'CONNECTED' ? ['working', 'Working'] : ['problem', 'Not connected'];
   const ai = !health ? none : AI_LABEL[health.gemini.status] ?? (['unknown', NOT_CHECKED] as [CheckState, string]);
-  const feed: [CheckState, string] = !health ? none : health.services.dataEngine === 'LIVE_FEED_UNAVAILABLE' ? ['problem', 'Not connected'] : ['unknown', NOT_CHECKED];
+  const feed: [CheckState, string] = !health ? none : health.services.dataEngine === 'LIVE_FEED_UNAVAILABLE' ? ['unknown', 'Not used'] : ['unknown', NOT_CHECKED];
   const rules: [CheckState, string] = !health ? none : health.services.shariah === 'LOADED' ? ['working', 'Loaded'] : ['unknown', NOT_CHECKED];
   return [
     { name: 'Application service', detail: 'Answers every request from the app', state: api[0], label: api[1], note: health || waiting || example ? undefined : 'The service did not answer, so nothing below could be checked.' },
     { name: 'Database', detail: 'Accounts, messages and stored records', state: database[0], label: database[1] },
     { name: 'AI writing service', detail: 'Google Gemini, used for research memos', state: ai[0], label: ai[1], note: health?.gemini.message },
-    { name: 'Price data feed', detail: 'Licensed daily prices from PSX', state: feed[0], label: feed[1], note: health && feed[0] === 'problem' ? 'The application service has no price feed connected yet.' : undefined },
+    { name: 'Price feed in the application service', detail: 'A second price source. The website does not need it', state: feed[0], label: feed[1], note: health && feed[1] === 'Not used' ? 'Prices on the site come from the daily PSX reading that the website saves. Its date is at the top of every page.' : undefined },
     { name: 'Screening rules', detail: 'The six Shariah screening tests', state: rules[0], label: rules[1] },
   ];
 }

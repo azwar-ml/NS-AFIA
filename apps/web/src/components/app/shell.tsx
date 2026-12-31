@@ -5,8 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
-  Activity, BookOpen, Briefcase, Calculator, ChevronDown, Clock, FileText, Home, Inbox, LayoutDashboard, LifeBuoy, LineChart, LogOut,
-  Menu, Moon, Newspaper, Search, Settings, ShieldCheck, Sun, UserRound, Users, X,
+  Activity, BookOpen, Briefcase, Calculator, ChevronDown, Clock, FileText, History, Home, Inbox, LayoutDashboard, LifeBuoy, LineChart, LogOut,
+  Menu, Moon, Newspaper, NotebookPen, Search, Settings, ShieldCheck, Star, Sun, UserRound, Users, X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { feature } from '@ns-afia/plan-rules';
@@ -41,6 +41,8 @@ const CUSTOMER_NAV: NavItem[] = [
   { label: 'Home', href: '/dashboard', icon: Home },
   { label: 'Market', href: '/market-overview', icon: LineChart, featureKey: 'market_table' },
   { label: 'Research', href: '/research', icon: BookOpen, featureKey: 'research_library' },
+  { label: 'Watchlist', href: '/watchlist', icon: Star, featureKey: 'watchlist' },
+  { label: 'Notes', href: '/notes', icon: NotebookPen, featureKey: 'notes' },
   { label: 'Shariah screening', href: '/shariah', icon: ShieldCheck, featureKey: 'shariah_screening' },
   { label: 'Valuation tool', href: '/valuation', icon: Calculator, featureKey: 'valuation_tool' },
   { label: 'Portfolio', href: '/portfolio', icon: Briefcase, featureKey: 'portfolio' },
@@ -53,6 +55,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: 'Users', href: '/admin/users', icon: Users },
   { label: 'Inquiries', href: '/admin/inquiries', icon: Inbox },
   { label: 'System', href: '/admin/system', icon: Activity },
+  { label: 'Record of changes', href: '/admin/changes', icon: History },
 ];
 
 /** The same mark as the public site (components/public-site/brand.tsx), with a link that suits the app. */
