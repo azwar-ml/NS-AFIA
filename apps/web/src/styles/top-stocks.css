@@ -84,7 +84,7 @@
 /* Tighter than the site default so the ring stays inside the 52px row. */
 .top-stocks .top-stocks-symbol:focus-visible { outline-offset: 1px; }
 
-/* The company name links to its PSX page. The name shortens with an ellipsis; the full name is in the facts view. */
+/* The company name links to its page here and the icon after it to PSX. The name shortens with an ellipsis; the full name is in the facts view. */
 .top-stocks-company {
   display: inline-flex;
   align-items: center;
@@ -94,11 +94,14 @@
   color: var(--site-muted);
   vertical-align: middle;
 }
-.top-stocks-company-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.top-stocks-company svg { flex: none; opacity: .7; }
-.top-stocks-company:hover { color: var(--site-ink); }
-.top-stocks-company:hover .top-stocks-company-name { text-decoration: underline; text-underline-offset: 4px; }
-.top-stocks .top-stocks-company:focus-visible { outline-offset: -2px; }
+/* The padding makes both links tall enough to press. The row height does not change. */
+.top-stocks-company-name { min-width: 0; padding-block: 11px; overflow: hidden; text-overflow: ellipsis; }
+.top-stocks-company-name:hover { color: var(--site-ink); text-decoration: underline; text-underline-offset: 4px; }
+.top-stocks-company-psx { flex: none; margin: -16px -8px; padding: 16px 8px; }
+.top-stocks-company-psx svg { opacity: .7; }
+.top-stocks-company-psx:hover { color: var(--site-ink); }
+.top-stocks-company-psx:hover svg { opacity: 1; }
+.top-stocks :is(.top-stocks-company-name, .top-stocks-company-psx):focus-visible { outline-offset: -2px; }
 
 /* Compact list for phones: symbol and name on one side, price and change on the other. */
 .top-stocks-list {
@@ -136,21 +139,30 @@
   gap: var(--space-2) var(--space-5);
   margin-top: var(--space-4);
 }
-.top-stocks-names a {
+.top-stocks-names li {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding-block: var(--space-2);
+  gap: var(--space-2);
   border-bottom: 1px solid var(--site-border);
   color: var(--site-muted);
   font-size: var(--type-small);
 }
+.top-stocks-names-company {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 44px;
+  padding-block: var(--space-2);
+}
 .top-stocks-names-symbol { flex: none; min-width: 4.5em; color: var(--site-ink); font-weight: 650; }
 .top-stocks-names-name { flex: 1; min-width: 0; }
-.top-stocks-names a svg { flex: none; }
-.top-stocks-names a:hover { color: var(--site-ink); }
-.top-stocks-names a:hover .top-stocks-names-name { text-decoration: underline; text-underline-offset: 4px; }
+.top-stocks-names-company:hover { color: var(--site-ink); }
+.top-stocks-names-company:hover .top-stocks-names-name { text-decoration: underline; text-underline-offset: 4px; }
+/* A 44px square to press, drawn as a 12px icon at the end of the line. */
+.top-stocks-names-psx { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-inline-end: -16px; }
+.top-stocks-names-psx:hover { color: var(--site-ink); }
 
 .top-stocks-source { max-width: 75ch; margin-top: var(--space-4); color: var(--site-muted); font-size: var(--type-small); }
 .top-stocks-source strong { color: var(--site-ink); font-weight: 600; }
@@ -229,6 +241,7 @@
 .top-stocks-facts dd { margin: 0; margin-inline-start: auto; font-weight: 650; font-variant-numeric: tabular-nums; text-align: end; }
 
 .top-stocks-dialog-read { color: var(--site-muted); font-size: var(--type-small); }
+.top-stocks-dialog-foot { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
 .top-stocks-dialog-foot .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 
 @media (max-width: 1099px) {

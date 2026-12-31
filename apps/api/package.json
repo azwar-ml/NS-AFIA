@@ -11,6 +11,7 @@
     "start:prod": "node dist/main.js",
     "prisma:generate": "node --env-file-if-exists=.env --env-file-if-exists=../../.env ../../scripts/generate-prisma.cjs",
     "prisma:migrate": "node --env-file-if-exists=.env --env-file-if-exists=../../.env node_modules/prisma/build/index.js migrate dev --schema ../../database/prisma/schema.prisma --skip-generate",
+    "release:migrate": "prisma migrate deploy --schema ../../database/prisma/schema.prisma",
     "prisma:seed": "node --env-file-if-exists=.env --env-file-if-exists=../../.env -r ts-node/register ../../database/seeds/seed.ts",
     "prisma:studio": "node --env-file-if-exists=.env --env-file-if-exists=../../.env node_modules/prisma/build/index.js studio --schema ../../database/prisma/schema.prisma",
     "test": "jest",

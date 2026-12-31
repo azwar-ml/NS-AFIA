@@ -256,6 +256,8 @@ export interface AdminAccount {
   createdAt: string;
   emailVerifiedAt: string | null;
   googleConnected: boolean;
+  /** When the paid plan ends or ended. Null or missing when it has no end date. */
+  planEndsAt?: string | null;
 }
 
 export interface AdminAccountsQuery {
@@ -269,6 +271,27 @@ export interface AdminAccountsQuery {
 /** GET /api/admin/accounts answers one page of people plus the total that match. */
 export interface AdminAccountsPage {
   items: AdminAccount[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+/** One row of GET /api/admin/changes: a plan or role change that a super admin made. */
+export interface AdminChangeRecord {
+  id: string;
+  actorId: string;
+  actorEmail: string;
+  targetId: string;
+  targetEmail: string;
+  /** "role" or "tier". */
+  field: string;
+  oldValue: string;
+  newValue: string;
+  createdAt: string;
+}
+
+export interface AdminChangesPage {
+  items: AdminChangeRecord[];
   total: number;
   page: number;
   pageSize: number;

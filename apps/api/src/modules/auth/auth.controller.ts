@@ -1,11 +1,11 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, Res } from '@nestjs/common';
+import { Controller, Post, Body, HttpCode, HttpStatus, Req, Res } from '@nestjs/common';
 import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
-import type { Response } from 'express';
-import { AuthService } from './auth.service';
+import type { Request, Response } from 'express';
+import { AuthService, publicUser } from './auth.service';
 import { AccountFlows } from './account-flows.service';
 import { SignupBody } from './account.controller';
-import { setAuthCookie } from './auth-cookie';
+import { SessionService } from './session.service';
 
 class LoginBody {
  @IsEmail() @MaxLength(254) email!: string;
@@ -14,7 +14,7 @@ class LoginBody {
 
 @Controller('auth')
 export class AuthController {
- constructor(private readonly authService: AuthService, private readonly accounts: AccountFlows) {}
+ constructor(private readonly authService: AuthService, private readonly accounts: AccountFlows, private readonly sessions: SessionService) {}
 
  @Post('register')
  @HttpCode(HttpStatus.CREATED)
@@ -26,9 +26,10 @@ export class AuthController {
  @Post('login')
  @HttpCode(HttpStatus.OK)
  @Throttle({default:{limit:10,ttl:60_000}})
- async login(@Body() body:LoginBody,@Res({passthrough:true}) response:Response) {
-  const auth=await this.authService.login(body.email,body.password);
-  setAuthCookie(response,auth.access_token);
-  return {user:auth.user};
+ async login(@Body() body:LoginBody,@Req() request:Request,@Res({passthrough:true}) response:Response) {
+  const {user,onboardingRequired}=await this.authService.login(body.email,body.password);
+  const session=await this.sessions.start(user,request,response);
+  if (session.newDevice) this.accounts.noticeNewSignIn(user.email,session.device);
+  return {user:publicUser(user,onboardingRequired)};
  }
 }

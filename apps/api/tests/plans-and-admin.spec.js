@@ -10,6 +10,7 @@ const { AppModule } = require('../src/app.module');
 const { PrismaService } = require('../src/integrations/prisma/prisma.service');
 const { JwtStrategy } = require('../src/modules/auth/jwt.strategy');
 const { AdminAccountsService } = require('../src/modules/auth/admin-accounts.service');
+const { sessionTable } = require('./helpers/sessions');
 
 const DAY = 24 * 60 * 60 * 1000;
 const ago = days => new Date(Date.now() - days * DAY);
@@ -19,7 +20,7 @@ const INVESTOR_NOTES = rules.access('PRO', 'notes').limit;
 // ---------------------------------------------------------------------------------------------------------------
 // In-memory database. It honours `select`, so a field the code does not ask for cannot reach a response by accident.
 // ---------------------------------------------------------------------------------------------------------------
-const db = { users: [], subscriptions: [], profiles: [], watch: [], notes: [], inquiries: [] };
+const db = { users: [], subscriptions: [], profiles: [], watch: [], notes: [], inquiries: [], changes: [] };
 let sequence = 0;
 const nextId = prefix => prefix + (++sequence);
 
@@ -45,14 +46,17 @@ function userMatches(user, where = {}) {
   if (where.OR && !where.OR.some(option => Object.entries(option).every(([field, filter]) => contains(user[field], filter)))) return false;
   return true;
 }
-const owned = (rows, where = {}) => rows.filter(row => Object.entries(where).every(([field, value]) => row[field] === value));
+const fieldMatches = (row, field, value) => (value && typeof value === 'object' && 'contains' in value
+  ? String(row[field] ?? '').toLowerCase().includes(value.contains.toLowerCase()) : row[field] === value);
+const owned = (rows, where = {}) => rows.filter(row => Object.entries(where).every(([field, value]) => (field === 'OR'
+  ? value.some(option => Object.entries(option).every(([name, filter]) => fieldMatches(row, name, filter))) : fieldMatches(row, field, value))));
 const groupUsers = field => Object.entries(db.users.reduce((counts, user) => ({ ...counts, [user[field]]: (counts[user[field]] ?? 0) + 1 }), {}))
   .map(([value, count]) => ({ [field]: value, _count: { _all: count } }));
 
 const transactions = [];
 const prisma = {
   $queryRaw: async () => [{ value: 1 }],
-  $transaction: async (work, options) => { transactions.push(options); return work(prisma); },
+  $transaction: async (work, options) => { transactions.push(options); return Array.isArray(work) ? Promise.all(work) : work(prisma); },
   user: {
     findUnique: async ({ where, select }) => project(withRelations(db.users.find(user => (where.id ? user.id === where.id : user.email === where.email))), select) ?? null,
     findUniqueOrThrow: async args => {
@@ -66,7 +70,9 @@ const prisma = {
     groupBy: async ({ by }) => groupUsers(by[0]),
     update: async ({ where, data, select }) => {
       const user = db.users.find(row => row.id === where.id);
-      Object.assign(user, data, { updatedAt: new Date(user.updatedAt.getTime() + 1000) });
+      const { sessionVersion, ...fields } = data;
+      Object.assign(user, fields, { updatedAt: new Date(user.updatedAt.getTime() + 1000) });
+      if (sessionVersion) user.sessionVersion += sessionVersion.increment;
       return project(withRelations(user), select);
     },
   },
@@ -117,11 +123,18 @@ const prisma = {
   },
 };
 
+prisma.session = sessionTable(id => db.users.find(user => user.id === id));
+prisma.adminChange = {
+  createMany: async ({ data }) => { for (const row of data) db.changes.push({ id: nextId('change'), createdAt: new Date(), ...row }); return { count: data.length }; },
+  findMany: async ({ skip = 0, take }) => [...db.changes].reverse().slice(skip, skip + take),
+  count: async () => db.changes.length,
+};
+
 function person(id, role = 'USER', tier = 'FREE', extra = {}) {
   const { endDate, ...fields } = extra;
   const user = {
     id, role, tier, email: id + '@example.invalid', name: 'Person ' + id, password: 'stored-hash-must-never-leave',
-    createdAt: ago(60), updatedAt: new Date(1_800_000_000_000), ...fields,
+    createdAt: ago(60), updatedAt: new Date(1_800_000_000_000), sessionVersion: 0, ...fields,
   };
   db.users.push(user);
   if (endDate !== undefined) db.subscriptions.push({ id: nextId('sub'), userId: id, tier, endDate, startDate: ago(90) });
@@ -153,6 +166,7 @@ beforeAll(async () => {
 afterAll(async () => { await app?.close(); });
 beforeEach(() => {
   for (const table of Object.keys(db)) db[table] = [];
+  prisma.session.clear();
   transactions.length = 0;
   visitor++;
   delete process.env.AUTH_V2_ENABLED;
@@ -163,7 +177,8 @@ afterEach(() => jest.restoreAllMocks());
 /** A session token for a stored person. `claims` lets a test lie in the token. */
 function tokenFor(id, claims = {}) {
   const user = db.users.find(row => row.id === id);
-  return jwt.sign({ sub: id, email: user?.email, role: user?.role, tier: user?.tier, accountVersion: user?.updatedAt.getTime(), ...claims });
+  const session = prisma.session.rows.find(row => row.userId === id && !row.revokedAt) ?? prisma.session.open(id);
+  return jwt.sign({ sub: id, sid: session.id, sv: user?.sessionVersion ?? 0, ...claims });
 }
 async function call(as, method, path, data) {
   const token = as && (as.startsWith('raw:') ? as.slice(4) : tokenFor(as));
@@ -200,25 +215,55 @@ describe('role and plan always come from the database', () => {
     expect(db.users[0].role).toBe('USER');
   });
 
-  test('the strategy returns the stored role, tier and plan, also for an old token with no account version', async () => {
+  test('the strategy returns the stored role, tier and plan, whatever the token claims', async () => {
     person('ordinary');
     person('lapsed', 'USER', 'PRO', { endDate: ago(1) });
     const strategy = app.get(JwtStrategy);
-    const claimed = { email: 'someone-else@example.invalid', role: 'SUPERADMIN', tier: 'INSTITUTIONAL' };
-    expect(await strategy.validate({ sub: 'ordinary', ...claimed })).toMatchObject({
-      id: 'ordinary', sub: 'ordinary', role: 'USER', tier: 'FREE', plan: 'FREE', planEndsAt: null, email: 'ordinary@example.invalid',
+    const claimed = { email: 'someone-else@example.invalid', role: 'SUPERADMIN', tier: 'INSTITUTIONAL', sv: 0 };
+    const mine = prisma.session.open('ordinary'), theirs = prisma.session.open('lapsed');
+    expect(await strategy.validate({ sub: 'ordinary', sid: mine.id, ...claimed })).toMatchObject({
+      id: 'ordinary', sub: 'ordinary', sessionId: mine.id, role: 'USER', tier: 'FREE', plan: 'FREE', planEndsAt: null, email: 'ordinary@example.invalid',
     });
-    expect(await strategy.validate({ sub: 'lapsed', ...claimed })).toMatchObject({ role: 'USER', tier: 'PRO', plan: 'FREE' });
+    expect(await strategy.validate({ sub: 'lapsed', sid: theirs.id, ...claimed })).toMatchObject({ role: 'USER', tier: 'PRO', plan: 'FREE' });
+  });
+
+  test('a token needs its own live session and the current session version', async () => {
+    person('ordinary');
+    person('other');
+    const strategy = app.get(JwtStrategy);
+    const mine = prisma.session.open('ordinary'), theirs = prisma.session.open('other');
+    const refused = payload => expect(strategy.validate(payload)).rejects.toMatchObject({ status: 401 });
+    await refused({ sub: 'ordinary' });                                   // an old token with no session
+    await refused({ sub: 'ordinary', sid: mine.id });                     // no session version
+    await refused({ sub: 'ordinary', sid: 'missing', sv: 0 });            // a session that does not exist
+    await refused({ sub: 'ordinary', sid: theirs.id, sv: 0 });            // another person's session
+    await refused({ sub: 'ordinary', sid: mine.id, sv: 1 });              // a version that is not the stored one
+    mine.expiresAt = ago(1);
+    await refused({ sub: 'ordinary', sid: mine.id, sv: 0 });              // a session that has run out
+    mine.expiresAt = new Date(Date.now() + 60_000);
+    expect(await strategy.validate({ sub: 'ordinary', sid: mine.id, sv: 0 })).toMatchObject({ id: 'ordinary' });
+    mine.revokedAt = new Date();
+    await refused({ sub: 'ordinary', sid: mine.id, sv: 0 });              // a session that was ended
+  });
+
+  test('a name or plan change does not sign the person out, a new session version does', async () => {
+    person('ordinary');
+    const token = 'raw:' + tokenFor('ordinary');
+    expect((await call(token, 'GET', '/account/entitlements')).status).toBe(200);
+    Object.assign(db.users[0], { name: 'New Name', tier: 'PRO', updatedAt: new Date() });
+    expect((await call(token, 'GET', '/account/entitlements')).body).toMatchObject({ plan: 'PRO' });
+    db.users[0].sessionVersion += 1;
+    expect((await call(token, 'GET', '/account/entitlements')).status).toBe(401);
   });
 
   test('a deleted account, a changed account and a token with no subject are refused', async () => {
     person('ordinary');
     const strategy = app.get(JwtStrategy);
-    await expect(strategy.validate({ sub: 'removed', role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
-    await expect(strategy.validate({ role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
+    await expect(strategy.validate({ sub: 'removed', sid: 'any', sv: 0, role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
+    await expect(strategy.validate({ sid: 'any', sv: 0, role: 'SUPERADMIN' })).rejects.toMatchObject({ status: 401 });
     const old = 'raw:' + tokenFor('ordinary');
     expect((await call(old, 'GET', '/account/entitlements')).status).toBe(200);
-    db.users[0].updatedAt = new Date(db.users[0].updatedAt.getTime() + 1);
+    db.users[0].sessionVersion += 1;
     expect((await call(old, 'GET', '/account/entitlements')).status).toBe(401);
     db.users = [];
     expect((await call(old, 'GET', '/account/entitlements')).status).toBe(401);
@@ -351,12 +396,12 @@ describe('watchlist', () => {
 });
 
 describe('notes', () => {
-  test('Free cannot write notes: create, change and delete are refused with the plan that includes them', async () => {
+  test('Free cannot write notes: create and change are refused with the plan that includes them', async () => {
     person('free');
     const note = seedNote('free');
     const expected = { code: 'PLAN_FEATURE', feature: 'notes', requiredPlan: rules.firstPlanWith('notes') };
     for (const [method, path, data] of [
-      ['POST', '/notes', { title: 'New', body: 'Text' }], ['PATCH', '/notes/' + note.id, { title: 'Changed' }], ['DELETE', '/notes/' + note.id],
+      ['POST', '/notes', { title: 'New', body: 'Text' }], ['PATCH', '/notes/' + note.id, { title: 'Changed' }],
     ]) {
       const refused = await call('free', method, path, data);
       expect(refused.status).toBe(403);
@@ -364,6 +409,37 @@ describe('notes', () => {
     }
     expect(db.notes).toEqual([note]);
     expect(note.title).toBe('A private note');
+  });
+
+  test('after a plan ends its owner can still read, search, download and delete notes, but not add or change them', async () => {
+    person('lapsed', 'USER', 'PRO', { endDate: ago(1) });
+    person('other', 'USER', 'PRO');
+    const kept = seedNote('lapsed', 'Cement results', { symbol: 'ABC' });
+    const second = seedNote('lapsed', 'Banks', { body: 'Deposit growth and CEMENT lending.' });
+    seedNote('other', 'Cement, someone else');
+
+    const list = (await call('lapsed', 'GET', '/notes')).body;
+    expect(list).toMatchObject({ total: 2, used: 2, canWrite: false });
+    // Search looks in the title and the text, without regard to capitals, and only in the caller's own notes.
+    const found = (await call('lapsed', 'GET', '/notes?q=cement')).body;
+    expect(found.items.map(note => note.title).sort()).toEqual(['Banks', 'Cement results']);
+    expect((await call('lapsed', 'GET', '/notes?q=results')).body.items.map(note => note.id)).toEqual([kept.id]);
+    expect((await call('lapsed', 'GET', '/notes?q=nothing-like-this')).body).toMatchObject({ items: [], total: 0, used: 2 });
+    expect((await call('lapsed', 'GET', '/notes?q=' + 'x'.repeat(101))).status).toBe(400);
+
+    const download = await call('lapsed', 'GET', '/notes/export');
+    expect(download.status).toBe(200);
+    expect(download.body).toMatchObject({ count: 2, exportedAt: expect.any(String) });
+    expect(download.body.notes.map(note => note.title).sort()).toEqual(['Banks', 'Cement results']);
+    expect(download.text).not.toMatch(/someone else|userId/);
+    expect((await call(null, 'GET', '/notes/export')).status).toBe(401);
+
+    expect((await call('lapsed', 'POST', '/notes', { title: 'New', body: 'Text' })).body).toMatchObject({ code: 'PLAN_FEATURE' });
+    expect((await call('lapsed', 'PATCH', '/notes/' + kept.id, { title: 'Changed' })).body).toMatchObject({ code: 'PLAN_FEATURE' });
+    expect((await call('lapsed', 'DELETE', '/notes/' + second.id)).status).toBe(204);
+    expect(db.notes.filter(note => note.userId === 'lapsed')).toEqual([kept]);
+    expect(kept.title).toBe('Cement results');
+    expect(db.notes.filter(note => note.userId === 'other')).toHaveLength(1);
   });
 
   test('an Investor creates, reads, changes and deletes their own note', async () => {
@@ -556,7 +632,7 @@ describe('administration', () => {
     expect(all.status).toBe(200);
     expect(all.body).toMatchObject({ total: 4, page: 1, pageSize: 25 });
     expect(all.body.items.map(item => item.id)).toEqual(['admin', 'amna', 'bilal', 'unnamed']);
-    expect(Object.keys(all.body.items[1]).sort()).toEqual(['createdAt', 'email', 'emailVerifiedAt', 'googleConnected', 'id', 'name', 'role', 'tier']);
+    expect(Object.keys(all.body.items[1]).sort()).toEqual(['createdAt', 'email', 'emailVerifiedAt', 'googleConnected', 'id', 'name', 'planEndsAt', 'role', 'tier']);
     expect(all.body.items[1]).toMatchObject({ googleConnected: true, emailVerifiedAt: expect.any(String) });
     expect(all.body.items[2]).toMatchObject({ googleConnected: false, emailVerifiedAt: null });
     expect(all.text).not.toContain('stored-hash');
@@ -590,7 +666,7 @@ describe('administration', () => {
     expect(upgraded.status).toBe(200);
     expect(upgraded.body).toEqual({
       id: 'target', name: 'Person target', email: 'target@example.invalid', role: 'USER', tier: 'PRO', createdAt: expect.any(String),
-      emailVerifiedAt: null, googleConnected: false,
+      emailVerifiedAt: null, googleConnected: false, planEndsAt: null,
     });
     expect(db.users[1].tier).toBe('PRO');
     expect(db.subscriptions.find(row => row.userId === 'target')).toMatchObject({ tier: 'PRO', endDate: null });
@@ -613,17 +689,42 @@ describe('administration', () => {
     for (const line of lines) expect(line).not.toMatch(/@|example\.invalid|Person|stored-hash|Bearer|eyJ/);
   });
 
-  test('a role change applies from the database at once and ends the old session', async () => {
+  test('every role and plan change is recorded: who, whose, old and new value, and when', async () => {
+    person('root', 'SUPERADMIN');
+    person('helper', 'ADMIN');
+    person('target');
+    expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'ADMIN', tier: 'PRO' })).status).toBe(200);
+    expect((await call('root', 'PATCH', '/admin/accounts/target', { tier: 'PRO' })).status).toBe(200);   // renewed, nothing changed: no record
+    expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'USER' })).status).toBe(200);
+    expect((await call('helper', 'PATCH', '/admin/accounts/target', { role: 'ADMIN' })).status).toBe(403); // refused: no record
+    const seen = await call('helper', 'GET', '/admin/changes');
+    expect(seen.status).toBe(200);
+    expect(seen.body).toMatchObject({ total: 3, page: 1, pageSize: 20 });
+    expect(seen.body.items.map(row => [row.field, row.oldValue, row.newValue])).toEqual([['role', 'ADMIN', 'USER'], ['tier', 'FREE', 'PRO'], ['role', 'USER', 'ADMIN']]);
+    for (const row of seen.body.items) {
+      expect(row).toMatchObject({ actorId: 'root', actorEmail: 'root@example.invalid', targetId: 'target', targetEmail: 'target@example.invalid', createdAt: expect.any(String) });
+    }
+    // Readable by admins only, and there is no way to change or delete a record.
+    expect((await call('target', 'GET', '/admin/changes')).status).toBe(403);
+    expect((await call(null, 'GET', '/admin/changes')).status).toBe(401);
+    for (const method of ['POST', 'PATCH', 'PUT', 'DELETE']) {
+      expect((await call('root', method, '/admin/changes', method === 'DELETE' ? undefined : {})).status).toBe(404);
+      expect((await call('root', method, '/admin/changes/' + seen.body.items[0].id, method === 'DELETE' ? undefined : {})).status).toBe(404);
+    }
+    expect(db.changes).toHaveLength(3);
+    expect((await call('root', 'GET', '/admin/changes?pageSize=101')).status).toBe(400);
+  });
+
+  test('a role change applies from the database at once, with the token the person already has', async () => {
     person('root', 'SUPERADMIN');
     person('target');
     const before = 'raw:' + tokenFor('target');
     expect((await call(before, 'GET', '/admin/overview')).status).toBe(403);
     expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'ADMIN' })).body).toMatchObject({ id: 'target', role: 'ADMIN', tier: 'FREE' });
     expect(db.subscriptions).toHaveLength(0);
-    expect((await call(before, 'GET', '/admin/overview')).status).toBe(401);
-    expect((await call('target', 'GET', '/admin/overview')).status).toBe(200);
+    expect((await call(before, 'GET', '/admin/overview')).status).toBe(200);
     expect((await call('root', 'PATCH', '/admin/accounts/target', { role: 'USER' })).status).toBe(200);
-    expect((await call('target', 'GET', '/admin/overview')).status).toBe(403);
+    expect((await call(before, 'GET', '/admin/overview')).status).toBe(403);
   });
 
   test('changes are validated', async () => {

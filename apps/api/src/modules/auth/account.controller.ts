@@ -1,18 +1,20 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, NotFoundException, Param, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsEmail, IsIn, IsOptional, IsInt, Min, Max, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { Throttle } from '@nestjs/throttler';
 import { Type } from 'class-transformer';
 import type { Role, SubscriptionTier } from '@prisma/client';
 import { PLAN_IDS } from '@ns-afia/plan-rules';
 import type { Request, Response } from 'express';
+import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../integrations/prisma/prisma.service';
 import { AccountFlows, requireAccountFlows, accountFlowsEnabled, type Purpose } from './account-flows.service';
-import { AuthService } from './auth.service';
+import { AuthService, publicUser } from './auth.service';
 import { AdminAccountsService, ROLES } from './admin-accounts.service';
-import { clearAuthCookie, setAuthCookie } from './auth-cookie';
+import { clearAuthCookie } from './auth-cookie';
+import { SessionService } from './session.service';
 import { Roles, RolesGuard } from './roles.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
-import type { JwtPayload } from './jwt.strategy';
+import type { AuthUser } from './jwt.strategy';
 
 class EmailBody {
  @IsEmail() @MaxLength(254) email!: string;
@@ -59,12 +61,24 @@ class AccountsQuery {
  @IsOptional() @Type(()=>Number) @IsInt() @Min(1) @Max(100_000) page:number=1;
  @IsOptional() @Type(()=>Number) @IsInt() @Min(10) @Max(100) pageSize:number=25;
 }
-type AuthRequest = Request & { user: JwtPayload };
+class NameBody {
+ @IsString() @Length(2,100) name!: string;
+}
+class PasswordBody {
+ @IsString() @Length(1,72) currentPassword!: string;
+ @IsString() @Length(10,72) newPassword!: string;
+}
+class DeleteAccountBody {
+ @IsString() @Length(1,72) password!: string;
+ /** The person types this word to show they mean it. */
+ @IsIn(['DELETE']) confirm!: string;
+}
+type AuthRequest = Request & { user: AuthUser };
 
 @Controller()
 export class AccountController {
  constructor(private readonly accounts:AccountFlows,private readonly auth:AuthService,private readonly prisma:PrismaService,
-  private readonly adminAccounts:AdminAccountsService) {}
+  private readonly adminAccounts:AdminAccountsService,private readonly sessions:SessionService) {}
 
  @Post('auth/challenge/request')
  @HttpCode(202)
@@ -74,18 +88,28 @@ export class AccountController {
  @Post('auth/challenge/verify')
  @HttpCode(200)
  @Throttle({default:{limit:12,ttl:60_000}})
- async verify(@Body() body:ConsumeBody,@Res({passthrough:true}) response:Response) {
+ async verify(@Body() body:ConsumeBody,@Req() request:Request,@Res({passthrough:true}) response:Response) {
   const user=await this.accounts.consume(body.email,body.purpose,body.code,body.password);
   if (!user) return {reset:true};
-  const session=this.auth.issueSession(user,true);
-  setAuthCookie(response,session.access_token);
-  return {user:session.user};
+  const session=await this.sessions.start(user,request,response);
+  if (body.purpose==='SIGN_IN' && session.newDevice) this.accounts.noticeNewSignIn(user.email,session.device);
+  const profile=await this.prisma.authProfile.findUnique({where:{userId:user.id},select:{onboardingCompletedAt:true}});
+  return {user:publicUser(user,!profile?.onboardingCompletedAt)};
+ }
+
+ /** Trades the refresh cookie for a new access token. The refresh token changes at every use. */
+ @Post('auth/refresh')
+ @HttpCode(200)
+ @Throttle({default:{limit:30,ttl:60_000}})
+ async refresh(@Req() request:Request,@Res({passthrough:true}) response:Response) {
+  await this.sessions.refresh(request,response);
+  return {refreshed:true};
  }
 
  @Get('auth/session')
  @UseGuards(JwtAuthGuard)
  async session(@Req() request:AuthRequest) {
-  const user=await this.prisma.user.findUniqueOrThrow({where:{id:request.user.sub},select:{id:true,email:true,name:true,role:true,tier:true}});
+  const user=await this.prisma.user.findUniqueOrThrow({where:{id:request.user.id},select:{id:true,email:true,name:true,role:true,tier:true}});
   const profile=accountFlowsEnabled()?await this.prisma.authProfile.findUnique({
    where:{userId:user.id},select:{emailVerifiedAt:true,onboardingCompletedAt:true,preferences:true,googleSubject:true},
   }):null;
@@ -95,15 +119,68 @@ export class AccountController {
   }:null};
  }
 
+ /** Ends the session of this browser. No guard: it must also work when the access token has already run out. */
  @Post('auth/logout')
  @HttpCode(204)
- logout(@Res({passthrough:true}) response:Response) { clearAuthCookie(response); }
+ async logout(@Req() request:Request,@Res({passthrough:true}) response:Response) { await this.sessions.end(request,response); }
 
  @Post('auth/logout-all')
  @HttpCode(204)
  @UseGuards(JwtAuthGuard)
  async logoutAll(@Req() request:AuthRequest,@Res({passthrough:true}) response:Response) {
-  await this.prisma.user.update({where:{id:request.user.sub},data:{updatedAt:new Date()}});
+  await this.sessions.endAll(request.user.id);
+  clearAuthCookie(response);
+ }
+
+ // ---- Account page -------------------------------------------------------------------------------------------
+
+ @Get('account/sessions')
+ @UseGuards(JwtAuthGuard)
+ listSessions(@Req() request:AuthRequest) { return this.sessions.list(request.user.id,request.user.sessionId); }
+
+ @Delete('account/sessions/:id')
+ @HttpCode(204)
+ @UseGuards(JwtAuthGuard)
+ async endSession(@Req() request:AuthRequest,@Param('id') id:string,@Res({passthrough:true}) response:Response) {
+  // The session is looked up together with its owner, so one person can never end another person's session.
+  if (!await this.sessions.revoke(request.user.id,id)) throw new NotFoundException('Session not found');
+  if (id===request.user.sessionId) clearAuthCookie(response);
+ }
+
+ @Patch('account')
+ @UseGuards(JwtAuthGuard)
+ async rename(@Req() request:AuthRequest,@Body() body:NameBody) {
+  const name=body.name.trim();
+  if (name.length<2) throw new BadRequestException('Enter your name');
+  return this.prisma.user.update({where:{id:request.user.id},data:{name},select:{id:true,name:true}});
+ }
+
+ /** Needs the current password. Every other device is signed out; this one stays signed in. */
+ @Post('account/password')
+ @HttpCode(204)
+ @UseGuards(JwtAuthGuard)
+ @Throttle({default:{limit:5,ttl:60_000}})
+ async changePassword(@Req() request:AuthRequest,@Body() body:PasswordBody,@Res({passthrough:true}) response:Response) {
+  this.accounts.validatePassword(body.newPassword);
+  if (!await this.auth.passwordMatches(request.user.id,body.currentPassword)) throw new ForbiddenException('The current password is not correct');
+  await this.prisma.user.update({where:{id:request.user.id},data:{password:await bcrypt.hash(body.newPassword,10)}});
+  const sessionVersion=await this.sessions.endAll(request.user.id,request.user.sessionId);
+  this.sessions.reissue({id:request.user.id,sessionVersion},request.user.sessionId,response);
+  this.accounts.noticePasswordChanged(request.user.email);
+ }
+
+ /** Deletes the account and everything that belongs to it. Needs the password and the typed word DELETE. */
+ @Post('account/delete')
+ @HttpCode(204)
+ @UseGuards(JwtAuthGuard)
+ @Throttle({default:{limit:3,ttl:60_000}})
+ async deleteAccount(@Req() request:AuthRequest,@Body() body:DeleteAccountBody,@Res({passthrough:true}) response:Response) {
+  if (!await this.auth.passwordMatches(request.user.id,body.password)) throw new ForbiddenException('The password is not correct');
+  if (request.user.role==='SUPERADMIN' && await this.prisma.user.count({where:{role:'SUPERADMIN'}})<=1) {
+   throw new ConflictException('The last super admin cannot be deleted');
+  }
+  // Watchlist, notes, sessions, codes and the profile go with the account (ON DELETE CASCADE).
+  await this.prisma.user.delete({where:{id:request.user.id}});
   clearAuthCookie(response);
  }
 
@@ -128,7 +205,7 @@ export class AccountController {
  async preferences(@Req() request:AuthRequest,@Body() body:PreferencesBody) {
   requireAccountFlows();
   const {complete,...values}=body;
-  const id=request.user.sub;
+  const id=request.user.id;
   return this.prisma.$transaction(async tx=>{
    const existing=await tx.authProfile.findUnique({where:{userId:id}});
    const prior=existing?.preferences;

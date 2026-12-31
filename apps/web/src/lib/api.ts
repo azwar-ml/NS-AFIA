@@ -1,5 +1,6 @@
-import axios, { AxiosInstance, AxiosError } from 'axios';
-import type { AdminAccount, AdminAccountChange, AdminAccountsPage, AdminAccountsQuery, ContactInquiry } from '@/types/api';
+import axios, { AxiosInstance, AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { SIGNED_IN_KEY } from '@/lib/signed-in-key';
+import type { AdminAccount, AdminAccountChange, AdminAccountsPage, AdminAccountsQuery, AdminChangesPage, ContactInquiry } from '@/types/api';
 
 // Same address as the site: next.config.js forwards /api to API_ORIGIN, so the sign-in cookie always applies.
 export const BASE_API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
@@ -14,10 +15,32 @@ const api: AxiosInstance = axios.create({
   },
 });
 
-api.interceptors.response.use(undefined, (error: AxiosError) => {
-  if (typeof window !== 'undefined' && error.response?.status === 401 && !error.config?.url?.startsWith('/auth/')) {
-    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+/** Sign-in steps answer 401 for a wrong password or code. A new access token would not change that. */
+const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/challenge/', '/auth/refresh', '/auth/logout'];
+type Retried = InternalAxiosRequestConfig & { retried?: boolean };
+
+let refreshing: Promise<boolean> | null = null;
+/**
+ * Asks once for a new access token. The 15 minute token is replaced with the help of the 30 day refresh cookie.
+ * Requests that fail together share one call, so the refresh cookie is never used twice from the same tab.
+ */
+function refreshAccess(): Promise<boolean> {
+  refreshing ??= api.post('/auth/refresh').then(() => true, () => false).finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+api.interceptors.response.use(undefined, async (error: AxiosError) => {
+  const request = error.config as Retried | undefined;
+  const url = request?.url ?? '';
+  if (typeof window === 'undefined' || error.response?.status !== 401 || !request) return Promise.reject(error);
+  if (NO_REFRESH.some(path => url.startsWith(path))) return Promise.reject(error);
+  // A visitor who never signed in has nothing to refresh: do not ask the API a second time.
+  const mayHaveSession = url !== '/auth/session' || localStorage.getItem(SIGNED_IN_KEY) === '1';
+  if (!request.retried && mayHaveSession && await refreshAccess()) {
+    request.retried = true;
+    return api.request(request);
   }
+  if (!url.startsWith('/auth/')) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   return Promise.reject(error);
 });
 
@@ -77,6 +100,7 @@ export const adminAccountsAPI = {
   update: (id: string, change: AdminAccountChange) =>
     api.patch<AdminAccount>(`/admin/accounts/${encodeURIComponent(id)}`, change),
   inquiries: () => api.get<ContactInquiry[]>('/admin/inquiries'),
+  changes: (page = 1, pageSize = 20) => api.get<AdminChangesPage>('/admin/changes', { params: { page, pageSize } }),
 };
 
 // Health endpoints

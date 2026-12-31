@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  if (!request.cookies.has('nsafia_session')) {
+  // The access cookie lasts 15 minutes and the refresh cookie 30 days: with either one the page may load,
+  // and the browser then asks the API for a new access token.
+  if (!request.cookies.has('nsafia_session') && !request.cookies.has('nsafia_refresh')) {
     const login = new URL('/login', request.url);
     login.searchParams.set('next', request.nextUrl.pathname);
     return NextResponse.redirect(login);
@@ -12,5 +14,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/portfolio', '/dashboard', '/terminal', '/market-overview', '/news', '/shariah', '/valuation', '/health', '/support', '/ai-committee', '/onboarding', '/account', '/settings', '/admin/:path*'],
+  matcher: ['/portfolio', '/dashboard', '/terminal', '/market-overview', '/news', '/shariah', '/valuation', '/health', '/support', '/ai-committee', '/onboarding', '/account', '/settings', '/watchlist', '/notes', '/admin/:path*'],
 };

@@ -43,6 +43,9 @@ function describe({ account, change }: Pending) {
 }
 
 /** The people table: search, two filters, pages. It shows what it is given and asks before any change. */
+/** A paid plan whose end date has passed. That person uses the site as Free until a super administrator renews the plan. */
+const planEnded = (account: AdminAccount) => account.tier !== 'FREE' && Boolean(account.planEndsAt) && new Date(account.planEndsAt as string).getTime() <= Date.now();
+
 export function UsersTable(props: UsersTableProps) {
   const { accounts, total, page, pageSize, search, plan, role, status, canEdit } = props;
   const [pending, setPending] = useState<Pending | null>(null);
@@ -103,7 +106,7 @@ export function UsersTable(props: UsersTableProps) {
                 onChange={event => setPending({ account, change: { tier: event.target.value as PlanId } })}>
                 {PLAN_IDS.map(id => <option key={id} value={id}>{planLabel(id)}</option>)}
               </Select>
-            : planLabel(account.tier)}</td>
+            : planLabel(account.tier)}{planEnded(account) && <> <Badge>Ended {formatDate(account.planEndsAt)}</Badge></>}</td>
           <td>{canEdit
             ? <Select className="ap-cell-select" aria-label={`Role for ${personName(account)}`} value={account.role}
                 onChange={event => setPending({ account, change: { role: event.target.value as Role } })}>

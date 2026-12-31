@@ -14,6 +14,6 @@ export function DashboardHome({ snapshot, articles }: { snapshot: MarketSnapshot
   const { entitlements, isLoading, isError, refetch } = useEntitlements(!!user);
   const name = user?.name?.trim() || user?.email.split('@')[0] || '';
   return <CustomerHome user={{ name }} entitlements={entitlements} snapshot={snapshot} articles={articles}
-    watchlist={<LiveWatchlist entitlements={entitlements} waiting={isLoading}/>}
+    watchlist={<LiveWatchlist entitlements={entitlements} waiting={isLoading} snapshot={snapshot}/>}
     notice={isError && <ErrorState title="Your plan could not be confirmed" text="The account service did not answer, so this page shows what the Free plan includes." onRetry={() => { void refetch(); }}/>}/>;
 }

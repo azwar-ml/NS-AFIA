@@ -4,8 +4,11 @@ import { notFound } from 'next/navigation';
 import { BookOpen, CalendarDays, Clock, Database, Info } from 'lucide-react';
 import { ArticleCard } from '@/components/research/article-card';
 import { ArticleBody } from '@/components/research/article/article-body';
+import { ArticleCompanies } from '@/components/research/article/companies';
 import { ArticleContents } from '@/components/research/article/contents';
 import { SafeLink } from '@/components/research/article/mdx-components';
+import { getMarketSnapshot } from '@/lib/market';
+import { companySymbols } from '@/lib/market/company';
 import { getAllArticles, getArticle, getRelatedArticles } from '@/lib/research';
 import { formatDataAsOf, formatResearchDate, readingTimeLabel } from '@/lib/research/format';
 import type { ResearchArticle, ResearchHeading, ResearchSource } from '@/lib/research/types';
@@ -19,6 +22,10 @@ const CLOSING_LINE = 'Education and analysis, not investment advice.';
 const STALE_AFTER_DAYS = 60;
 /** How many article cards sit under an article. */
 const RELATED_COUNT = 3;
+
+// Rebuilt as often as the homepage, so a company symbol links to its page for as long as that page exists.
+// The company list comes from the one PSX reading saved for the trading day: an article never asks PSX again.
+export const revalidate = 900;
 
 // Only the articles in content/research exist. Anything else is a 404.
 export const dynamicParams = false;
@@ -114,6 +121,9 @@ export default async function ResearchArticlePage({ params }: Props) {
 
   const ownDisclaimer = article.disclaimer && !sameWords(article.disclaimer, CLOSING_LINE) ? article.disclaimer : null;
 
+  // Symbols with a page under /markets. Asked for only when the article names a company.
+  const companiesWithPage = new Set(article.tickers.length > 0 ? companySymbols(await getMarketSnapshot()) : []);
+
   return (
     <article className="site-width ra-page" data-category={article.category}>
       <ArticleStructuredData article={article} />
@@ -150,6 +160,7 @@ export default async function ResearchArticlePage({ params }: Props) {
             <span>{readingTimeLabel(article.readingMinutes)}</span>
           </li>
         </ul>
+        <ArticleCompanies tickers={article.tickers} withPage={companiesWithPage} />
         {isOlderThanLimit(lastChanged) ? (
           <p className="ra-stale" data-testid="article-stale">
             <Info size={16} aria-hidden="true" />

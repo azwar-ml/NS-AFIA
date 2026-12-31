@@ -154,7 +154,7 @@ export function Pricing({ headingLevel = 2, comparison = true }: PricingProps) {
 
       <p className="pricing-note">
         Paid plans are proposals and cannot be bought yet. Annual figures are twelve times the proposed monthly price.
-        Features and prices may change.
+        Features and prices may change. The watchlist and private notes need an account. Accounts are opening soon.
       </p>
     </>
   );

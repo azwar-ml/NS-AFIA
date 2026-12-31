@@ -2,55 +2,16 @@
 
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Minus, X } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, ExternalLink, X } from 'lucide-react';
+import { companyPath } from '@/lib/market/paths';
 import type { MarketRow } from '@/lib/market/types';
+import { Change, ChangePercent, NewTabNote, twoDecimals, wholeNumber } from './figures';
 
 /*
  * The table of companies and the facts view that opens from it. Every figure comes from the rows it is given:
  * nothing is calculated or invented here. Styles are in styles/top-stocks.css and use the --site-* tokens.
  */
-
-// A fixed locale, so the server and the browser write the same digits.
-const twoDecimals = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const wholeNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-
-const directions = {
-  up: { Icon: ArrowUp, word: 'Up', sign: '+' },
-  down: { Icon: ArrowDown, word: 'Down', sign: '−' },
-  flat: { Icon: Minus, word: 'No change', sign: '' },
-};
-
-function directionOf(change: number): keyof typeof directions {
-  const cents = Math.round(change * 100);
-  return cents > 0 ? 'up' : cents < 0 ? 'down' : 'flat';
-}
-
-/** "+1.20" with an arrow and a hidden word, so direction never depends on colour. */
-function Change({ row }: { row: MarketRow }) {
-  const direction = directionOf(row.change);
-  const { Icon, word, sign } = directions[direction];
-  return (
-    <span className="top-stocks-change" data-direction={direction}>
-      <Icon size={14} aria-hidden="true" />
-      <span className="sr-only">{word}: </span>
-      {sign}{twoDecimals.format(Math.abs(row.change))}
-    </span>
-  );
-}
-
-/** "+1.16%". The sign follows the rupee change, so the two figures never disagree. */
-function ChangePercent({ row }: { row: MarketRow }) {
-  const direction = directionOf(row.change);
-  return (
-    <span className="top-stocks-change" data-direction={direction}>
-      {directions[direction].sign}{twoDecimals.format(Math.abs(row.changePercent))}%
-    </span>
-  );
-}
-
-function NewTabNote() {
-  return <span className="sr-only"> (opens in a new tab)</span>;
-}
 
 export function MarketTable({ rows, readAtLabel, caption }: { rows: MarketRow[]; readAtLabel: string; caption: string }) {
   const dialogTitleId = useId();
@@ -127,17 +88,22 @@ export function MarketTable({ rows, readAtLabel, caption }: { rows: MarketRow[];
                   </button>
                 </th>
                 <td className="top-stocks-col-name">
-                  <a
-                    className="top-stocks-company"
-                    href={row.psxUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <span className="top-stocks-company-name">{row.name}</span>
-                    <ExternalLink size={12} aria-hidden="true" />
-                    <NewTabNote />
-                  </a>
+                  {/* The name opens the company page here. The small icon after it opens the company on PSX. */}
+                  <span className="top-stocks-company">
+                    <Link className="top-stocks-company-name" href={companyPath(row.symbol)} onClick={(event) => event.stopPropagation()}>
+                      {row.name}
+                    </Link>
+                    <a
+                      className="top-stocks-company-psx"
+                      href={row.psxUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${row.symbol} on PSX (opens in a new tab)`}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                  </span>
                 </td>
                 <td className="top-stocks-col-price top-stocks-number">{twoDecimals.format(row.price)}</td>
                 <td className="top-stocks-col-change top-stocks-number"><Change row={row} /></td>
@@ -229,6 +195,10 @@ export function MarketTable({ rows, readAtLabel, caption }: { rows: MarketRow[];
             <p className="top-stocks-dialog-read">Source: PSX. Read on {readAtLabel}.</p>
 
             <p className="top-stocks-dialog-foot">
+              <Link className="text-link" href={companyPath(selected.symbol)}>
+                Open the {selected.symbol} page
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
               <a className="text-link" href={selected.psxUrl} target="_blank" rel="noopener noreferrer">
                 See the chart on PSX
                 <ExternalLink size={14} aria-hidden="true" />

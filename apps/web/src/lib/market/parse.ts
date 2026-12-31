@@ -84,7 +84,7 @@ export function parseKse100Html(html: string): ParseResult {
     const cells = tableRow.querySelectorAll('td').map((cell) => tidy(cell.text));
     if (cells.length !== KSE100_HEADINGS.length) return failed('row-shape', `${place} has ${cells.length} cells`);
 
-    const [symbol, name, ldcp, current, change, changePercent, weight, , volume, , marketCap] = cells;
+    const [symbol, name, ldcp, current, change, changePercent, weight, , volume, freeFloat, marketCap] = cells;
     if (!SYMBOL.test(symbol) || name.length === 0 || name.length > MAX_NAME_LENGTH) return failed('symbol', place);
     if (seen.has(symbol)) return failed('duplicate-symbol', `${symbol} appears twice`);
     seen.add(symbol);
@@ -98,12 +98,13 @@ export function parseKse100Html(html: string): ParseResult {
       changePercent: readNumber(changePercent),
       indexWeight: readNumber(weight),
       volume: readNumber(volume),
+      freeFloatMillions: readNumber(freeFloat),
       marketCapMillions: readNumber(marketCap),
       psxUrl: psxCompanyUrl(symbol),
     };
-    const numbers = [row.previousClose, row.price, row.change, row.changePercent, row.indexWeight, row.volume, row.marketCapMillions];
+    const numbers = [row.previousClose, row.price, row.change, row.changePercent, row.indexWeight, row.volume, row.freeFloatMillions, row.marketCapMillions];
     if (!numbers.every(Number.isFinite)) return failed('numbers', `${place} (${symbol}) has a cell that is not a number`);
-    if (row.indexWeight < 0 || row.volume < 0 || row.marketCapMillions < 0) return failed('numbers', `${place} (${symbol}) has a negative weight, volume or value`);
+    if (row.indexWeight < 0 || row.volume < 0 || row.freeFloatMillions < 0 || row.marketCapMillions < 0) return failed('numbers', `${place} (${symbol}) has a negative weight, volume, free float or value`);
     if (row.price <= 0 || row.previousClose <= 0) return failed('prices', `${place} (${symbol}) has a price or previous close of zero or less`);
     rows.push(row);
   }

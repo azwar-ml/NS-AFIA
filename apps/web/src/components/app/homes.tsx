@@ -13,6 +13,7 @@ import type { ResearchArticleMeta } from '@/lib/research/types';
 import { formatResearchDate } from '@/lib/research/format';
 import type { AdminOverview } from '@/lib/app-api';
 import type { Entitlements } from '@/lib/entitlements';
+import { formatDate } from '@/components/app-pages/labels';
 import { Badge, Card, DataTable, EmptyState, ErrorState, Grid, LoadingBlock, LockedState, PageHeader, PlannedState, StatTile, StatusPill } from './kit';
 
 type HrefFor = (href: string) => string | null;
@@ -122,6 +123,8 @@ export function PlanCard({ plan }: { plan: PlanId }) {
 }
 
 const PAID_TOOLS: FeatureKey[] = ['compare', 'notes', 'alerts', 'portfolio'];
+/** Where a tool that works opens. A tool without a page has no link. */
+const TOOL_PAGES: Partial<Record<FeatureKey, [string, string]>> = { notes: ['/notes', 'Open your notes'] };
 
 /** Compare, notes, alerts and portfolio. A part that is not built says so. */
 export function ToolsCard({ entitlements }: { entitlements: Entitlements }) {
@@ -130,7 +133,7 @@ export function ToolsCard({ entitlements }: { entitlements: Entitlements }) {
       const item = entitlements.features[key];
       if (!item.allowed) return <LockedState key={key} featureName={item.name}/>;
       if (item.status === 'Planned') return <PlannedState key={key} title={item.name} text={`Not built yet. Your plan allows: ${featureLimit(entitlements, key).toLowerCase()}.`}/>;
-      return <div className="app-tool" key={key}><h3>{item.name} <StatusPill status={item.status}/></h3><p className="app-tool-limit">{featureLimit(entitlements, key)}</p></div>;
+      return <div className="app-tool" key={key}><h3>{item.name} <StatusPill status={item.status}/></h3><p className="app-tool-limit">{featureLimit(entitlements, key)}</p>{TOOL_PAGES[key] && <Link className="app-link" href={TOOL_PAGES[key][0]}>{TOOL_PAGES[key][1]}</Link>}</div>;
     })}</Grid>
   </Card>;
 }
@@ -233,7 +236,7 @@ export function AdminHome({ overview, snapshot, articles, apiStatus, hrefFor = s
           <li><span>Last price update<span className="app-list-sub">Read from PSX</span></span>{priceLabel ? <span className="app-small">{priceLabel}{snapshot?.status === 'ok' && snapshot.stale ? ' (earlier reading)' : ''}</span> : <Badge tone="danger">Not available</Badge>}</li>
           <li><span>Research library<span className="app-list-sub">{newest ? `Newest: ${newest.title}` : 'No article yet'}</span></span>{articles ? <span className="app-small app-num">{whole.format(articles.length)} articles</span> : <Badge tone="danger">Not available</Badge>}</li>
         </ul>
-        {data?.generatedAt && <p className="app-small app-muted" style={{ marginTop: 'var(--space-3)' }}>Counts made at {data.generatedAt.replace('T', ' ').slice(0, 16)} UTC.</p>}
+        {data?.generatedAt && <p className="app-small app-muted" style={{ marginTop: 'var(--space-3)' }}>Counts made on {formatDate(data.generatedAt, true)}.</p>}
       </Card>
     </Grid>
   </div>;

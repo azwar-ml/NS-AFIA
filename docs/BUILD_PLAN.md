@@ -32,11 +32,11 @@ Also still true: label every feature Available, Preview or Planned, and enforce 
 | --- | --- | --- | --- |
 | 0 | Safe to deploy | **Done** 2026-12-30, commit `938e4f8`, on `main` | Apply migration `20261230000000_six_test_screening_and_memo_evidence`. Approve the Shariah text (D4) |
 | 1 | Homepage and hero video | **Done** 2026-12-30, commits `f8004c6` and `194d321`, on `main`. Lighthouse mobile: performance 93, accessibility 100 | Approve the homepage text |
-| 2 | Sign-in | **Pages built 2026-12-31, waiting for review.** The work behind the pages is next | Review the pages. Later: email account and sending domain, Google sign-in keys, approval of the accounts migration |
-| 3 | Test deployment | Not started (later) | Hosting accounts for the website, the API and the database. One fixed test address |
+| 2 | Sign-in | **Built 2026-12-31 on `update/day-1`, waiting for review.** Sessions that renew, the same answer for every address, account page and emails. Tried in a real browser against a local test database | Review. Approve and apply migration `20261231120000_sessions_and_admin_changes`. Later: email account and sending domain, Google sign-in keys |
+| 3 | Test deployment | **Prepared 2026-12-31, not deployed.** Health addresses, security headers, clean stop, release step for migrations, smoke script and [GO_LIVE.md](deployment/GO_LIVE.md). The container image was not built: Docker is not installed on this computer | Hosting accounts for the website, the API and the database. One fixed test address |
 | 4 | Top 15 stocks, read once per trading day | **Built 2026-12-31, waiting for review.** Price history comes later | Review the table. Keep the PSX licence document on file |
-| 5 | Research assistant | Not started (later) | An AI account and a spending cap. Review of the saved answers, 50 at a time |
-| 6 | Dashboards | **Built 2026-12-31, waiting for review** | Review the three previews. Approve and apply migration `20261231000000_watchlist_and_notes`. Confirm the plan limits |
+| 5 | Research assistant | **First step built 2026-12-31, without AI:** the homepage question box finds prepared answers in published pages. The AI assistant is not started | Review the 60 question and answer drafts. Later: an AI account and a spending cap |
+| 6 | Dashboards | **Built 2026-12-31, waiting for review.** Watchlist, notes, admin pages and the record of admin changes were tried with a real login on a local test database | Review the three previews and the test version. Approve and apply migrations `20261231000000_watchlist_and_notes` and `20261231120000_sessions_and_admin_changes`. Confirm the plan limits |
 | 7 | Walkthrough video | Not started | Phase 6 approved first, so the video shows the real product |
 
 The research section (articles) was added on 2026-12-31. It is not the research assistant of phase 5 and needs no AI.
@@ -57,6 +57,22 @@ All on branch `update/night-1`. Nothing here is merged. Setup commit: `3d3e09e`.
 
 Not done by this work: the watchlist and notes migration is written but not applied; the API is not online, so sign-in and dashboards cannot be used on a public address yet.
 
+## Built on 2026-12-31 in the day job, waiting for the owner's review
+
+All on branch `update/day-1`. Nothing here is merged or deployed.
+
+| # | Work | Look at |
+| --- | --- | --- |
+| 1 | A test version on one computer: database `ns_afia_test`, five test people, own ports, emails written to files, outside services off | `scripts/start-test.ps1 -Prepare` |
+| 2 | Sign-in that works end to end: 15 minute access token, 30 day refresh token that changes at each use, sign out everywhere, the same answer for known and unknown addresses, limits on tries, branded emails | `/register`, `/login`, `/account` in the test version |
+| 3 | Watchlist with today's price from the saved reading, notes with search and download, and a rule that an ended plan can read, download and delete but not add | `/watchlist`, `/notes` |
+| 4 | Admin: record of every plan and role change (who, whose, old and new value, when), read only | `/admin/changes` |
+| 5 | Company pages from the saved PSX reading, linked from the table and from articles | `/markets/<symbol>` |
+| 6 | Homepage question box: prepared answers from published pages, no AI, fixed reply to advice questions | Homepage, "Ask a question" |
+| 7 | Go-live preparation: health addresses, headers, smoke script, step-by-step guide | [GO_LIVE.md](deployment/GO_LIVE.md), `scripts/smoke.mjs` |
+
+Not done by this work: nothing is deployed; no migration was applied to the owner's database `kmi_30_dev`; real email and Google sign-in were not tried; the container image was not built.
+
 ## Next, in order
 
 Each item needs no paid service unless it says so.
@@ -64,12 +80,12 @@ Each item needs no paid service unless it says so.
 | Order | Phase | Work | Blocked by |
 | --- | --- | --- | --- |
 | 1 | — | Owner reviews `update/night-1` and merges what is approved | Owner |
-| 2 | 0, 6 | Apply the two waiting migrations to the local database, after a backup | Owner approval |
-| 3 | 2 | Finish sign-in behind the pages: sign-up hardening, sessions that renew, a privacy check of the registration and recovery messages, tests for every admin route | — |
-| 4 | 2 | Account page: change password, linked accounts, sign out everywhere, delete account | — |
-| 5 | 6 | Company page: figures with source and date, each Shariah test with its input, limit, result and source | Fundamental data with a known source |
+| 2 | 0, 2, 6 | Apply the three waiting migrations to the local database, after a backup | Owner approval |
+| 3 | 2 | Owner reviews sign-in and the account page in the test version (built on `update/day-1`) | Owner |
+| 4 | 2 | A one-time command that makes the first super admin and writes it into the record of changes | — |
+| 5 | 6 | Company page, second part: accounts and ratios with source and date, each Shariah test with its input, limit, result and source. The first part (price figures and research) is built | Fundamental data with a known source |
 | 6 | 4 | Price history: save one closing price per stock per trading day, and show a graph after five points | A place to store one small file (free tiers exist) |
-| 7 | 3 | Prepare the test deployment: container build, a health address that does not touch the database, a smoke-test script, security headers, migrations as a release step | Hosting accounts |
+| 7 | 3 | Do the test deployment with [GO_LIVE.md](deployment/GO_LIVE.md): build the container image, run the release step, run the smoke script | Hosting accounts |
 | 8 | 2 | Turn on email codes and Google sign-in on the test address | Email account, Google keys |
 | 9 | 5 | Research assistant: reviewed answers first, keyword search first, refuses advice and predictions, 200 test questions | AI account, reviewer time |
 | 10 | 7 | Walkthrough video with captions and a transcript | Phase 6 approved |
@@ -117,7 +133,7 @@ These need a decision, a lawyer's answer or a paid service, so they wait.
 | # | Item | Needed for |
 | --- | --- | --- |
 | 1 | Review and merge `update/night-1` | Everything built on 2026-12-31 |
-| 2 | Approve and apply the two migrations named in the phase table | Phases 0 and 6 |
+| 2 | Approve and apply the three migrations named in the phase table | Phases 0, 2 and 6 |
 | 3 | Approve the Shariah text and confirm the 37 articles are approved for publication (D4) | Phases 0 and 1, research section |
 | 4 | Confirm the plan limits chosen in `packages/plan-rules` | Phase 6, pricing page |
 | 5 | Find a Pakistani securities lawyer: company reports, the published articles, legal pages | After the phases, launch |

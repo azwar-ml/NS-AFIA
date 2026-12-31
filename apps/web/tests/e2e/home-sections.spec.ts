@@ -264,22 +264,37 @@ test.describe('questions', () => {
   });
 });
 
-test('research assistant shows prepared answers and leads nowhere', async ({ page }) => {
+test('the question box is marked Available, says it is not AI and keeps the AI assistant Planned', async ({ page }) => {
   await openHydrated(page, '/');
   const section = page.locator('#assistant');
-  await expect(section.getByRole('heading', { level: 2 })).toHaveText('Research assistant');
-  await expect(section.getByText('Full assistant coming soon')).toBeVisible();
-  await expect(section.getByText('Planned', { exact: true })).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2 })).toHaveText('Ask a question');
+  await expect(section.getByText('Prepared answers from published pages, not AI')).toBeVisible();
+  // The search works today. The AI assistant is a later feature and keeps its own label.
+  await expect(section.locator('.assistant-copy > .status-label')).toHaveText('Available');
+  await expect(section.locator('.assistant-planned')).toContainText('Planned');
+  await expect(section.locator('.assistant-planned')).toContainText('AI research assistant');
+  await expect(section.locator('.assistant-planned')).toContainText('Not built yet');
+  // A real form: a labelled box and a button. Nothing is fetched or linked until the visitor uses it.
+  await expect(section.getByRole('search').getByLabel('Your question')).toBeEditable();
+  await expect(section.getByRole('button', { name: 'Search' })).toBeVisible();
+  await expect(section.getByRole('link')).toHaveCount(0);
+});
+
+test('the example questions are shortcuts that fill the box and show a prepared answer', async ({ page }) => {
+  await openHydrated(page, '/');
+  const section = page.locator('#assistant');
+  const thread = section.locator('.assistant-thread');
   const choices = section.getByRole('group', { name: 'Example questions' }).getByRole('button');
   await expect(choices).toHaveCount(4);
-  await choices.nth(3).click();
-  await expect(choices.nth(3)).toHaveAttribute('aria-pressed', 'true');
-  await expect(section.locator('.assistant-thread')).toContainText('NS-AFIA gives no buy, sell or hold signals');
   await choices.nth(0).click();
-  await expect(section.locator('.assistant-thread')).toContainText('main index of the Pakistan Stock Exchange');
-  await expect(section.locator('.assistant-thread')).not.toContainText('no buy, sell or hold');
-  await expect(section.getByRole('link')).toHaveCount(0);
-  await expect(section.locator('input, textarea')).toHaveCount(0);
+  await expect(section.getByLabel('Your question')).toHaveValue('What is the KSE-100?');
+  await expect(thread).toContainText('main index of the Pakistan Stock Exchange');
+  await expect(thread.getByRole('link', { name: 'Open the price table' })).toHaveAttribute('href', '/markets');
+  // The last example asks for advice, so it gets the fixed reply and no search result.
+  await choices.nth(3).click();
+  await expect(thread).toContainText('NS-AFIA does not give buy or sell advice.');
+  await expect(thread).not.toContainText('main index of the Pakistan Stock Exchange');
+  await expect(thread.getByRole('link', { name: 'Risk disclosure' })).toHaveAttribute('href', '/risk-disclosure');
 });
 
 test.describe('motion', () => {

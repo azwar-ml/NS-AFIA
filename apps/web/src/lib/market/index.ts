@@ -31,11 +31,17 @@ const SECOND_TRY_PAUSE_MS = 2_000;
 /** How many earlier trading days to look through for a reading to show when today's failed. */
 const EARLIER_DAYS = 5;
 
-const siteAddress = (process.env.NEXT_PUBLIC_SITE_URL ?? '').trim() || 'https://github.com/azwar-ml/KMi-30';
+const siteAddress = (process.env.NEXT_PUBLIC_SITE_URL ?? '').trim() || 'https://github.com/azwar-ml/NS-AFIA';
 const USER_AGENT = `NS-AFIA/1.0 (+${siteAddress}; daily KSE-100 table)`;
 
 /** PSX_KSE100_URL points tests and the preview server at a local copy. It is part of every cache key, so test data never mixes with PSX data. */
 const sourceAddress = (process.env.PSX_KSE100_URL ?? '').trim() || PSX_INDEX_URL;
+
+/**
+ * Raise this, and the version at the end of both cache keys below, whenever the saved shape of a reading changes,
+ * so a reading saved in the old shape is never shown. 2: free float was added to each row.
+ */
+const SAVED_SHAPE = 2;
 
 /** A checked reading: the top companies and when they were read. Plain data, so it survives the cache. */
 interface Reading {
@@ -205,7 +211,7 @@ const WAIT_FOR_OTHER_MS = TIMEOUT_MS + 5_000;
 type SharedOutcome = { ok: true; reading: Reading } | { ok: false; at: number; reason?: string };
 
 function sharedPaths(dayKey: string) {
-  const name = createHash('sha256').update(`${sourceAddress}|${dayKey}`).digest('hex').slice(0, 24);
+  const name = createHash('sha256').update(`${sourceAddress}|${dayKey}|shape-${SAVED_SHAPE}`).digest('hex').slice(0, 24);
   return { result: path.join(SHARED_FOLDER, `${name}.json`), lock: path.join(SHARED_FOLDER, `${name}.lock`) };
 }
 
@@ -310,7 +316,7 @@ const savedReading = unstable_cache(
     if (remembered?.tradingDay === dayKey) return remembered;
     throw new NothingSaved();
   },
-  ['kse100-good-v1'],
+  ['kse100-good-v2'],
   { revalidate: false },
 );
 
@@ -334,7 +340,7 @@ const attemptReading = unstable_cache(
       return { ok: false, reason: reasonOf(error) };
     }
   },
-  ['kse100-view-v2'],
+  ['kse100-view-v3'],
   { revalidate: RETRY_AFTER_SECONDS },
 );
 

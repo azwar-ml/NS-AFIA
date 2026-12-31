@@ -28,9 +28,12 @@ test.describe('reading the KSE-100 page', () => {
     expect(result.rows).toHaveLength(100);
     const first = result.rows[0];
     expect(first).toMatchObject({ symbol: 'EXCA', name: 'Example Cement Company A', psxUrl: 'https://dps.psx.com.pk/company/EXCA' });
+    // Free float and market value are read from their own columns, in millions as the page gives them.
+    expect(first).toMatchObject({ freeFloatMillions: 50, marketCapMillions: 5000 });
     // Text such as "1,234.50" and "-0.30%" becomes a plain number, and "&amp;" in a name becomes "&".
     const large = result.rows.find(row => row.symbol === 'EXCD');
     expect(large?.previousClose).toBeGreaterThan(1000);
+    expect(large).toMatchObject({ freeFloatMillions: 143, marketCapMillions: 18011 });
     expect(result.rows.find(row => row.symbol === 'EXFA')?.name).toBe('Example Oil & Fertilizer Company A');
     expect(result.rows.some(row => row.change < 0 && row.changePercent < 0)).toBe(true);
     expect(result.rows.some(row => row.volume === 0)).toBe(true);
@@ -73,6 +76,12 @@ test.describe('reading the KSE-100 page', () => {
 
   test('a cell that is not a number stops the reading', () => {
     expect(failedCheck(change(fixture, /<td class="right" data-order="500">500<\/td>/, '<td class="right">N/A</td>'))).toBe('numbers');
+  });
+
+  test('a free float that is not a number, or is below zero, stops the reading', () => {
+    const cell = '<td class="right" data-order="143000000">143</td>';
+    expect(failedCheck(change(fixture, cell, '<td class="right">-</td>'))).toBe('numbers');
+    expect(failedCheck(change(fixture, cell, '<td class="right">-143</td>'))).toBe('numbers');
   });
 
   test('index weights that add up to 80 stop the reading', () => {

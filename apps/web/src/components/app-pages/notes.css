@@ -1,0 +1,26 @@
+/* The notes page. Class names start "ap-note". Colours, type and spacing come from the site tokens. */
+
+.ap-note-form { display: grid; gap: var(--space-4); max-width: 760px; }
+.ap-note-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); align-items: start; gap: var(--space-4); }
+.public-site .ap-note-form textarea.app-input { min-height: 168px; line-height: 1.6; }
+.ap-note-text { display: grid; gap: 6px; min-width: 0; }
+.ap-note-count { color: var(--site-muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
+
+.ap-note-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.ap-note-tools .ap-search { max-width: 420px; }
+.ap-note-tools > p { color: var(--site-muted); font-size: var(--type-small); }
+
+.ap-note-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.ap-note { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4) 0; border-bottom: 1px solid var(--site-border); }
+.ap-note:first-child { padding-top: 0; }
+.ap-note:last-child { padding-bottom: 0; border-bottom: 0; }
+.ap-note-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.ap-note-head > :first-child { flex: 1 1 240px; min-width: 0; }
+.ap-note-title { margin: 0 0 4px; color: var(--site-ink); font-size: 1rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.ap-note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--site-muted); font-size: var(--type-label); }
+.ap-note-body { max-width: 80ch; margin: 0; color: var(--site-ink); font-size: 0.9375rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ap-note-pages { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--site-border); }
+
+@media (max-width: 640px) {
+  .ap-note-form-row { grid-template-columns: minmax(0, 1fr); }
+}
