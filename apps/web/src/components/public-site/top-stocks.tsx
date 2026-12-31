@@ -45,7 +45,10 @@ export async function TopStocks() {
         </>
       ) : (
         <>
-          <p className="top-stocks-empty" role="status">Prices are not available right now.</p>
+          {/* data-reason says which step of the last PSX reading failed. It is for diagnosis and is not shown as text. */}
+          <p className="top-stocks-empty" role="status" data-reason={snapshot.reason}>
+            <strong>Prices are not available right now.</strong> The last reading of PSX did not succeed. Prices return after the next reading that passes our checks.
+          </p>
           {/* The role is stated because Safari drops list semantics from a list without bullets. */}
           <ul className="top-stocks-names" role="list">
             {snapshot.names.map((company) => (

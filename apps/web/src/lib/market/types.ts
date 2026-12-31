@@ -47,5 +47,7 @@ export type MarketSnapshot =
       status: 'unavailable';
       /** The 15 fallback companies, names and PSX links only. */
       names: MarketName[];
+      /** Which step of the last reading failed, for example "request: ETIMEDOUT". For diagnosis, not for readers. */
+      reason: string;
       sourceUrl: string;
     };

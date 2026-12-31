@@ -49,6 +49,26 @@ class ReadError extends Error {
   }
 }
 
+/** The name of a failed request and the network code under it, for example "TypeError ECONNRESET". Never a message with an address in it. */
+function networkCause(error: unknown): string {
+  if (!(error instanceof Error)) return 'unknown error';
+  // The code sits one or two causes down, depending on which layer wrapped the failure.
+  let cause: unknown = error;
+  for (let depth = 0; depth < 4 && cause && typeof cause === 'object'; depth += 1) {
+    const code = (cause as { code?: unknown }).code;
+    if (typeof code === 'string') return `${error.name} ${code}`;
+    cause = (cause as { cause?: unknown }).cause;
+  }
+  return error.name;
+}
+
+/** A short, safe label for a failure: the step and a few plain characters of detail. */
+function reasonOf(error: unknown): string {
+  if (!(error instanceof ReadError)) return 'unexpected error';
+  const detail = error.detail.replace(/[^A-Za-z0-9 ._:-]/g, '').slice(0, 60).trim();
+  return detail ? `${error.check}: ${detail}` : error.check;
+}
+
 /** One line per attempt for the server log. Never the page body. */
 function logAttempt(entry: Record<string, string | number>) {
   const line = JSON.stringify({ event: 'kse100_read', ...entry });
@@ -96,7 +116,7 @@ async function requestAndCheck(dayKey: string): Promise<Reading> {
       headers: { 'user-agent': USER_AGENT, accept: 'text/html' },
     });
   } catch (error) {
-    throw new ReadError('request', error instanceof Error ? error.name : 'unknown error');
+    throw new ReadError('request', networkCause(error));
   }
   if (!response.ok) {
     await response.body?.cancel();
@@ -123,6 +143,7 @@ async function requestAndCheck(dayKey: string): Promise<Reading> {
 /** Second memory, for this server process only: the newest good reading and the time of the last failure. */
 let remembered: Reading | null = null;
 let lastFailureAt = 0;
+let lastFailureReason = 'not read yet';
 /** Requests that arrive together share one reading instead of each asking PSX. */
 let underway: { dayKey: string; reading: Promise<Reading> } | null = null;
 
@@ -152,6 +173,7 @@ function readPsx(dayKey: string): Promise<Reading> {
     .catch((error: unknown) => {
       lastFailureAt = Date.now();
       const failure = error instanceof ReadError ? error : new ReadError('request', 'unexpected error');
+      lastFailureReason = reasonOf(failure);
       logAttempt({ outcome: 'failed', check: failure.check, detail: failure.detail, tradingDay: dayKey, host, ms: Date.now() - startedAt });
       throw failure;
     })
@@ -170,7 +192,7 @@ const SHARED_FOLDER = path.join(tmpdir(), 'ns-afia-kse100');
 const LOCK_STALE_MS = 20_000;
 const WAIT_FOR_OTHER_MS = TIMEOUT_MS + 5_000;
 
-type SharedOutcome = { ok: true; reading: Reading } | { ok: false; at: number };
+type SharedOutcome = { ok: true; reading: Reading } | { ok: false; at: number; reason?: string };
 
 function sharedPaths(dayKey: string) {
   const name = createHash('sha256').update(`${sourceAddress}|${dayKey}`).digest('hex').slice(0, 24);
@@ -224,7 +246,10 @@ function applyShared(outcome: SharedOutcome): Reading {
     return outcome.reading;
   }
   lastFailureAt = outcome.at;
-  throw new ReadError('request', 'another process failed to read PSX a short while ago');
+  lastFailureReason = outcome.reason ?? 'request: failed in another process';
+  // The other process already logged the attempt. This error only carries its reason to the page.
+  const [check, ...rest] = lastFailureReason.split(': ');
+  throw new ReadError(check as ReadFailure, rest.join(': '));
 }
 
 /** Asks PSX at most once across all processes on this machine for a trading day (and at most once per 30 minutes after a failure). */
@@ -252,7 +277,7 @@ async function readPsxShared(dayKey: string): Promise<Reading> {
     writeShared(files.result, { ok: true, reading });
     return reading;
   } catch (error) {
-    writeShared(files.result, { ok: false, at: Date.now() });
+    writeShared(files.result, { ok: false, at: Date.now(), reason: reasonOf(error) });
     throw error;
   } finally {
     try {
@@ -288,18 +313,18 @@ async function lookUpSaved(dayKey: string): Promise<Reading | null> {
   }
 }
 
-type Attempt = { ok: true; reading: Reading } | { ok: false };
+type Attempt = { ok: true; reading: Reading } | { ok: false; reason?: string };
 
 /** One attempt to read PSX, remembered for 30 minutes whatever the outcome. */
 const attemptReading = unstable_cache(
   async (_source: string, dayKey: string): Promise<Attempt> => {
     try {
       return { ok: true, reading: await readPsxShared(dayKey) };
-    } catch {
-      return { ok: false };
+    } catch (error) {
+      return { ok: false, reason: reasonOf(error) };
     }
   },
-  ['kse100-view-v1'],
+  ['kse100-view-v2'],
   { revalidate: RETRY_AFTER_SECONDS },
 );
 
@@ -335,6 +360,7 @@ async function loadSnapshot(now: Date): Promise<MarketSnapshot> {
       await lookUpSaved(dayKey);
       return shown(attempt.reading, false);
     }
+    if (!attempt.ok && attempt.reason) lastFailureReason = attempt.reason;
   }
 
   // Today's reading failed. Show the newest earlier good reading, with its date, if there is one.
@@ -351,7 +377,7 @@ async function loadSnapshot(now: Date): Promise<MarketSnapshot> {
     remember(earlier);
     return shown(earlier, true);
   }
-  return { status: 'unavailable', names: fallbackNames, sourceUrl: PSX_INDEX_URL };
+  return { status: 'unavailable', names: fallbackNames, reason: lastFailureReason, sourceUrl: PSX_INDEX_URL };
 }
 
 /**
@@ -363,7 +389,7 @@ export async function getMarketSnapshot(): Promise<MarketSnapshot> {
     return await loadSnapshot(new Date());
   } catch {
     logAttempt({ outcome: 'unexpected-error' });
-    return { status: 'unavailable', names: fallbackNames, sourceUrl: PSX_INDEX_URL };
+    return { status: 'unavailable', names: fallbackNames, reason: 'unexpected error', sourceUrl: PSX_INDEX_URL };
   }
 }
 

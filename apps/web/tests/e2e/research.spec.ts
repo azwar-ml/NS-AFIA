@@ -55,7 +55,8 @@ test.describe('/research', () => {
     expect(dates).toHaveLength(total);
     expect(dates).toEqual([...dates].sort().reverse());
     for (const card of await cards(page).all()) {
-      await expect(card.getByRole('link')).toHaveCount(1);
+      // Cards past the first twelve are hidden until "Show more", so the link is looked up as an element, not by role.
+      await expect(card.locator('a')).toHaveCount(1);
       await expect(card.locator('.research-card-meta')).toContainText(/\d+ min read/);
     }
     await expect(page.getByRole('link', { name: 'How we do research' })).toHaveAttribute('href', '/research/methodology');
@@ -155,6 +156,28 @@ test.describe('/research', () => {
     await expect(cards(page)).toHaveCount(total);
     await expect(search(page)).toHaveValue('');
   });
+});
+
+test('/research shows twelve articles at a time and keeps every link in the page', async ({ page }) => {
+  await openHydrated(page, '/research');
+  const items = page.locator('.research-grid > li');
+  const visible = page.locator('.research-grid > li:visible');
+  const more = page.getByTestId('research-more');
+  // One article is the featured card above the list, so the list holds the rest.
+  await expect(items).toHaveCount(total - 1);
+  await expect(visible).toHaveCount(12);
+  await expect(more).toHaveText('Show 12 more articles');
+  await more.click();
+  await expect(visible).toHaveCount(24);
+  await more.click();
+  await expect(visible).toHaveCount(total - 1);
+  await expect(more).toHaveCount(0);
+
+  // A search starts again from the first twelve and hides the button when everything fits.
+  await page.getByRole('searchbox').fill('cement');
+  await expect(more).toHaveCount(0);
+  await page.getByRole('searchbox').fill('');
+  await expect(visible).toHaveCount(12);
 });
 
 test.describe('category pages', () => {
