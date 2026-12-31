@@ -1,4 +1,4 @@
-/* Research assistant preview: copy beside a chat-style panel that only shows prepared answers. */
+/* Search over the published pages: copy beside a panel with a question box, the answer and example questions. */
 
 /* Same proportions as .split in home.css, kept here so that the two files cannot drift apart. */
 .assistant-layout {
@@ -29,6 +29,20 @@
   color: var(--site-muted);
   font-size: var(--type-small);
 }
+/* The AI assistant is a separate, later feature. It keeps its own "Planned" label beside the working search. */
+.assistant-planned {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 52ch;
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--site-border);
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+.assistant-planned .status-label { flex: none; }
+.assistant-planned strong { color: var(--site-ink); font-weight: 650; }
 
 /* Panel */
 .assistant-panel {
@@ -57,14 +71,57 @@
   font-weight: 650;
 }
 
-/* Thread. The height is held so that the page does not jump when the answer changes. */
-.assistant-thread {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 21rem;
-  padding: var(--space-5);
+/* Question box */
+.assistant-form {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-5) var(--space-4);
 }
+.assistant-form label {
+  color: var(--site-ink);
+  font-size: var(--type-small);
+  font-weight: 650;
+}
+.assistant-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+.assistant-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--site-muted) 60%, var(--site-border));
+  border-radius: var(--radius-control);
+  background: var(--site-bg);
+  color: var(--site-ink);
+  font-size: var(--type-body);
+}
+.assistant-field input::placeholder { color: var(--site-muted); opacity: 1; }
+.assistant-form-hint {
+  color: var(--site-muted);
+  font-size: var(--type-label);
+  line-height: 1.5;
+}
+.assistant-form-hint .text-link { font-size: inherit; }
+
+/* Answer. The height is held so that the page does not jump between the hint and a short answer. */
+.assistant-thread {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-height: 13rem;
+  padding: var(--space-5);
+  border-top: 1px solid var(--site-border);
+}
+.assistant-thread:is([data-state=idle], [data-state=empty]) { align-content: center; }
+.assistant-hint {
+  max-width: 46ch;
+  color: var(--site-muted);
+  font-size: var(--type-small);
+}
+.assistant-thread:is([data-state=idle], [data-state=empty]) .assistant-hint { margin-inline: auto; text-align: center; }
 .assistant-exchange {
   display: flex;
   flex-direction: column;
@@ -74,8 +131,11 @@
 @keyframes assistant-enter { from { opacity: 0; } }
 
 .assistant-bubble {
+  display: grid;
+  gap: var(--space-2);
   align-self: flex-start;
-  max-width: min(85%, 60ch);
+  min-width: 0;
+  max-width: min(92%, 64ch);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--site-border);
   border-radius: var(--radius-panel);
@@ -84,21 +144,94 @@
   color: var(--site-ink);
   font-size: var(--type-body);
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 .assistant-bubble.is-visitor {
   align-self: flex-end;
+  max-width: min(85%, 60ch);
   border-color: color-mix(in srgb, var(--site-accent) 45%, var(--site-border));
   border-radius: var(--radius-panel);
   border-end-end-radius: 4px;
   background: color-mix(in srgb, var(--site-accent) 12%, var(--site-surface));
 }
+/* No answer and a failed download are statements, not answers: a dashed edge keeps them apart from real text. */
+.assistant-bubble:is([data-kind=none], [data-kind=problem]) { border-style: dashed; border-color: var(--site-muted); }
 .assistant-bubble-label {
-  margin-bottom: var(--space-1);
   color: var(--site-accent);
   font-size: var(--type-label);
   font-weight: 650;
   letter-spacing: var(--track-label);
 }
+.assistant-bubble:is([data-kind=none], [data-kind=problem]) .assistant-bubble-label { color: var(--site-muted); }
+/* Two classes, so the section heading size in home.css does not apply inside an answer. */
+.assistant .assistant-answer-title {
+  font-size: var(--type-body);
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+/* A methodology section keeps its lines: one step or one rule on each. */
+.assistant-answer-text { white-space: pre-line; }
+.assistant-learn-intro { color: var(--site-muted); font-size: var(--type-small); }
+.assistant-learn {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-small);
+}
+.assistant-learn a,
+.assistant-more a {
+  color: var(--site-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--site-muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.assistant-learn a:hover,
+.assistant-more a:hover { color: var(--site-accent); text-decoration-color: var(--site-accent); }
+.assistant-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-1);
+}
+.assistant-links .text-link { font-size: var(--type-small); }
+/* "Try again" is a button that reads as a link. */
+.assistant-links button.text-link { padding: 0; border: 0; background: none; cursor: pointer; }
+
+/* Further matches */
+.assistant-more {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--site-border);
+}
+.assistant .assistant-more-title {
+  color: var(--site-muted);
+  font-size: var(--type-label);
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: var(--track-label);
+}
+.assistant-more ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.assistant-more li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--type-small);
+  line-height: 1.45;
+}
+.assistant-more li span { color: var(--site-muted); font-size: var(--type-label); }
 
 /* Example questions */
 .assistant-questions {
@@ -109,11 +242,6 @@
   border-top: 1px solid var(--site-border);
 }
 .assistant-questions button {
-  display: grid;
-  /* The second column is kept for the tick, so the text does not move when a question is chosen. */
-  grid-template-columns: minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: var(--space-2);
   min-height: 44px;
   padding: 10px 14px;
   border: 1px solid var(--site-border);
@@ -125,25 +253,11 @@
   text-align: start;
 }
 .assistant-questions button:hover { border-color: var(--site-muted); color: var(--site-ink); }
-.assistant-questions button[aria-pressed=true] {
-  border-color: var(--site-accent);
-  background: color-mix(in srgb, var(--site-accent) 8%, transparent);
-  color: var(--site-accent);
-  font-weight: 600;
-}
 .assistant .assistant-questions button:focus-visible { border-radius: var(--radius-control); }
 
-/* Looks like a text field that is switched off. It is plain text, so nothing here can be typed into or pressed. */
-.assistant-composer {
-  margin: 0 var(--space-5) var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--site-border);
-  border-radius: var(--radius-control);
-  background: var(--site-bg);
-  color: var(--site-muted);
-  font-size: var(--type-small);
+@media (prefers-reduced-motion: reduce) {
+  .assistant-exchange { animation: none; }
 }
-
 @media (max-width: 1100px) {
   .assistant-layout { gap: var(--space-6); }
 }
@@ -152,8 +266,12 @@
 }
 @media (max-width: 530px) {
   .assistant-panel-head { padding-inline: var(--space-4); }
-  .assistant-thread { min-height: 23rem; padding: var(--space-4); }
-  .assistant-bubble { max-width: 92%; font-size: var(--type-small); }
+  .assistant-form { padding: var(--space-4); }
+  .assistant-field { grid-template-columns: 1fr; }
+  .assistant-thread { padding: var(--space-4); }
+  .assistant-bubble { max-width: 100%; font-size: var(--type-small); }
+  .assistant-bubble.is-visitor { max-width: 92%; }
+  .assistant .assistant-answer-title { font-size: var(--type-small); }
+  .assistant-more li { grid-template-columns: 1fr; }
   .assistant-questions { grid-template-columns: 1fr; padding-inline: var(--space-4); }
-  .assistant-composer { margin: 0 var(--space-4) var(--space-4); }
 }
