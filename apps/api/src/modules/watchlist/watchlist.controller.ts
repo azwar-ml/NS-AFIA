@@ -1,11 +1,11 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Transform } from 'class-transformer';
 import { IsString, Matches } from 'class-validator';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthUser } from '../auth/jwt.strategy';
 import { SYMBOL_PATTERN, upperTrimmed } from '../subscriptions/private-storage';
 import { WatchlistService } from './watchlist.service';
+import { SignedIn } from '../auth/access-label.guard';
 
 class AddToWatchlistBody {
   @Transform(upperTrimmed)
@@ -18,7 +18,7 @@ type AuthRequest = { user: AuthUser };
 
 /** The signed-in customer's own watchlist. There is no route that reads another person's list. */
 @Controller('watchlist')
-@UseGuards(JwtAuthGuard)
+@SignedIn()
 export class WatchlistController {
   constructor(private readonly watchlist: WatchlistService) {}
 

@@ -28,12 +28,13 @@ test.describe('reading the KSE-100 page', () => {
     expect(result.rows).toHaveLength(100);
     const first = result.rows[0];
     expect(first).toMatchObject({ symbol: 'EXCA', name: 'Example Cement Company A', psxUrl: 'https://dps.psx.com.pk/company/EXCA' });
-    // Free float and market value are read from their own columns, in millions as the page gives them.
-    expect(first).toMatchObject({ freeFloatMillions: 50, marketCapMillions: 5000 });
+    // Free float and free-float market value are read from their own columns, in millions as the page gives them.
+    // In the invented data the value is the price times the free float, as on PSX: 40.00 x 50 = 2,000.
+    expect(first).toMatchObject({ freeFloatMillions: 50, marketCapMillions: 2000 });
     // Text such as "1,234.50" and "-0.30%" becomes a plain number, and "&amp;" in a name becomes "&".
     const large = result.rows.find(row => row.symbol === 'EXCD');
     expect(large?.previousClose).toBeGreaterThan(1000);
-    expect(large).toMatchObject({ freeFloatMillions: 143, marketCapMillions: 18011 });
+    expect(large).toMatchObject({ freeFloatMillions: 143, marketCapMillions: 200415 });
     expect(result.rows.find(row => row.symbol === 'EXFA')?.name).toBe('Example Oil & Fertilizer Company A');
     expect(result.rows.some(row => row.change < 0 && row.changePercent < 0)).toBe(true);
     expect(result.rows.some(row => row.volume === 0)).toBe(true);

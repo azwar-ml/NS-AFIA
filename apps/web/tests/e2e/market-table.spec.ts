@@ -96,7 +96,7 @@ test('a company opens its facts with a link to the chart on PSX', async ({ page 
     ['Change %', `${twoDecimals.format(Math.abs(company.changePercent))}%`],
     ['Index weight', `${twoDecimals.format(company.indexWeight)}%`],
     ['Volume (shares)', wholeNumber.format(company.volume)],
-    ['Market value (PKR million)', wholeNumber.format(company.marketCapMillions)],
+    ['Free-float market value (PKR million)', wholeNumber.format(company.marketCapMillions)],
   ];
   for (const [label, value] of facts) {
     const fact = dialog.locator('.top-stocks-facts > div').filter({ has: page.getByText(label, { exact: true }) });

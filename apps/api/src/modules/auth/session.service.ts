@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { PrismaService } from '../../integrations/prisma/prisma.service';
 import { ACCESS_TOKEN_SECONDS, REFRESH_COOKIE, REFRESH_TOKEN_SECONDS, clearAuthCookie, getCookie, setAuthCookie, setRefreshCookie } from './auth-cookie';
@@ -128,6 +129,13 @@ export class SessionService {
   * Ends every session of a person and raises their session version, so access tokens already handed out stop working.
   * `keepSessionId` stays signed in (used after a password change). Returns the new version.
   */
+ /** The same as endAll, inside a transaction that the caller already holds: the caller's change and the sign-out are one step. */
+ async endAllIn(tx:Prisma.TransactionClient,userId:string,keepSessionId?:string):Promise<number> {
+  await tx.session.updateMany({where:{userId,revokedAt:null,...(keepSessionId?{id:{not:keepSessionId}}:{})},data:{revokedAt:new Date()}});
+  const user=await tx.user.update({where:{id:userId},data:{sessionVersion:{increment:1}},select:{sessionVersion:true}});
+  return user.sessionVersion;
+ }
+
  async endAll(userId:string,keepSessionId?:string):Promise<number> {
   const now=new Date();
   const [,user]=await this.prisma.$transaction([

@@ -6,7 +6,8 @@ export const ACCOUNTS_OPEN_KEY = 'nsafia-accounts-open';
 /** Tells the page, and the next sign-in page, whether the account service answered. */
 export function rememberAccounts(open: boolean) {
   try {
-    if (open) { localStorage.setItem(ACCOUNTS_OPEN_KEY, '1'); return; }
+    // The room kept for the note closes as soon as the service answers, also on a first visit.
+    if (open) { document.documentElement.dataset.authAccounts = 'open'; localStorage.setItem(ACCOUNTS_OPEN_KEY, '1'); return; }
     localStorage.removeItem(ACCOUNTS_OPEN_KEY);
     delete document.documentElement.dataset.authAccounts;
   } catch { /* Storage can be blocked. The page then keeps the space for the note, which is safe. */ }

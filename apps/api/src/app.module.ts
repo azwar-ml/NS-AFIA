@@ -14,6 +14,7 @@ import { WatchlistModule } from './modules/watchlist/watchlist.module';
 import { NotesModule } from './modules/notes/notes.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { CacheModule } from './integrations/cache/cache.module';
+import { AccessLabelGuard } from './modules/auth/access-label.guard';
 
 @Module({
   imports: [
@@ -49,6 +50,6 @@ import { CacheModule } from './integrations/cache/cache.module';
     AdminModule,
   ],
   controllers: [AppController],
-  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: AccessLabelGuard }],
 })
 export class AppModule {}

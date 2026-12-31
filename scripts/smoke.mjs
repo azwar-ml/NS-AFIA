@@ -204,12 +204,12 @@ async function checkCodeSignIn(run) {
   if (!run.registered) return fail('sign-up did not succeed, so no code was sent');
   const mail = await newestOutboxMail(run.outbox, run.email);
   if (!mail) return fail('no email for the smoke address arrived in the outbox folder');
-  const code = String(mail.text ?? '').match(/\b\d{6}\b/)?.[0];
+  const code = String(mail.text ?? '').match(/\b\d{8}\b/)?.[0];
   if (!code) return fail('the email has no six-digit code');
   const response = await done(await request(run, '/api/auth/challenge/verify', {
     method: 'POST',
     cookies: run.cookies,
-    body: { email: run.email, purpose: 'VERIFY', code, password: run.password },
+    body: { email: run.email, purpose: 'VERIFY', code, password: run.password, name: 'Smoke Check', terms: true },
   }));
   if (![200, 201].includes(response.status)) return fail(`Code check answered ${response.status}, expected 200`);
   if (!run.cookies.size) return fail('the code was accepted but no session cookie came back');

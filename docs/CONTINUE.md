@@ -5,15 +5,17 @@ Written on 2026-12-31. The [build plan](BUILD_PLAN.md) stays the only plan: this
 ## What is live
 
 - Site: <https://ns-afia.vercel.app>, from branch `main`. Public pages, the research section (37 articles), the daily PSX table, the pricing page and the sign-in pages.
-- The work of the day job of 2026-12-31 is on branch `update/day-1`. It is not merged and not deployed.
+- The day job of 2026-12-31 (`update/day-1`) is merged into `main`, except its last commit `cde6042`. That commit and the follow-up work are on branch `update/day-2`, which is not merged and not deployed.
 - `/preview/...` pages answer 404 on the live site. They open on a local computer only.
 
 ## Done
 
 - Public site: sign-in pages, research section, top 15 KSE-100 table read once per trading day, pricing from `packages/plan-rules`.
-- **Sign-in works end to end on a test database** (`update/day-1`): register, email code, onboarding, dashboard, reload after the access token has run out, sign out, reset password, sign in again. Sessions use a 15 minute access token and a 30 day refresh token that changes at each use.
+- **Sign-in works end to end on a test database** (`update/day-1`): register, email code, onboarding, dashboard, reload after the access token has run out, sign out, reset password, sign in again. Sessions use a 15 minute access token and a 30 day refresh token that changes at each use; no session lives past 90 days. The password is set in the same step as the email code, so only a person who can read the mailbox chooses it.
 - Account page: name, password, active sessions with "Sign out", sign out everywhere, delete account with a confirm step.
-- Watchlist and notes pages, admin pages and a read-only record of plan and role changes, tried as five test people.
+- Watchlist and notes pages, admin pages and a read-only record of plan and role changes, tried as five test people. The watchlist and private notes are labelled Available in `packages/plan-rules`; the public pages still say that accounts are opening soon.
+- A page `/data-sources` that says where each figure comes from.
+- Follow-up on `update/day-2`: the PSX column is named "Free-float market value (PKR million)" with one line that explains it; a page `/glossary` with 14 market terms, which the question box uses as prepared answers; email codes have 8 digits with a limit of 20 wrong codes in 24 hours for one person; a password reset and the end of the old sessions are one database step; a registration that is not confirmed ends after 24 hours, and the name and the terms time come from the person who enters the code; an API route without an access label is refused.
 - Company pages `/markets/<symbol>` from the saved PSX reading. Homepage question box with prepared answers, no AI.
 - Go-live preparation: health addresses, security headers, smoke script, [deployment/GO_LIVE.md](deployment/GO_LIVE.md).
 
@@ -42,7 +44,7 @@ During a build on the hosting service, PSX closed the connection on 2026-12-31 (
 
 ## Next steps, in order
 
-1. Owner tries the test version (see below), reviews `update/day-1` and merges what is approved.
+1. Owner tries the test version (see below), reviews `update/day-2` and merges what is approved. The glossary wording waits for the owner's reading.
 2. Back up the local database, then apply the three waiting migrations (owner approval).
 3. Choose hosting for the API and the database, and a domain. Follow [deployment/GO_LIVE.md](deployment/GO_LIVE.md) and run `scripts/smoke.mjs`.
 4. Write the one-time command for the first super admin.
@@ -82,7 +84,7 @@ Run from the repository root. `pnpm` is used through `corepack`.
 
 Use `localhost`, not `127.0.0.1`. Browser tests use invented companies from `apps/web/tests/e2e/fixtures`, never PSX.
 
-Last results, 2026-12-31: 10 of 10 code checks, 166 API tests, 219 browser tests, both builds. Lighthouse mobile: homepage 91, article 94, research list 90 for performance; accessibility 100 on all three.
+Last results, 2026-12-31, follow-up on `update/day-2`: 12 of 12 code checks, 221 API tests and both builds pass. Browser tests: the run was stopped at the owner's request after 105 tests, all passing. Not run after this work: the rest of the browser tests, the three real-login tests, the smoke script and a look at the changed pages. The saved homepage screenshots at phone width are older than the change that lets long company names wrap, so those screenshot tests are expected to differ until they are looked at and refreshed. Earlier results of the day job: 255 browser tests and 15 real-login tests passed. Lighthouse mobile then: homepage 92, one article 93, one company page 97 for performance; accessibility 100 on all three.
 
 ## The owner must decide
 

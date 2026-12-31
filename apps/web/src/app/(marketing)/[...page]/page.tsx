@@ -6,6 +6,7 @@ import { Pricing } from '@/components/public-site/pricing';
 import { Contact } from '@/components/public-site/contact';
 import { FaqList } from '@/components/public-site/faq-list';
 import { FaqStructuredData } from '@/components/public-site/faq-structured-data';
+import { glossaryTerms } from '@/components/public-site/glossary';
 import { Showcase } from '@/components/public-site/showcase';
 import { StatusLabel } from '@/components/public-site/status-label';
 import { TopStocks } from '@/components/public-site/top-stocks';
@@ -30,6 +31,13 @@ function Cards({ cards }: { cards: PageCard[] }) {
  </article>)}</div>;
 }
 
+/** Every term on one page. Each has its own address, /glossary#term, so the question box can link to it. */
+function Glossary() {
+ return <div className="inner-grid mt-8" data-glossary>{glossaryTerms.map(item => <article className="inner-card" id={item.slug} key={item.slug} style={{scrollMarginTop:'6rem'}}>
+  <h2>{item.term}</h2><p>{item.meaning}</p><p><strong>Limit:</strong> {item.limit}</p>
+ </article>)}</div>;
+}
+
 export default async function PublicPage({params}:Props) {
  const slug=(await params).page.join('/'), page=publicContent[slug];
  if(!page) notFound();
@@ -49,6 +57,7 @@ export default async function PublicPage({params}:Props) {
   {page.points && <ul className="inner-points">{page.points.map(point => <li key={point}>{point}</li>)}</ul>}
   {slug==='pricing'&&<Pricing/>}{slug==='contact'&&<Contact/>}
   {slug==='faq'&&<><FaqList items={questions} headingLevel={2}/><FaqStructuredData items={questions}/></>}
+  {slug==='glossary'&&<Glossary/>}
   {slug==='demo'&&<Showcase/>}
   {page.cards&&<div className="mt-8"><Cards cards={page.cards}/></div>}
  </section>;

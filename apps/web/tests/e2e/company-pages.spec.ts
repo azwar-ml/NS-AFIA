@@ -68,8 +68,10 @@ for (const company of samples) {
       ['index-weight', 'KSE-100 index weight', `${twoDecimals.format(company.indexWeight)}%`],
       ['volume', 'Volume (shares)', wholeNumber.format(company.volume)],
       ['free-float', 'Free float (million shares)', upToTwoDecimals.format(company.freeFloatMillions)],
-      ['market-value', 'Market value (PKR million)', wholeNumber.format(company.marketCapMillions)],
+      ['market-value', 'Free-float market value (PKR million)', wholeNumber.format(company.marketCapMillions)],
     ];
+    // The PSX column is price times free-float shares, and the page says so.
+    await expect(figures.locator('[data-note="free-float-value"]')).toContainText('price times the shares that the public can trade');
     for (const [fact, label, value] of facts) {
       const group = figures.locator(`[data-fact="${fact}"]`);
       await expect(group.locator('dt'), fact).toHaveText(label);

@@ -44,6 +44,7 @@
   border-top: 1px solid var(--site-border);
 }
 .company-facts dd { font-size: 1.125rem; overflow-wrap: anywhere; }
+.company-figures-note { margin-top: var(--space-3); color: var(--site-muted); font-size: var(--type-small); }
 
 /* Links under a section. Each is tall enough to press. */
 .company-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); margin-top: var(--space-3); }

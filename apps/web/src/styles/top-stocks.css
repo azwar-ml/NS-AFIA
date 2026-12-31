@@ -127,7 +127,8 @@
 .public-site .top-stocks-item:focus-visible { outline-offset: -3px; border-radius: var(--radius-panel); }
 .top-stocks-item-company { display: grid; flex: 1; gap: 2px; min-width: 0; }
 .top-stocks-item-symbol { font-size: var(--type-body); font-weight: 650; }
-.top-stocks-item-name { overflow: hidden; color: var(--site-muted); text-overflow: ellipsis; white-space: nowrap; }
+/* A long name goes onto a second line: on a phone the whole name is read, never cut. */
+.top-stocks-item-name { color: var(--site-muted); overflow-wrap: anywhere; }
 .top-stocks-item-figures { display: grid; flex: none; justify-items: end; gap: 2px; font-variant-numeric: tabular-nums; }
 .top-stocks-item-price { font-size: var(--type-body); font-weight: 650; }
 .top-stocks-item-change { display: inline-flex; gap: var(--space-2); }

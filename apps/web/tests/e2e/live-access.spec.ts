@@ -33,7 +33,11 @@ async function signIn(browser: Browser, who: Who): Promise<Page> {
 }
 /** A request with this person's cookies, as their browser would send it. */
 async function api(page: Page, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, data?: object) {
-  const response = await page.request.fetch('/api' + path, { method, data, headers: { Origin: origin() } });
+  const send = () => page.request.fetch('/api' + path, { method, data, headers: { Origin: origin() } });
+  let response = await send();
+  // The access time can run out in the middle of a test. The app then renews the session and asks again, and so does this helper.
+  // A person who is really signed out still gets 401, because the renewal fails too.
+  if (response.status() === 401 && (await page.request.post('/api/auth/refresh', { headers: { Origin: origin() } })).ok()) response = await send();
   let body: unknown = null;
   try { body = await response.json(); } catch { /* no body */ }
   return { status: response.status(), body: body as Record<string, unknown> | null };

@@ -38,7 +38,7 @@ async function newestCode(recipient, contains) {
   const message = messages.filter(({ content }) => content.to === recipient && content.text.includes(contains))
     .sort((a, b) => b.time - a.time)[0];
   assert.ok(message, 'Expected a delivered outbox message');
-  return message.content.text.match(/\b\d{6}\b/)[0];
+  return message.content.text.match(/\b\d{8}\b/)[0];
 }
 
 (async () => {

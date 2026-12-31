@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { questions } from '../../src/components/public-site/content';
+import { glossaryTerms } from '../../src/components/public-site/glossary';
 import { isAdviceQuestion } from '../../src/lib/site-search/advice';
 import { editDistance, prepareIndex, search, tokenise, wordMatch } from '../../src/lib/site-search/scorer';
 import type { SearchIndex } from '../../src/lib/site-search/types';
@@ -195,6 +196,36 @@ test.describe('in the browser', () => {
     }
   });
 
+  test('common market terms get their glossary answer, and the same words are on /glossary', async ({ request, page }) => {
+    const index = JSON.parse((await (await request.get('/search-index.json')).body()).toString('utf8')) as SearchIndex;
+    const ready = prepareIndex(index);
+    const asked: [string, string][] = [
+      ['what is EPS', 'eps'], ['what does earnings per share mean', 'eps'], ['what is P/E', 'pe-ratio'], ['what is a dividend', 'dividend'],
+      ['what is dividend yield', 'dividend-yield'], ['what is market capitalisation', 'market-capitalisation'], ['what is market cap', 'market-capitalisation'],
+      ['what is free float', 'free-float'], ['what is index weight', 'index-weight'], ['what is book value', 'book-value'], ['what is volume', 'volume'],
+      ['what is LDCP', 'ldcp'], ['what is a circuit breaker', 'circuit-breaker'], ['what is KSE-30', 'kse-30'], ['what is KMI-30', 'kmi-30'],
+    ];
+    for (const [question, slug] of asked) expect(search(ready, question)[0]?.entry.href, question).toBe('/glossary#' + slug);
+    // The KSE-100 has an older prepared answer too. Either one explains the index.
+    expect(['/glossary#kse-100', '/markets']).toContain(search(ready, 'what is KSE-100')[0]?.entry.href);
+
+    expect(glossaryTerms).toHaveLength(14);
+    await page.goto('/glossary');
+    await expect(page.getByRole('heading', { level: 1, name: 'Glossary of market terms.' })).toBeVisible();
+    for (const item of glossaryTerms) {
+      // Each answer in the index is the text of the page, word for word, and its link lands on the term.
+      const entry = index.entries.find(found => found.href === '/glossary#' + item.slug);
+      expect(entry?.text, item.term).toBe(item.meaning + '\nLimit: ' + item.limit);
+      const card = page.locator('#' + item.slug);
+      await expect(card.getByRole('heading', { level: 2 })).toHaveText(item.term);
+      await expect(card).toContainText(item.meaning);
+      await expect(card).toContainText(item.limit);
+      // No advice wording in a glossary answer.
+      expect(isAdviceQuestion(item.question), item.term).toBe(false);
+      expect(item.meaning + ' ' + item.limit, item.term).not.toMatch(/\b(?:buy|sell|hold|should|recommend)\b/i);
+    }
+  });
+
   test('the index is fetched once, and only after the visitor uses the box', async ({ page }) => {
     const fetched: string[] = [];
     page.on('request', request => { if (request.url().includes('/search-index.json')) fetched.push(request.url()); });
@@ -225,7 +256,13 @@ test.describe('in the browser', () => {
     await ask(page, 'how is data verifed');
     await expect(spoken).toContainText('How is data verified?');
 
+    // A common term gets its glossary answer, not an article that only mentions the term.
     await ask(page, 'what is eps');
+    await expect(spoken).toContainText('Prepared answer');
+    await expect(spoken).toContainText('profit after tax for a period, divided by the number of its shares');
+    await expect(spoken.getByRole('link', { name: 'Open the glossary' })).toHaveAttribute('href', '/glossary#eps');
+
+    await ask(page, 'earnings announcement and the annual report');
     await expect(spoken).toContainText('From the research library');
     await expect(spoken.getByRole('link', { name: 'Read the article' })).toHaveAttribute('href', /^\/research\/[a-z-]+\/[a-z0-9-]+$/);
 

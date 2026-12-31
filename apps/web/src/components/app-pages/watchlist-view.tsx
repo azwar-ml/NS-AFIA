@@ -22,7 +22,8 @@ type Message = { tone: 'info' | 'done'; text: string } | null;
  */
 export function WatchlistView({ snapshot }: { snapshot: MarketSnapshot | null }) {
   const { user } = useAuth();
-  const { entitlements } = useEntitlements(!!user);
+  // `confirmed` is false until the API has named the plan. Until then no plan name is shown, so a paid plan never reads "Free" for a moment.
+  const { entitlements, confirmed } = useEntitlements(!!user);
   const feature = entitlements.features.watchlist;
   const list = useWatchlist(!!user);
   const add = useAddToWatchlist();
@@ -73,7 +74,7 @@ export function WatchlistView({ snapshot }: { snapshot: MarketSnapshot | null })
     {header}
     <Card title="Add a company" description={`Your plan keeps up to ${limit ?? 'any number of'} ${unit}.`}>
       <div className="app-meter" data-part="limit">
-        <span><strong>{used}{limit !== null && ` of ${limit}`}</strong> {unit} <span className="app-muted">on the {entitlements.planName} plan</span></span>
+        <span><strong>{used}{limit !== null && ` of ${limit}`}</strong> {unit} {confirmed && <span className="app-muted">on the {entitlements.planName} plan</span>}</span>
         {limit !== null && <span className="app-meter-track" aria-hidden="true"><span className="app-meter-fill" style={{ width: `${Math.min(100, Math.round((used / Math.max(1, limit)) * 100))}%` }}/></span>}
       </div>
       {feature.allowed

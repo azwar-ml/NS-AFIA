@@ -129,7 +129,7 @@ test.describe('top 15 stocks', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading')).toContainText(symbol);
-    for (const fact of ['Previous close (PKR)', 'Price (PKR)', 'Change (PKR)', 'Change %', 'Index weight', 'Volume (shares)', 'Market value (PKR million)']) await expect(dialog.getByText(fact, { exact: true })).toBeVisible();
+    for (const fact of ['Previous close (PKR)', 'Price (PKR)', 'Change (PKR)', 'Change %', 'Index weight', 'Volume (shares)', 'Free-float market value (PKR million)']) await expect(dialog.getByText(fact, { exact: true })).toBeVisible();
     await expect(dialog).not.toContainText(/sample/i);
     // The chart is on PSX: nothing is drawn here.
     await expect(dialog.locator('canvas')).toHaveCount(0);

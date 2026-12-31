@@ -104,7 +104,8 @@ function NoteForm({ note, busy, problem, onSave, onCancel }: {
  */
 export function NotesView({ companyPages }: { companyPages: string[] }) {
   const { user } = useAuth();
-  const { entitlements } = useEntitlements(!!user);
+  // `confirmed` is false until the API has named the plan. Until then no plan name is shown, so a paid plan never reads "Free" for a moment.
+  const { entitlements, confirmed } = useEntitlements(!!user);
   const feature = entitlements.features.notes;
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
@@ -186,11 +187,13 @@ export function NotesView({ companyPages }: { companyPages: string[] }) {
 
     <Card title={canWrite ? 'Write a note' : 'Writing notes'}>
       <div className="app-meter" data-part="limit">
-        <span><strong>{whole.format(used)}{limit !== null && ` of ${whole.format(limit)}`}</strong> {limit === null && used === 1 ? 'note' : 'notes'} <span className="app-muted">on the {entitlements.planName} plan</span></span>
+        <span><strong>{whole.format(used)}{limit !== null && ` of ${whole.format(limit)}`}</strong> {limit === null && used === 1 ? 'note' : 'notes'} {confirmed && <span className="app-muted">on the {entitlements.planName} plan</span>}</span>
         {limit !== null && <span className="app-meter-track" aria-hidden="true"><span className="app-meter-fill" style={{ width: `${Math.min(100, Math.round((used / Math.max(1, limit)) * 100))}%` }}/></span>}
       </div>
       {!canWrite
-        ? <LockedState featureName="Writing notes" text={entitlements.planEnded
+        ? <LockedState featureName="Writing notes" text={!confirmed
+          ? 'Notes cannot be written or changed on your plan. Notes you already have stay here: you can read, download and delete them.'
+          : entitlements.planEnded
           ? 'Your paid plan has ended, so notes cannot be written or changed. The notes you wrote stay here: you can read, download and delete them.'
           : `Writing and changing notes is included in ${needed ? `the ${planName(needed)} plan` : 'a larger plan'}. Notes you already have stay here: you can read, download and delete them.`}/>
         : full

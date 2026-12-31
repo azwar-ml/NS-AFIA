@@ -15,6 +15,7 @@ import { SessionService } from './session.service';
 import { Roles, RolesGuard } from './roles.guard';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import type { AuthUser } from './jwt.strategy';
+import { Public, SignedIn } from './access-label.guard';
 
 class EmailBody {
  @IsEmail() @MaxLength(254) email!: string;
@@ -28,8 +29,11 @@ class ChallengeBody extends EmailBody {
  @IsIn(['VERIFY','SIGN_IN','RESET']) purpose!: Purpose;
 }
 class ConsumeBody extends ChallengeBody {
- @Matches(/^\d{6}$/) code!: string;
+ @Matches(/^\d{8}$/) code!: string;
  @IsOptional() @IsString() @Length(10,72) password?: string;
+ /** Needed to confirm a new account: the name and the terms come from the person who enters the code. */
+ @IsOptional() @IsString() @Length(2,100) name?: string;
+ @IsOptional() @IsBoolean() terms?: boolean;
 }
 class PreferencesBody {
  @IsOptional() @IsString() @MaxLength(100) name?: string;
@@ -81,15 +85,17 @@ export class AccountController {
   private readonly adminAccounts:AdminAccountsService,private readonly sessions:SessionService) {}
 
  @Post('auth/challenge/request')
+ @Public()
  @HttpCode(202)
  @Throttle({default:{limit:6,ttl:60_000}})
  request(@Body() body:ChallengeBody) { return this.accounts.request(body.email,body.purpose); }
 
  @Post('auth/challenge/verify')
+ @Public()
  @HttpCode(200)
  @Throttle({default:{limit:12,ttl:60_000}})
  async verify(@Body() body:ConsumeBody,@Req() request:Request,@Res({passthrough:true}) response:Response) {
-  const user=await this.accounts.consume(body.email,body.purpose,body.code,body.password);
+  const user=await this.accounts.consume(body.email,body.purpose,body.code,body.password,{name:body.name,terms:body.terms});
   if (!user) return {reset:true};
   const session=await this.sessions.start(user,request,response);
   if (body.purpose==='SIGN_IN' && session.newDevice) this.accounts.noticeNewSignIn(user.email,session.device);
@@ -99,6 +105,7 @@ export class AccountController {
 
  /** Trades the refresh cookie for a new access token. The refresh token changes at every use. */
  @Post('auth/refresh')
+ @Public()
  @HttpCode(200)
  @Throttle({default:{limit:30,ttl:60_000}})
  async refresh(@Req() request:Request,@Res({passthrough:true}) response:Response) {
@@ -107,7 +114,7 @@ export class AccountController {
  }
 
  @Get('auth/session')
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  async session(@Req() request:AuthRequest) {
   const user=await this.prisma.user.findUniqueOrThrow({where:{id:request.user.id},select:{id:true,email:true,name:true,role:true,tier:true}});
   const profile=accountFlowsEnabled()?await this.prisma.authProfile.findUnique({
@@ -121,12 +128,13 @@ export class AccountController {
 
  /** Ends the session of this browser. No guard: it must also work when the access token has already run out. */
  @Post('auth/logout')
+ @Public()
  @HttpCode(204)
  async logout(@Req() request:Request,@Res({passthrough:true}) response:Response) { await this.sessions.end(request,response); }
 
  @Post('auth/logout-all')
  @HttpCode(204)
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  async logoutAll(@Req() request:AuthRequest,@Res({passthrough:true}) response:Response) {
   await this.sessions.endAll(request.user.id);
   clearAuthCookie(response);
@@ -135,12 +143,12 @@ export class AccountController {
  // ---- Account page -------------------------------------------------------------------------------------------
 
  @Get('account/sessions')
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  listSessions(@Req() request:AuthRequest) { return this.sessions.list(request.user.id,request.user.sessionId); }
 
  @Delete('account/sessions/:id')
  @HttpCode(204)
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  async endSession(@Req() request:AuthRequest,@Param('id') id:string,@Res({passthrough:true}) response:Response) {
   // The session is looked up together with its owner, so one person can never end another person's session.
   if (!await this.sessions.revoke(request.user.id,id)) throw new NotFoundException('Session not found');
@@ -148,7 +156,7 @@ export class AccountController {
  }
 
  @Patch('account')
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  async rename(@Req() request:AuthRequest,@Body() body:NameBody) {
   const name=body.name.trim();
   if (name.length<2) throw new BadRequestException('Enter your name');
@@ -158,13 +166,17 @@ export class AccountController {
  /** Needs the current password. Every other device is signed out; this one stays signed in. */
  @Post('account/password')
  @HttpCode(204)
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  @Throttle({default:{limit:5,ttl:60_000}})
  async changePassword(@Req() request:AuthRequest,@Body() body:PasswordBody,@Res({passthrough:true}) response:Response) {
   this.accounts.validatePassword(body.newPassword);
   if (!await this.auth.passwordMatches(request.user.id,body.currentPassword)) throw new ForbiddenException('The current password is not correct');
-  await this.prisma.user.update({where:{id:request.user.id},data:{password:await bcrypt.hash(body.newPassword,10)}});
-  const sessionVersion=await this.sessions.endAll(request.user.id,request.user.sessionId);
+  const password=await bcrypt.hash(body.newPassword,10);
+  // One step: the new password is saved and the other devices are signed out together, or neither happens.
+  const sessionVersion=await this.prisma.$transaction(async tx=>{
+   await tx.user.update({where:{id:request.user.id},data:{password}});
+   return this.sessions.endAllIn(tx,request.user.id,request.user.sessionId);
+  });
   this.sessions.reissue({id:request.user.id,sessionVersion},request.user.sessionId,response);
   this.accounts.noticePasswordChanged(request.user.email);
  }
@@ -172,7 +184,7 @@ export class AccountController {
  /** Deletes the account and everything that belongs to it. Needs the password and the typed word DELETE. */
  @Post('account/delete')
  @HttpCode(204)
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  @Throttle({default:{limit:3,ttl:60_000}})
  async deleteAccount(@Req() request:AuthRequest,@Body() body:DeleteAccountBody,@Res({passthrough:true}) response:Response) {
   if (!await this.auth.passwordMatches(request.user.id,body.password)) throw new ForbiddenException('The password is not correct');
@@ -201,7 +213,7 @@ export class AccountController {
  }
 
  @Patch('auth/preferences')
- @UseGuards(JwtAuthGuard)
+ @SignedIn()
  async preferences(@Req() request:AuthRequest,@Body() body:PreferencesBody) {
   requireAccountFlows();
   const {complete,...values}=body;
@@ -217,6 +229,7 @@ export class AccountController {
  }
 
  @Post('public/inquiries')
+ @Public()
  @Throttle({default:{limit:4,ttl:60_000}})
  async inquire(@Body() body:InquiryBody) {
   if (!accountFlowsEnabled()) throw new BadRequestException('Inquiry storage is not configured');

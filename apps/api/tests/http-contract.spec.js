@@ -12,6 +12,7 @@ const { AppController } = require('../src/app.controller');
 const { AppService } = require('../src/app.service');
 const bcrypt = require('bcrypt');
 const { sessionTable, settle } = require('./helpers/sessions');
+const { AccountFlows } = require('../src/modules/auth/account-flows.service');
 
 const users = new Map();
 const challenges = new Map();
@@ -19,6 +20,7 @@ const mail = { assertConfigured: jest.fn(), send: jest.fn().mockResolvedValue(un
 const challengeKey = record => record.userId + ":" + record.purpose;
 const roleAccount = id => /^role-(USER|ADMIN|SUPERADMIN)$/.test(id) ?
   { id, role: id.slice(5), tier: 'FREE', email: id + '@example.invalid', sessionVersion: 0, subscription: null } : undefined;
+let created = 0;
 const prisma = {
   $queryRaw: jest.fn().mockResolvedValue([{ value: 1 }]),
   user: {
@@ -28,14 +30,14 @@ const prisma = {
     update: async ({where,data}) => {
       const row=[...users.values()].find(x=>x.id===where.id);
       if(data.password)row.password=data.password;
-      if(data.name)row.name=data.name;
+      if(data.name!==undefined)row.name=data.name;
       if(data.authProfile)Object.assign(row.authProfile,data.authProfile.update);
       if(data.sessionVersion)row.sessionVersion+=data.sessionVersion.increment;
       return row;
     },
     create: async ({ data }) => {
       if (users.has(data.email)) throw new (require('@prisma/client').Prisma.PrismaClientKnownRequestError)('duplicate',{code:'P2002',clientVersion:'fixture'});
-      const row = { ...data, authProfile:data.authProfile.create, id: 'fixture-' + (users.size + 1), role: 'USER', tier: 'FREE', sessionVersion: 0 };
+      const row = { ...data, authProfile:{emailVerifiedAt:null,termsAcceptedAt:null,...data.authProfile.create}, id: 'fixture-' + (++created), role: 'USER', tier: 'FREE', sessionVersion: 0, createdAt: new Date() };
       users.set(row.email, row);
       return row;
     },
@@ -54,6 +56,17 @@ prisma.authProfile={
 };
 prisma.user.findFirst=async ({where})=>[...users.values()].find(row=>row.email.toLowerCase()===where.email.equals.toLowerCase())??null;
 prisma.user.count=async ()=>users.size;
+// Only a registration that never had a password and never confirmed its email can be removed this way.
+prisma.user.deleteMany=async ({where})=>{
+ let count=0;
+ for(const [key,row] of users){
+  if(where.id&&row.id!==where.id)continue;
+  if(where.createdAt&&!(row.createdAt<where.createdAt.lt))continue;
+  if(row.password!==where.password||!row.authProfile?.pendingPassword||row.authProfile?.emailVerifiedAt)continue;
+  users.delete(key);count++;
+ }
+ return {count};
+};
 prisma.user.delete=async ({where})=>{const row=[...users.values()].find(user=>user.id===where.id);users.delete(row.email);return row;};
 prisma.verificationChallenge={
  findUnique:async ({where})=>challenges.get(challengeKey(where.userId_purpose)),
@@ -127,17 +140,28 @@ test('registration requires verification, issues a cookie, and preserves passwor
     // Nothing typed at registration is stored as a password: the account only waits for its code.
     expect(users.get(input.email).authProfile.pendingPassword).toBe('WAITING_FOR_EMAIL_CODE');
     expect(users.get(input.email).password).not.toMatch(/^\$2/);
+    // The name and the terms time are not stored yet either.
+    expect(users.get(input.email).name).toBeNull();
+    expect(users.get(input.email).authProfile.termsAcceptedAt).toBeNull();
     expect((await request('/auth/login','POST',undefined,{email:input.email,password:input.password})).status).toBe(401);
     await settle();
     expect(mail.send.mock.calls[0][0]).toBe(input.email);
     const code=mail.send.mock.calls[0][1].code;
     expect(mail.send.mock.calls[0][1]).toMatchObject({kind:'code',purpose:'VERIFY',minutes:10});
-    const body={email:input.email,purpose:'VERIFY',code,password:input.password};
+    expect(code).toMatch(/^\d{8}$/);
+    const body={email:input.email,purpose:'VERIFY',code,password:input.password,name:'Fixture Person',terms:true};
+    // The person who enters the code gives the name and accepts the terms. Without either, nothing is confirmed.
+    expect((await request('/auth/challenge/verify','POST',undefined,{...body,name:undefined})).status).toBe(400);
+    expect((await request('/auth/challenge/verify','POST',undefined,{...body,terms:false})).status).toBe(400);
+    // A 6 digit code is no longer a code.
+    expect((await request('/auth/challenge/verify','POST',undefined,{...body,code:code.slice(0,6)})).status).toBe(400);
     // The code alone is not enough: the password is set in this step, by the person who can read the mailbox.
     expect((await request('/auth/challenge/verify','POST',undefined,{email:input.email,purpose:'VERIFY',code})).status).toBe(400);
     const verify=await request('/auth/challenge/verify','POST',undefined,body);
     expect(verify.status).toBe(200);
     expect(JSON.parse(verify.body).user.role).toBe('USER');
+    expect(users.get(input.email).name).toBe('Fixture Person');
+    expect(users.get(input.email).authProfile.termsAcceptedAt).toBeInstanceOf(Date);
     const cookies=verify.headers.getSetCookie();
     expect(cookies).toHaveLength(2);
     for (const cookie of cookies) expect(cookie).toMatch(/HttpOnly/), expect(cookie).toMatch(/SameSite=Lax/), expect(cookie).toMatch(/Path=\//);
@@ -293,8 +317,10 @@ describe('sessions and codes', () => {
     expect((await register('Victim-Password-22', 'Victim')).status).toBe(201);
     await settle();
     const code = mail.send.mock.calls.find(call => call[1].kind === 'code')[1].code;
-    const verify = await send('/auth/challenge/verify', 'POST', { data: { email: victim, purpose: 'VERIFY', code, password: 'Victim-Password-22' } });
+    const verify = await send('/auth/challenge/verify', 'POST', { data: { email: victim, purpose: 'VERIFY', code, password: 'Victim-Password-22', name: 'Victim', terms: true } });
     expect(verify.status).toBe(200);
+    // The name is the one given with the code, not the one the stranger typed first.
+    expect(users.get(victim).name).toBe('Victim');
     const login = secret => send('/auth/login', 'POST', { data: { email: victim, password: secret } }).then(answer => answer.status);
     expect(await login('Attacker-Password-1')).toBe(401);
     expect(await login('Victim-Password-22')).toBe(200);
@@ -311,7 +337,7 @@ describe('sessions and codes', () => {
       return mail.send.mock.calls.find(call => call[1].kind === 'code')?.[1].code;
     };
     const tryCode = code => send('/auth/challenge/verify', 'POST', { data: { email: person, purpose: 'SIGN_IN', code } }).then(answer => answer.status);
-    const other = code => (code === '000000' ? '111111' : '000000');
+    const other = code => (code === '00000000' ? '11111111' : '00000000');
     for (let round = 0; round < 2; round += 1) {
       const code = await ask();
       for (let attempt = 0; attempt < 5; attempt += 1) expect(await tryCode(other(code))).toBe(400);
@@ -321,6 +347,96 @@ describe('sessions and codes', () => {
     expect(mail.send).not.toHaveBeenCalled();
     // The password still works, so the owner is not locked out.
     expect((await send('/auth/login', 'POST', { data: { email: person, password: 'Right-Password-123' } })).status).toBe(200);
+  });
+
+  test('20 wrong codes in 24 hours pause codes, also after the hour has passed and after a right code', async () => {
+    const person = 'daily@example.invalid';
+    users.set(person, { id: 'daily-1', email: person, password: await bcrypt.hash('Right-Password-123', 4), role: 'USER', tier: 'FREE', sessionVersion: 0, createdAt: new Date(), authProfile: { emailVerifiedAt: new Date() } });
+    const counts = app.get(AccountFlows).wrongCodes;
+    const ask = async () => {
+      challenges.delete('daily-1:SIGN_IN');
+      mail.send.mockClear();
+      await send('/auth/challenge/request', 'POST', { data: { email: person, purpose: 'SIGN_IN' } });
+      await settle();
+      return mail.send.mock.calls.find(call => call[1].kind === 'code')?.[1].code;
+    };
+    const tryCode = code => send('/auth/challenge/verify', 'POST', { data: { email: person, purpose: 'SIGN_IN', code } }).then(answer => answer.status);
+    const other = code => (code === '00000000' ? '11111111' : '00000000');
+    const wrongRound = async () => { const code = await ask(); for (let attempt = 0; attempt < 5; attempt += 1) expect(await tryCode(other(code))).toBe(400); };
+    await wrongRound();
+    // A right code starts the hourly count again, but the count for 24 hours stays.
+    expect(await tryCode(await ask())).toBe(200);
+    expect(counts.get('daily-1')).toMatchObject({ count: 0, dayCount: 5 });
+    await wrongRound();
+    await wrongRound();
+    expect(await ask()).toBeUndefined();                    // 10 in the hour: paused
+    counts.get('daily-1').resetAt = Date.now() - 1;         // the hour passes
+    await wrongRound();
+    expect(counts.get('daily-1').dayCount).toBe(20);
+    counts.get('daily-1').resetAt = Date.now() - 1;         // another hour passes: still paused, by the daily limit
+    expect(await ask()).toBeUndefined();
+    expect(mail.send).not.toHaveBeenCalled();
+    counts.get('daily-1').dayResetAt = Date.now() - 1;      // the 24 hours pass
+    expect(await tryCode(await ask())).toBe(200);
+  });
+
+  test('a password reset saves the new password and ends the old sessions in one database step', async () => {
+    const before = await signIn();
+    expect(await works(before.nsafia_session)).toBe(200);
+    challenges.delete(users.get(email).id + ':RESET');
+    mail.send.mockClear();
+    await send('/auth/challenge/request', 'POST', { data: { email, purpose: 'RESET' } });
+    await settle();
+    const code = mail.send.mock.calls.find(call => call[1].kind === 'code')[1].code;
+    // Every write of the reset is recorded with whether the transaction was open at that moment.
+    const writes = [];
+    let open = false;
+    const realTransaction = prisma.$transaction, realUserUpdate = prisma.user.update, realSessions = prisma.session.updateMany;
+    prisma.$transaction = async work => { if (Array.isArray(work)) return realTransaction(work); open = true; try { return await work(prisma); } finally { open = false; } };
+    prisma.user.update = async input => { writes.push([input.data.password ? 'password' : input.data.sessionVersion ? 'session version' : 'other', open]); return realUserUpdate(input); };
+    prisma.session.updateMany = async input => { if (input.data?.revokedAt) writes.push(['sessions ended', open]); return realSessions(input); };
+    try {
+      const newPassword = 'Reset-In-One-Step-77';
+      const reset = await send('/auth/challenge/verify', 'POST', { data: { email, purpose: 'RESET', code, password: newPassword } });
+      expect(reset.status).toBe(200);
+      expect(writes).toEqual(expect.arrayContaining([['password', true], ['sessions ended', true], ['session version', true]]));
+      expect(writes.every(([, inside]) => inside)).toBe(true);
+      expect(await works(before.nsafia_session)).toBe(401);
+      expect((await refresh(before.nsafia_refresh)).status).toBe(401);
+      password = newPassword;
+      expect((await send('/auth/login', 'POST', { data: { email, password } })).status).toBe(200);
+    } finally { prisma.$transaction = realTransaction; prisma.user.update = realUserUpdate; prisma.session.updateMany = realSessions; }
+  });
+
+  test('a registration that is not confirmed ends after 24 hours, and the address starts again', async () => {
+    const late = 'late@example.invalid';
+    const register = name => send('/auth/register', 'POST', { data: { email: late, password: 'Some-Password-123', name, terms: true } });
+    expect((await register('First Person')).status).toBe(201);
+    await settle();
+    const firstCode = mail.send.mock.calls.find(call => call[1].kind === 'code')[1].code;
+    const firstId = users.get(late).id;
+    users.get(late).createdAt = new Date(Date.now() - 24 * 3_600_000 - 1000);
+    // After 24 hours the old code is refused and no new code is sent for the old registration.
+    const confirm = code => send('/auth/challenge/verify', 'POST', { data: { email: late, purpose: 'VERIFY', code, password: 'Some-Password-123', name: 'Second Person', terms: true } });
+    expect((await confirm(firstCode)).status).toBe(400);
+    challenges.clear();
+    mail.send.mockClear();
+    await send('/auth/challenge/request', 'POST', { data: { email: late, purpose: 'VERIFY' } });
+    await settle();
+    expect(mail.send).not.toHaveBeenCalled();
+    // Registering again removes the ended registration and starts a new one, with the same answer as always.
+    expect((await register('Second Person')).status).toBe(201);
+    await settle();
+    expect(users.get(late).id).not.toBe(firstId);
+    const code = mail.send.mock.calls.find(call => call[1].kind === 'code')[1].code;
+    expect((await confirm(code)).status).toBe(200);
+    expect(users.get(late)).toMatchObject({ name: 'Second Person' });
+    // A confirmed account is never removed, however old it is.
+    users.get(late).createdAt = new Date(Date.now() - 400 * 86_400_000);
+    app.get(AccountFlows).sweptAt = 0;
+    expect((await register('Third Person')).status).toBe(201);
+    await settle();
+    expect(users.get(late)).toMatchObject({ name: 'Second Person' });
   });
 
   test('two tabs that refresh at the same moment both stay signed in', async () => {
@@ -411,7 +527,7 @@ describe('sessions and codes', () => {
       return mail.send.mock.calls.find(call => call[1].kind === 'code')[1].code;
     };
     const tryCode = code => send('/auth/challenge/verify', 'POST', { data: { email, purpose: 'SIGN_IN', code } });
-    const other = code => (code === '000000' ? '111111' : '000000');
+    const other = code => (code === '00000000' ? '11111111' : '00000000');
 
     let code = await ask();
     expect(stored().expiresAt.getTime() - stored().sentAt.getTime()).toBe(10 * 60_000);
