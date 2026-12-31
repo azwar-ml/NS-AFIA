@@ -24,7 +24,8 @@ for (const [name, path] of [['home', '/'], ['pricing', '/pricing'], ['login', '/
           scrollTo(0, 0);
           await Promise.all([...document.images].filter(i => i.currentSrc).map(i => i.decode().catch(() => undefined)));
         });
-        await expect(page).toHaveScreenshot(`${name}-${width}-${theme}.png`, { fullPage: true });
+        // The line under the stock table carries the time of the reading, which is new with every build. It is covered so the picture does not depend on the clock.
+        await expect(page).toHaveScreenshot(`${name}-${width}-${theme}.png`, { fullPage: true, mask: [page.locator('.top-stocks-source')], maskColor: '#7f8f87' });
       });
     }
   }

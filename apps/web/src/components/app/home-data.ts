@@ -36,7 +36,7 @@ export function sampleCompanies(snapshot: MarketSnapshot | null, count: number) 
  */
 export const PREVIEW_PAGES = [
   '/preview/free', '/preview/free/portfolio', '/preview/free/valuation',
-  '/preview/investor', '/preview/investor/portfolio',
+  '/preview/investor', '/preview/investor/portfolio', '/preview/investor/valuation',
   '/preview/admin', '/preview/admin/users', '/preview/admin/inquiries', '/preview/admin/system',
 ];
 

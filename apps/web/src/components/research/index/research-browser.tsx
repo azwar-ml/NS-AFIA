@@ -15,6 +15,9 @@ function searchText(article: ResearchArticleMeta) {
 
 const countLabel = (count: number) => (count === 1 ? '1 article' : `${count} articles`);
 
+/** How many cards the list shows before the reader asks for more. Twelve is four rows on a desktop and a short scroll on a phone. */
+const PAGE_SIZE = 12;
+
 /**
  * The list on /research. The server sends every article, newest first, so the page is complete before
  * JavaScript arrives. The category buttons and the search box then narrow the list in the browser.
@@ -22,6 +25,7 @@ const countLabel = (count: number) => (count === 1 ? '1 article' : `${count} art
 export function ResearchBrowser({ articles, categories }: { articles: ResearchArticleMeta[]; categories: ResearchCategory[] }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const searchId = useId();
   const hintId = useId();
 
@@ -35,7 +39,10 @@ export function ResearchBrowser({ articles, categories }: { articles: ResearchAr
 
   const narrowed = filter !== 'all' || words.length > 0;
   const category = categories.find(item => item.slug === filter);
-  const reset = () => { setFilter('all'); setQuery(''); };
+  const reset = () => { setFilter('all'); setQuery(''); setLimit(PAGE_SIZE); };
+  // A new search or category starts again from the first twelve.
+  const choose = (next: Filter) => { setFilter(next); setLimit(PAGE_SIZE); };
+  const search = (next: string) => { setQuery(next); setLimit(PAGE_SIZE); };
 
   const status = (shown.length ? countLabel(shown.length) : 'No articles')
     + (category ? ` in ${category.label}` : '')
@@ -45,6 +52,7 @@ export function ResearchBrowser({ articles, categories }: { articles: ResearchAr
   const [featured, ...rest] = shown;
   const lead = narrowed ? undefined : featured;
   const list = lead ? rest : shown;
+  const hidden = Math.max(0, list.length - limit);
 
   return (
     <div className="research-browser">
@@ -52,14 +60,14 @@ export function ResearchBrowser({ articles, categories }: { articles: ResearchAr
         <form className="research-search" role="search" onSubmit={event => event.preventDefault()}>
           <label className="research-hidden" htmlFor={searchId}>Search research</label>
           <Search size={18} aria-hidden="true"/>
-          <input id={searchId} type="search" name="q" value={query} onChange={event => setQuery(event.target.value)}
+          <input id={searchId} type="search" name="q" value={query} onChange={event => search(event.target.value)}
             placeholder="Title, company, sector or topic" autoComplete="off" enterKeyHint="search" aria-describedby={hintId}/>
           <span className="research-hidden" id={hintId}>The list below updates as you type.</span>
         </form>
         <div className="research-filters" role="group" aria-label="Filter by category">
-          <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <span className="research-filter-count">{matched.length}</span></button>
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => choose('all')}>All <span className="research-filter-count">{matched.length}</span></button>
           {categories.map(item => (
-            <button type="button" key={item.slug} data-category={item.slug} aria-pressed={filter === item.slug} onClick={() => setFilter(item.slug)}>
+            <button type="button" key={item.slug} data-category={item.slug} aria-pressed={filter === item.slug} onClick={() => choose(item.slug)}>
               {item.label} <span className="research-filter-count">{matchedIn(item.slug)}</span>
             </button>
           ))}
@@ -77,7 +85,18 @@ export function ResearchBrowser({ articles, categories }: { articles: ResearchAr
           </div>
         )}
         {lead && <ArticleCard article={lead} headingLevel={3} featured/>}
-        {list.length > 0 && <ul className="research-grid">{list.map(article => <li key={article.href}><ArticleCard article={article} headingLevel={3}/></li>)}</ul>}
+        {/* Every card is in the page, so links work without JavaScript. Cards past the limit are only hidden. */}
+        {list.length > 0 && <ul className="research-grid">{list.map((article, index) => <li key={article.href} hidden={index >= limit}><ArticleCard article={article} headingLevel={3}/></li>)}</ul>}
+        {/* Without JavaScript the button cannot work, so every card is shown. */}
+        <noscript><style>{'.research-grid > li[hidden]{display:grid}.research-more{display:none}'}</style></noscript>
+        {hidden > 0 && (
+          <p className="research-more">
+            <button type="button" className="site-button secondary" data-testid="research-more" onClick={() => setLimit(limit + PAGE_SIZE)}>
+              Show {Math.min(PAGE_SIZE, hidden)} more {Math.min(PAGE_SIZE, hidden) === 1 ? 'article' : 'articles'}
+            </button>
+            <span>{hidden} not shown yet</span>
+          </p>
+        )}
       </section>
     </div>
   );

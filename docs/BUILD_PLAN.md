@@ -94,7 +94,7 @@ Chosen because they are true, useful to a customer and need no paid service. Eve
 | 5 | The assistant never calls a company Shariah compliant by itself; it points to the screening page and its date | Build prompts, phase 5 |
 | 5 | `/methodology/shariah-screening`: the six tests in plain words, with the method version and date | Earlier step 3 |
 | 6 | Every screen has loading, empty, error, out-of-date and "not on your plan" states. No number without a date and a source | Build prompts, phase 6 |
-| 6 | Replace the illustrative cash-flow and macro risk panels with sourced figures, or remove them | Known issues |
+| 6 | The old cash-flow and macro risk panels were removed on 2026-12-31. Bring them back only with sourced figures | Known issues |
 | 6 | Admin actions on plans and roles are written to a record that admins cannot edit | Architecture v2, section 13 |
 | 6 | Admins cannot read a customer's private notes or portfolio unless support access is switched on and recorded | Architecture v2, section 5 |
 | 7 | Record the real product only; captions on by default; the hero video pauses while the walkthrough plays | Build prompts, phase 7 |
@@ -158,3 +158,4 @@ At the end of a piece of work, update the tables above and add one line to the l
 - 2026-12-30: **Phase 1 built** (commits `f8004c6`, `194d321`): new homepage with the hero video, top 15 table with sample data under a visible label, pricing, questions. Lighthouse mobile: performance 93, accessibility 100.
 - 2026-12-31: **Night job on `update/night-1`**: the seven items in "Built on 2026-12-31" above. Waiting for the owner's review. The integrator's report holds the check results.
 - 2026-12-31: **Structure cleaned** on `update/night-1`: old documents, empty packages, the Python scaffold, empty folders, placeholder files and Turbo removed. Works: 10 of 10 code checks, 166 API tests, 218 browser tests, both builds. Not verified: the container builds, which were edited but not run.
+- 2026-12-31: **Went live** from `update/night-1`. On the first build the PSX reading failed on the hosting service, so the public table showed names without prices. **Round 2**: the page now records which step of a failed reading failed, the empty table says what happens next, the research list shows twelve articles at a time, Resources and the FAQ link to the research pages, and the Investor preview has the valuation tool. Works: 10 of 10 code checks, 219 browser tests, Lighthouse mobile 91, 94 and 90 for performance with accessibility 100.

@@ -6,9 +6,10 @@
   border: 1px solid var(--site-border);
   border-radius: var(--radius-panel);
   background: var(--site-surface);
-  color: var(--site-ink);
-  font-weight: 600;
+  color: var(--site-muted);
+  line-height: 1.5;
 }
+.top-stocks-empty strong { color: var(--site-ink); font-weight: 600; }
 
 /* Shared piece: a change figure with its arrow. Direction is carried by the sign and the arrow, colour only adds to it. */
 .top-stocks-change {
