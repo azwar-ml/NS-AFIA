@@ -12,6 +12,11 @@ export type Purpose = 'VERIFY' | 'SIGN_IN' | 'RESET';
 export const CODE_MINUTES = 10;
 /** A code stops after this many wrong tries. */
 export const CODE_MAX_TRIES = 5;
+/** Stored in `pendingPassword` while an account waits for its email code. It is a marker, not a password. */
+const WAITING_FOR_CODE = 'WAITING_FOR_EMAIL_CODE';
+/** Wrong codes allowed for one person in an hour, over all their codes, before codes pause for that person. */
+const MAX_WRONG_CODES = 10;
+const WRONG_CODE_WINDOW_MS = 60 * 60_000;
 /** A new code for the same purpose is sent at most this often. */
 const CODE_COOLDOWN_MS = 60_000;
 /** The "you already have an account" email is sent to one address at most this often. */
@@ -38,6 +43,22 @@ export function requireAccountFlows() {
 export class AccountFlows {
   private readonly logger = new Logger(AccountFlows.name);
   private readonly noticeSentAt = new Map<string, number>();
+  /** Wrong codes per person, kept in this process. Five tries per code is not enough alone: a new code can be asked for every minute. */
+  private readonly wrongCodes = new Map<string, { count: number; resetAt: number }>();
+
+  private codesPaused(userId: string) {
+    const entry = this.wrongCodes.get(userId);
+    if (entry && entry.resetAt <= Date.now()) { this.wrongCodes.delete(userId); return false; }
+    return Boolean(entry && entry.count >= MAX_WRONG_CODES);
+  }
+
+  private recordWrongCode(userId: string) {
+    const now = Date.now();
+    if (this.wrongCodes.size > 10_000) for (const [id, entry] of this.wrongCodes) if (entry.resetAt <= now) this.wrongCodes.delete(id);
+    const entry = this.wrongCodes.get(userId);
+    if (!entry || entry.resetAt <= now) this.wrongCodes.set(userId, { count: 1, resetAt: now + WRONG_CODE_WINDOW_MS });
+    else entry.count += 1;
+  }
 
   constructor(private readonly prisma: PrismaService, private readonly mail: MailService, private readonly sessions: SessionService) {}
 
@@ -54,6 +75,8 @@ export class AccountFlows {
 
   /** Makes a code, stores only its keyed hash, and emails it. Does nothing when a code was sent less than a minute ago. */
   private async issue(userId: string, email: string, purpose: Purpose) {
+    // While codes are paused for this person no new code is sent, so guessing cannot simply start again.
+    if (this.codesPaused(userId)) return;
     let code = String(randomInt(0,1_000_000)).padStart(6,'0');
     const now = new Date();
     const expiry = new Date(now.getTime()+CODE_MINUTES*60_000);
@@ -100,12 +123,14 @@ export class AccountFlows {
     this.validatePassword(password);
     email=email.trim().toLowerCase();
     // Hashed before the lookup, so a known and an unknown address cost the same time.
-    const hash=await bcrypt.hash(password,10);
+    // The password typed here is not stored: it is set in the step that proves the mailbox. Hashing it anyway keeps
+    // the answer time the same as before for every address.
+    await bcrypt.hash(password,10);
     let created: { id: string; email: string } | null = null;
     try {
       created=await this.prisma.user.create({data:{
         email,password:'EMAIL_VERIFICATION_REQUIRED',name:name.trim(),
-        authProfile:{create:{pendingPassword:hash,termsAcceptedAt:new Date()}},
+        authProfile:{create:{pendingPassword:WAITING_FOR_CODE,termsAcceptedAt:new Date()}},
       },select:{id:true,email:true}});
     } catch(error) {
       if(!(error instanceof Prisma.PrismaClientKnownRequestError && error.code==='P2002')) throw error;
@@ -117,7 +142,8 @@ export class AccountFlows {
       this.later('register.existing',async()=>{
         const existing=await this.prisma.user.findUnique({where:{email},include:{authProfile:true}});
         if (!existing) return;
-        // The waiting password is never replaced here: a stranger must not be able to set it.
+        // Nothing typed here is kept for an account that already exists. The password is chosen in the step that
+        // proves the mailbox (see consume), so it does not matter who registered the address first.
         if (existing.authProfile?.pendingPassword) return this.issue(existing.id,existing.email,'VERIFY');
         const last=this.noticeSentAt.get(existing.id)??0;
         if (Date.now()-last<NOTICE_COOLDOWN_MS) return;
@@ -155,13 +181,17 @@ export class AccountFlows {
    */
   async consume(email: string, purpose: Purpose, code: string, password?: string) {
     requireAccountFlows();
-    if (purpose==='RESET' && typeof password!=='string') throw new BadRequestException('A new password is required');
-    if (purpose==='RESET') this.validatePassword(password!);
-    const resetHash=purpose==='RESET' ? await bcrypt.hash(password!,10) : null;
+    // Confirming an email and resetting a password both set the password, in the same request that carries the code.
+    // So the password always comes from the person who can read the mailbox, never from whoever typed the address first.
+    const setsPassword=purpose==='RESET' || purpose==='VERIFY';
+    if (setsPassword && typeof password!=='string') throw new BadRequestException(purpose==='RESET'?'A new password is required':'A password is required');
+    if (setsPassword) this.validatePassword(password!);
+    const newHash=setsPassword ? await bcrypt.hash(password!,10) : null;
     const user=await this.prisma.user.findUnique({where:{email:email.trim().toLowerCase()},include:{authProfile:true}});
     if (!user || (purpose==='VERIFY' ? !user.authProfile?.pendingPassword : !user.authProfile?.emailVerifiedAt)) {
       throw new BadRequestException('Code invalid or expired');
     }
+    if (this.codesPaused(user.id)) throw new BadRequestException('Code invalid or expired');
     const key={userId:user.id,purpose};
     const challenge=await this.prisma.verificationChallenge.findUnique({where:{userId_purpose:key}});
     const now=new Date();
@@ -176,15 +206,19 @@ export class AccountFlows {
       });
       if (!result.count || !correct) return false;
       if (purpose==='VERIFY') {
-        await tx.user.update({where:{id:user.id},data:{password:user.authProfile!.pendingPassword!,
+        await tx.user.update({where:{id:user.id},data:{password:newHash!,
           authProfile:{update:{pendingPassword:null,emailVerifiedAt:now}}}});
       } else if (purpose==='RESET') {
-        await tx.user.update({where:{id:user.id},data:{password:resetHash!}});
+        await tx.user.update({where:{id:user.id},data:{password:newHash!}});
         await tx.verificationChallenge.deleteMany({where:{userId:user.id,purpose:{not:'RESET'}}});
       }
       return true;
     });
-    if (!accepted) throw new BadRequestException('Code invalid or expired');
+    if (!accepted) {
+      if (!correct) this.recordWrongCode(user.id);
+      throw new BadRequestException('Code invalid or expired');
+    }
+    this.wrongCodes.delete(user.id);
     if (purpose==='RESET') {
       // A new password ends every session, on every device.
       await this.sessions.endAll(user.id);

@@ -7,12 +7,12 @@ import { Badge, Button, Card, ConfirmDialog, Field, Grid, LoadingBlock, PageHead
 import { useAuth } from '@/context/AuthContext';
 import api, { apiErrorMessage, apiErrorStatus, BASE_API_URL } from '@/lib/api';
 import { Notice } from './notice';
-import { roleName } from './labels';
+import { formatDate, roleName } from './labels';
 import './app-pages.css';
 
 type Note = { tone: 'info' | 'done'; text: string } | null;
 type ActiveSession = { id: string; device: string; createdAt: string; lastUsedAt: string; current: boolean };
-const when = (value: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+const when = (value: string) => formatDate(value, true);
 
 /** Change the name shown on the account. */
 function NameForm({ name, onSaved }: { name: string; onSaved: () => Promise<void> }) {
@@ -94,29 +94,40 @@ function DeleteForm({ onDeleted }: { onDeleted: () => void }) {
 }
 
 /** Where this account is signed in. Only the device name and times are shown: no address, no token. */
+const SESSIONS_SHOWN = 5;
+
 function Sessions({ version, onCurrentEnded }: { version: number; onCurrentEnded: () => void }) {
   const [rows, setRows] = useState<ActiveSession[] | null>(null), [failed, setFailed] = useState(false), [ending, setEnding] = useState('');
+  const [notEnded, setNotEnded] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const load = useCallback(() => {
     void api.get<ActiveSession[]>('/account/sessions').then(({ data }) => { setRows(data); setFailed(false); }).catch(() => setFailed(true));
   }, []);
   useEffect(() => { load(); }, [load, version]);
   async function end(session: ActiveSession) {
-    setEnding(session.id);
+    setEnding(session.id); setNotEnded(false);
     try { await api.delete('/account/sessions/' + encodeURIComponent(session.id)); if (session.current) onCurrentEnded(); else load(); }
-    catch { setFailed(true); }
+    catch { setNotEnded(true); }
     finally { setEnding(''); }
   }
   if (failed) return <Notice tone="info">The list of sessions could not be loaded. Nothing was changed.</Notice>;
   if (!rows) return <LoadingBlock label="Loading sessions" lines={2}/>;
-  return <ul className="ap-sessions" aria-label="Active sessions">
-    {rows.map(session => <li key={session.id} data-current={session.current}>
+  // This device first, then the most recently used. A long list starts folded so the password and delete parts stay near.
+  const ordered = [...rows].sort((a, b) => Number(b.current) - Number(a.current));
+  const shown = showAll ? ordered : ordered.slice(0, SESSIONS_SHOWN);
+  return <>
+  {notEnded && <Notice tone="info">That session could not be signed out. Nothing was changed. Please try again.</Notice>}
+  <ul className="ap-sessions" aria-label="Active sessions">
+    {shown.map(session => <li key={session.id} data-current={session.current}>
       <div>
         <p className="ap-session-device">{session.device}{session.current && <> <Badge tone="accent">This device</Badge></>}</p>
         <p className="ap-session-times">Signed in {when(session.createdAt)}. Last used {when(session.lastUsedAt)}.</p>
       </div>
       <Button size="sm" disabled={ending === session.id} onClick={() => { void end(session); }} aria-label={'Sign out ' + session.device + (session.current ? ' (this device)' : '') + ', signed in ' + when(session.createdAt)}>Sign out</Button>
     </li>)}
-  </ul>;
+  </ul>
+  {rows.length > SESSIONS_SHOWN && <p style={{ marginTop: 'var(--space-3)' }}><Button size="sm" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? 'Show fewer sessions' : `Show all ${rows.length} sessions`}</Button></p>}
+  </>;
 }
 
 /** /account: who is signed in, their plan, saved preferences and sign-out. Same API calls and field names as before. */
@@ -189,7 +200,7 @@ export function AccountView() {
       </form>
     </Card>
 
-    <Card title="Active sessions" description="Each browser or device where this account is signed in. A session ends by itself after 30 days without use."
+    <Card title="Active sessions" description="Each browser or device where this account is signed in. A session ends by itself after 30 days without use, and always 90 days after sign-in."
       action={<Button variant="danger" size="sm" onClick={() => setAsking(true)}>Sign out everywhere</Button>}>
       <Sessions version={sessionsVersion} onCurrentEnded={() => { void logout(); }}/>
       <div className="ap-actions ap-gap-above"><Button onClick={() => { void logout(); }}>Sign out of this browser</Button></div>

@@ -124,13 +124,17 @@ test('registration requires verification, issues a cookie, and preserves passwor
     expect(register.headers.get('access-control-allow-origin')).toBe('http://localhost:3100');
     expect(JSON.parse(register.body)).toEqual({verificationRequired:true});
     expect(register.headers.get('set-cookie')).toBeNull();
-    expect(await bcrypt.compare(input.password, users.get(input.email).authProfile.pendingPassword)).toBe(true);
+    // Nothing typed at registration is stored as a password: the account only waits for its code.
+    expect(users.get(input.email).authProfile.pendingPassword).toBe('WAITING_FOR_EMAIL_CODE');
+    expect(users.get(input.email).password).not.toMatch(/^\$2/);
     expect((await request('/auth/login','POST',undefined,{email:input.email,password:input.password})).status).toBe(401);
     await settle();
     expect(mail.send.mock.calls[0][0]).toBe(input.email);
     const code=mail.send.mock.calls[0][1].code;
     expect(mail.send.mock.calls[0][1]).toMatchObject({kind:'code',purpose:'VERIFY',minutes:10});
-    const body={email:input.email,purpose:'VERIFY',code};
+    const body={email:input.email,purpose:'VERIFY',code,password:input.password};
+    // The code alone is not enough: the password is set in this step, by the person who can read the mailbox.
+    expect((await request('/auth/challenge/verify','POST',undefined,{email:input.email,purpose:'VERIFY',code})).status).toBe(400);
     const verify=await request('/auth/challenge/verify','POST',undefined,body);
     expect(verify.status).toBe(200);
     expect(JSON.parse(verify.body).user.role).toBe('USER');
@@ -144,7 +148,7 @@ test('registration requires verification, issues a cookie, and preserves passwor
     expect(Object.keys(claims).sort()).toEqual(['exp','iat','sid','sub','sv']);
     // The refresh token is random and only its hash is stored.
     const refresh=cookies.find(cookie=>cookie.startsWith('nsafia_refresh=')).match(/nsafia_refresh=([^;]+)/)[1];
-    expect(refresh).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(refresh).toMatch(/^[a-f0-9]{32}\.[A-Za-z0-9_-]{43}$/);
     expect(cookies.find(cookie=>cookie.startsWith('nsafia_refresh='))).toMatch(/Max-Age=2592000/);
     expect(prisma.session.rows.some(row=>row.tokenHash===refresh)).toBe(false);
     expect(prisma.session.rows.some(row=>row.tokenHash===require('node:crypto').createHash('sha256').update(refresh).digest('hex'))).toBe(true);
@@ -254,6 +258,69 @@ describe('sessions and codes', () => {
     expect(row.revokedAt).toBeInstanceOf(Date);
     expect((await refresh(second.refresh)).status).toBe(401);
     expect(await works(second.session)).toBe(401);
+  });
+
+  test('a token that is several changes old also ends the session, and no session lives past 90 days', async () => {
+    const first = await signIn();
+    const second = await refresh(first.nsafia_refresh);
+    const third = await refresh(second.refresh);
+    expect(third.status).toBe(200);
+    // The thief's copy is two changes behind: it matches neither the current token nor the one before it.
+    const old = await refresh(first.nsafia_refresh);
+    expect(old.status).toBe(401);
+    expect((await refresh(third.refresh)).status).toBe(401);
+    expect(await works(third.session)).toBe(401);
+
+    const long = await signIn();
+    const row = prisma.session.rows.at(-1);
+    row.createdAt = new Date(Date.now() - 89 * 86_400_000);
+    const nearEnd = await refresh(long.nsafia_refresh);
+    expect(nearEnd.status).toBe(200);
+    // The end of the session is not pushed past 90 days after sign-in.
+    expect(row.expiresAt.getTime()).toBeLessThanOrEqual(row.createdAt.getTime() + 90 * 86_400_000);
+    row.createdAt = new Date(Date.now() - 91 * 86_400_000);
+    expect((await refresh(nearEnd.refresh)).status).toBe(401);
+    expect(row.revokedAt).toBeInstanceOf(Date);
+  });
+
+  test('a stranger who registers an address first cannot choose its password', async () => {
+    const victim = 'victim@example.invalid';
+    const register = (secret, name) => send('/auth/register', 'POST', { data: { email: victim, password: secret, name, terms: true } });
+    expect((await register('Attacker-Password-1', 'Attacker')).status).toBe(201);
+    await settle();
+    mail.send.mockClear();
+    challenges.clear();                                   // the cooldown of the first code is over
+    expect((await register('Victim-Password-22', 'Victim')).status).toBe(201);
+    await settle();
+    const code = mail.send.mock.calls.find(call => call[1].kind === 'code')[1].code;
+    const verify = await send('/auth/challenge/verify', 'POST', { data: { email: victim, purpose: 'VERIFY', code, password: 'Victim-Password-22' } });
+    expect(verify.status).toBe(200);
+    const login = secret => send('/auth/login', 'POST', { data: { email: victim, password: secret } }).then(answer => answer.status);
+    expect(await login('Attacker-Password-1')).toBe(401);
+    expect(await login('Victim-Password-22')).toBe(200);
+  });
+
+  test('10 wrong codes in an hour pause codes for that person, and no new code is sent', async () => {
+    const person = 'guessed@example.invalid';
+    users.set(person, { id: 'guessed-1', email: person, password: await bcrypt.hash('Right-Password-123', 4), role: 'USER', tier: 'FREE', sessionVersion: 0, authProfile: { emailVerifiedAt: new Date() } });
+    const ask = async () => {
+      challenges.delete('guessed-1:SIGN_IN');
+      mail.send.mockClear();
+      await send('/auth/challenge/request', 'POST', { data: { email: person, purpose: 'SIGN_IN' } });
+      await settle();
+      return mail.send.mock.calls.find(call => call[1].kind === 'code')?.[1].code;
+    };
+    const tryCode = code => send('/auth/challenge/verify', 'POST', { data: { email: person, purpose: 'SIGN_IN', code } }).then(answer => answer.status);
+    const other = code => (code === '000000' ? '111111' : '000000');
+    for (let round = 0; round < 2; round += 1) {
+      const code = await ask();
+      for (let attempt = 0; attempt < 5; attempt += 1) expect(await tryCode(other(code))).toBe(400);
+    }
+    // Paused: no new code goes out, and even a right code would be refused.
+    expect(await ask()).toBeUndefined();
+    expect(mail.send).not.toHaveBeenCalled();
+    // The password still works, so the owner is not locked out.
+    expect((await send('/auth/login', 'POST', { data: { email: person, password: 'Right-Password-123' } })).status).toBe(200);
   });
 
   test('two tabs that refresh at the same moment both stay signed in', async () => {

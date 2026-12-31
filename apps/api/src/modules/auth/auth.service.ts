@@ -49,7 +49,10 @@ export class AuthService {
   const user=await this.prisma.user.findUnique({where:{email:normalized}}) ??
     (normalized!==email ? await this.prisma.user.findUnique({where:{email}}) : null);
   const tooLong=Buffer.byteLength(password,'utf8')>72;
-  const matches=await bcrypt.compare(tooLong?'':password,user?.password??UNUSED_HASH).catch(()=>false);
+  // Accounts that wait for their email code, or that sign in with Google, hold a marker and no hash. They get the
+  // same hashing work as every other address, so the time of the answer tells a stranger nothing.
+  const stored=user?.password.startsWith('$2')?user.password:UNUSED_HASH;
+  const matches=await bcrypt.compare(tooLong?'':password,stored).catch(()=>false) && stored!==UNUSED_HASH;
   if (!user || tooLong || !matches) {
    this.recordFailure(key);
    throw new UnauthorizedException('Invalid credentials');

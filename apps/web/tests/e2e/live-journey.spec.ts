@@ -229,8 +229,16 @@ test('the same answer for a known and an unknown address', async ({ request }) =
     expect(a.body).toBe(b.body);
     expect(Math.abs(a.ms - b.ms)).toBeLessThan(250);
   }
-  const wrongKnown = await ask('/auth/login', { email: 'investor.test@example.com', password: 'wrong-password-1' });
-  const wrongUnknown = await ask('/auth/login', { email: `nobody3-${stamp}@example.com`, password: 'wrong-password-1' });
+  // Sign-in allows 10 tries a minute from one place, and the tests above used some. When the limit answers, wait for it to pass.
+  test.setTimeout(150_000);
+  const wrongPassword = async (email: string) => {
+    const first = await ask('/auth/login', { email, password: 'wrong-password-1' });
+    if (first.status !== 429) return first;
+    await new Promise(resolve => setTimeout(resolve, 61_000));
+    return ask('/auth/login', { email, password: 'wrong-password-1' });
+  };
+  const wrongKnown = await wrongPassword('investor.test@example.com');
+  const wrongUnknown = await wrongPassword(`nobody3-${stamp}@example.com`);
   expect(wrongKnown.status).toBe(401);
   expect(wrongUnknown.status).toBe(401);
   expect(wrongKnown.body).toBe(wrongUnknown.body);

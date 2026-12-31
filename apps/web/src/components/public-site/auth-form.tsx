@@ -22,6 +22,12 @@ const titles: Record<Mode, [string, string]> = {
 /** What the visitor is told. `soon` is the calm "accounts are not open yet" state, not a fault of theirs. */
 type Note = { tone: 'error' | 'soon'; title?: string; text: string };
 const SOON_TITLE = 'Accounts are opening soon.';
+/**
+ * The password typed on the registration page, kept in memory only until the email code is entered.
+ * The API sets the password in the same request that carries the code, so it must be sent again then.
+ * A reload forgets it, and the code page then asks for a password itself.
+ */
+let carriedPassword = '';
 /** A mistake found in the browser, with wording that is safe to show. */
 class FormProblem extends Error {}
 
@@ -48,7 +54,6 @@ function describe(error: unknown, mode: Mode): Note {
   if (status === 429) return { tone: 'error', text: 'Too many attempts. Please wait a few minutes, then try again.' };
   if (status === 401 && mode === 'login') return { tone: 'error', text: 'That email or password is not right. Check both and try again.' };
   if (status === 401) return { tone: 'error', text: 'Your session has ended. Please sign in again.' };
-  if (status === 409) return { tone: 'error', text: 'An account already uses that email. Sign in, or ask for a new code.' };
   if (status === 400 && message === 'Code invalid or expired') return { tone: 'error', text: 'That code is wrong or has expired. Ask for a new one.' };
   if (status === 400 && message === 'Accept the terms to continue') return { tone: 'error', text: 'Please accept the terms to continue.' };
   if (status === 400 && typeof message === 'string' && message.startsWith('Use at least 10 characters')) return { tone: 'error', text: 'That password does not meet the rules shown under the password field.' };
@@ -152,7 +157,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
   useEffect(() => { if (!cooldown) return; const id = setTimeout(() => setCooldown(cooldown - 1), 1000); return () => clearTimeout(id); }, [cooldown]);
   // On a phone the message can be below the screen edge. Bring it into view without moving anything else.
   useEffect(() => { if (problem || message) notes.current?.scrollIntoView({ block: 'nearest' }); }, [problem, message]);
-  const isNew = mode === 'register' || mode === 'reset-password';
+  // The code page asks for a password only when none came along from the registration page.
+  const [carried] = useState(() => (mode === 'verify-email' ? carriedPassword : ''));
+  const isNew = mode === 'register' || mode === 'reset-password' || (mode === 'verify-email' && !carried);
   const purpose = mode === 'verify-email' ? 'VERIFY' : mode === 'passwordless' ? 'SIGN_IN' : 'RESET';
   const hasOtp = mode === 'verify-email' || mode === 'reset-password' || (mode === 'passwordless' && sent);
   const sendsCode = mode === 'forgot-password' || (mode === 'passwordless' && !sent);
@@ -177,11 +184,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (mode === 'register') {
         await register(email, String(data.get('password')), String(data.get('name')), terms);
         sessionStorage.setItem('nsafia-challenge-email', email);
+        carriedPassword = String(data.get('password'));
         router.push('/verify-email'); return;
       }
       if (!/^\d{6}$/.test(code)) throw new FormProblem('Enter all six digits of the code.');
-      const result = await api.post<{ user?: User }>('/auth/challenge/verify', { email, purpose, code, ...(mode === 'reset-password' ? { password: data.get('password') } : {}) });
+      const chosen = mode === 'reset-password' ? data.get('password') : mode === 'verify-email' ? carried || data.get('password') : null;
+      const result = await api.post<{ user?: User }>('/auth/challenge/verify', { email, purpose, code, ...(chosen ? { password: chosen } : {}) });
       sessionStorage.removeItem('nsafia-challenge-email');
+      carriedPassword = '';
       if (result.data.user) { acceptSession(result.data.user); go(result.data.user); }
       else { router.push('/login?reset=done'); }
     } catch (error) { setProblem(describe(error, mode)); } finally { setBusy(''); }
@@ -202,7 +212,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <input id="auth-email" name="email" type="email" inputMode="email" value={email} onChange={event => { setEmail(event.target.value); setCode(''); }} maxLength={254} required
           autoComplete={mode === 'login' ? 'username' : 'email'} autoCapitalize="none" autoCorrect="off" spellCheck={false}/></div>
       {hasOtp && <><Otp value={code} onChange={setCode}/><button className="auth-text-button" type="button" onClick={sendCode} disabled={Boolean(busy) || cooldown > 0}>{busy === 'send' ? 'Sending a new code…' : cooldown ? 'You can ask for a new code in ' + cooldown + 's' : 'Send another code'}</button></>}
-      {(mode === 'login' || isNew) && <PasswordField name="password" label={isNew ? 'New password' : 'Password'} revealLabel={isNew ? 'Show new password' : 'Show password'} newPassword={isNew}
+      {(mode === 'login' || isNew) && <PasswordField name="password" label={mode === 'verify-email' ? 'Choose your password' : isNew ? 'New password' : 'Password'} revealLabel={isNew ? 'Show new password' : 'Show password'} newPassword={isNew}
         onValue={isNew ? setPassword : undefined} describedBy={isNew ? rulesId : undefined} aside={mode === 'login' && <Link className="auth-field-aside" href="/forgot-password">Forgot password?</Link>}>
         {isNew && <PasswordRules id={rulesId} password={password}/>}
       </PasswordField>}

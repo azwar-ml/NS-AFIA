@@ -209,7 +209,7 @@ async function checkCodeSignIn(run) {
   const response = await done(await request(run, '/api/auth/challenge/verify', {
     method: 'POST',
     cookies: run.cookies,
-    body: { email: run.email, purpose: 'VERIFY', code },
+    body: { email: run.email, purpose: 'VERIFY', code, password: run.password },
   }));
   if (![200, 201].includes(response.status)) return fail(`Code check answered ${response.status}, expected 200`);
   if (!run.cookies.size) return fail('the code was accepted but no session cookie came back');

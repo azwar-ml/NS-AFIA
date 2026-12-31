@@ -7,6 +7,8 @@ import { ACCESS_TOKEN_SECONDS, REFRESH_COOKIE, REFRESH_TOKEN_SECONDS, clearAuthC
 
 /** Two tabs can send the same refresh token at the same moment. For this long the replaced token still gets a new access token. */
 const TWO_TAB_GRACE_MS = 30_000;
+/** A session ends 90 days after sign-in at the latest, however often it is renewed. */
+const MAX_SESSION_SECONDS = 90 * 24 * 60 * 60;
 
 export interface SessionView {
  id:string;
@@ -33,22 +35,24 @@ export class SessionService {
  constructor(private readonly prisma:PrismaService,private readonly jwt:JwtService) {}
 
  private hash(token:string) { return createHash('sha256').update(token).digest('hex'); }
- private newToken() { return randomBytes(32).toString('base64url'); }
+ private newToken(sessionId:string) { return sessionId+'.'+randomBytes(32).toString('base64url'); }
  private access(userId:string,sessionId:string,sessionVersion:number) {
   return this.jwt.sign({sub:userId,sid:sessionId,sv:sessionVersion},{expiresIn:ACCESS_TOKEN_SECONDS});
  }
 
  /** A new session for a person who has just proved who they are. Sets both cookies. */
  async start(user:{id:string;sessionVersion:number},request:Request,response:Response) {
-  const token=this.newToken();
+  // The token names its session, so a token that is no longer known can still end the right session (see refresh).
+  const id=randomBytes(16).toString('hex');
+  const token=this.newToken(id);
   const device=deviceLabel(request.headers['user-agent']);
   const known=await this.prisma.session.count({where:{userId:user.id,device,revokedAt:null,expiresAt:{gt:new Date()}}});
-  const session=await this.prisma.session.create({data:{
-   userId:user.id,tokenHash:this.hash(token),device,expiresAt:new Date(Date.now()+REFRESH_TOKEN_SECONDS*1000),
+  await this.prisma.session.create({data:{
+   id,userId:user.id,tokenHash:this.hash(token),device,expiresAt:new Date(Date.now()+REFRESH_TOKEN_SECONDS*1000),
   },select:{id:true}});
-  setAuthCookie(response,this.access(user.id,session.id,user.sessionVersion));
+  setAuthCookie(response,this.access(user.id,id,user.sessionVersion));
   setRefreshCookie(response,token);
-  return {sessionId:session.id,device,newDevice:known===0};
+  return {sessionId:id,device,newDevice:known===0};
  }
 
  /** A fresh access token for the current session, for example after the person's session version changed. */
@@ -59,40 +63,52 @@ export class SessionService {
  /**
   * Trades the refresh cookie for a new access token and a new refresh token.
   * Every failure answers the same way and clears the cookies, so nothing tells a stranger why it failed.
+  *
+  * A token that names a living session but is neither its current token nor the one replaced a moment ago is an old
+  * copy: somebody else has been using this session, so the whole session ends, however old the copy is.
   */
  async refresh(request:Request,response:Response):Promise<{userId:string;sessionId:string}> {
   const refuse=()=>{ clearAuthCookie(response); return new UnauthorizedException('Session has expired'); };
   const presented=getCookie(request,REFRESH_COOKIE);
-  if (!presented) throw refuse();
+  const sessionId=presented?.split('.')[0];
+  if (!presented || !sessionId || !presented.includes('.') || sessionId.length>40) throw refuse();
   const hash=this.hash(presented);
   const now=new Date();
-  const fields={id:true,userId:true,revokedAt:true,expiresAt:true,rotatedAt:true,user:{select:{sessionVersion:true}}} as const;
+  const fields={id:true,userId:true,tokenHash:true,previousHash:true,revokedAt:true,expiresAt:true,rotatedAt:true,createdAt:true,user:{select:{sessionVersion:true}}} as const;
 
-  const current=await this.prisma.session.findUnique({where:{tokenHash:hash},select:fields});
-  if (current) {
-   if (current.revokedAt || current.expiresAt<=now) throw refuse();
-   const next=this.newToken();
+  let session=await this.prisma.session.findUnique({where:{id:sessionId},select:fields});
+  if (!session || session.revokedAt || session.expiresAt<=now) throw refuse();
+  // No session lives longer than this, however often it is used.
+  const lastMoment=session.createdAt.getTime()+MAX_SESSION_SECONDS*1000;
+  if (now.getTime()>=lastMoment) {
+   await this.prisma.session.updateMany({where:{id:session.id,revokedAt:null},data:{revokedAt:now}});
+   throw refuse();
+  }
+
+  if (session.tokenHash===hash) {
+   const next=this.newToken(session.id);
    // The old hash is part of the condition, so of two requests that arrive together only one changes the token.
    const changed=await this.prisma.session.updateMany({
-    where:{id:current.id,tokenHash:hash,revokedAt:null},
-    data:{tokenHash:this.hash(next),previousHash:hash,rotatedAt:now,lastUsedAt:now,expiresAt:new Date(now.getTime()+REFRESH_TOKEN_SECONDS*1000)},
+    where:{id:session.id,tokenHash:hash,revokedAt:null},
+    data:{tokenHash:this.hash(next),previousHash:hash,rotatedAt:now,lastUsedAt:now,
+     expiresAt:new Date(Math.min(now.getTime()+REFRESH_TOKEN_SECONDS*1000,lastMoment))},
    });
    if (changed.count===1) {
-    setAuthCookie(response,this.access(current.userId,current.id,current.user.sessionVersion));
+    setAuthCookie(response,this.access(session.userId,session.id,session.user.sessionVersion));
     setRefreshCookie(response,next);
-    return {userId:current.userId,sessionId:current.id};
+    return {userId:session.userId,sessionId:session.id};
    }
+   // Another request changed the token between the two steps: read what it left.
+   session=await this.prisma.session.findUnique({where:{id:sessionId},select:fields});
+   if (!session || session.revokedAt) throw refuse();
   }
 
-  // The token was replaced a moment ago by another tab, or it is an old token used again.
-  const replaced=await this.prisma.session.findUnique({where:{previousHash:hash},select:fields});
-  if (!replaced || replaced.revokedAt || replaced.expiresAt<=now) throw refuse();
-  if (now.getTime()-replaced.rotatedAt.getTime()<=TWO_TAB_GRACE_MS) {
+  if (session.previousHash===hash && session.rotatedAt && now.getTime()-session.rotatedAt.getTime()<=TWO_TAB_GRACE_MS) {
    // The other tab already stored the new refresh cookie in this browser. Only the access token is renewed here.
-   setAuthCookie(response,this.access(replaced.userId,replaced.id,replaced.user.sessionVersion));
-   return {userId:replaced.userId,sessionId:replaced.id};
+   setAuthCookie(response,this.access(session.userId,session.id,session.user.sessionVersion));
+   return {userId:session.userId,sessionId:session.id};
   }
-  await this.prisma.session.updateMany({where:{id:replaced.id,revokedAt:null},data:{revokedAt:now}});
+  await this.prisma.session.updateMany({where:{id:session.id,revokedAt:null},data:{revokedAt:now}});
   throw refuse();
  }
 
